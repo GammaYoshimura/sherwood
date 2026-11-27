@@ -81,6 +81,27 @@
 .map-entry { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.8rem; }
 .map-entry button { min-height: 30px; padding: 4px 8px; }
 .map-notice { margin-top: 12px; }
+.map-game-preview {
+  width: min(940px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+}
+.map-game-preview::backdrop { background: #050c08c7; }
+.map-game-preview header { display: flex; gap: 12px; justify-content: space-between; align-items: start; }
+.map-game-preview h3 { margin: 0; }
+.map-game-surface {
+  height: min(62vh, 620px);
+  margin: 12px 0;
+  overflow: hidden;
+  background: #0b1510;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.map-game-surface canvas { display: block; image-rendering: pixelated; cursor: crosshair; }
 
 @media (max-width: 960px) {
   .map-create fieldset { grid-template-columns: repeat(2, minmax(88px, 1fr)); }

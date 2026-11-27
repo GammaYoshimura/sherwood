@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { frameRect, gridSize, TILE_LAYERS, tileKey } from '@sherwood/shared';
-import type { MapCell, MapDocument, MapZone, StudioAsset, Tile } from '@sherwood/shared';
+import type { MapCell, MapDocument, MapZone, Tile } from '@sherwood/shared';
+import type { TilesetTexture } from '@sherwood/world-renderer';
 import { line, rectangle, sameCell, winningZone } from './map-tools.js';
-
-export interface TilesetTexture {
-  asset: StudioAsset;
-  image: HTMLImageElement;
-}
 
 export const ZONE_LABELS = { sanctuary: 'Santuario', pvp: 'PvP', transition: 'Transición' };
 export const TOOL_LABELS = {

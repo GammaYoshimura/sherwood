@@ -6,7 +6,7 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "build": "pnpm -r run build",
-    "typecheck": "pnpm --filter @sherwood/shared build && pnpm -r run typecheck",
+    "typecheck": "pnpm --filter @sherwood/world-renderer... build && pnpm -r run typecheck",
     "test": "pnpm --filter @sherwood/shared build && pnpm --filter @sherwood/server build && pnpm -r --if-present run test"
   }
 }

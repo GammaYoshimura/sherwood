@@ -17,6 +17,9 @@ importers:
       '@sherwood/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@sherwood/world-renderer':
+        specifier: workspace:*
+        version: link:../../packages/world-renderer
       phaser:
         specifier: 3.90.0
         version: 3.90.0
@@ -79,6 +82,12 @@ importers:
       '@sherwood/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@sherwood/world-renderer':
+        specifier: workspace:*
+        version: link:../../packages/world-renderer
+      phaser:
+        specifier: 3.90.0
+        version: 3.90.0
       react:
         specifier: 19.2.4
         version: 19.2.4
@@ -104,6 +113,19 @@ importers:
       zod:
         specifier: 4.6.6
         version: 4.6.6
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/world-renderer:
+    dependencies:
+      '@sherwood/shared':
+        specifier: workspace:*
+        version: link:../shared
+      phaser:
+        specifier: 3.90.0
+        version: 3.90.0
     devDependencies:
       typescript:
         specifier: 5.9.3

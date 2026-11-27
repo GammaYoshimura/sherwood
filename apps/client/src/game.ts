@@ -1,5 +1,6 @@
 import { APPEARANCES, interpolatePosition, isWalkable, STEP_MS, stepPlayer, TREELINE, WORLD } from '@sherwood/shared';
 import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, Player, ServerEvents } from '@sherwood/shared';
+import { createMapLayers, createWorldAvatar } from '@sherwood/world-renderer';
 import Phaser from 'phaser';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
@@ -106,6 +107,8 @@ class Forest extends Phaser.Scene {
   private actors = new Map<string, Phaser.GameObjects.Container>();
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Arc;
+  private remoteActors!: Phaser.GameObjects.Container;
+  private localActor!: Phaser.GameObjects.Container;
   private pending: KeyboardIntent[] = [];
   private requested?: DestinationIntent;
   private acknowledged = 0;
@@ -114,7 +117,8 @@ class Forest extends Phaser.Scene {
   private nextInput = 0;
 
   create() {
-    const terrain = this.add.graphics();
+    const layers = createMapLayers(this);
+    const terrain = this.make.graphics({}, false);
     for (let x = 0; x < WORLD.width; x += WORLD.cell) {
       for (let y = 0; y < WORLD.height; y += WORLD.cell) {
         terrain.fillStyle((x / WORLD.cell + y / WORLD.cell) % 2 ? 0x223a2e : 0x243e31);
@@ -124,24 +128,32 @@ class Forest extends Phaser.Scene {
 
     terrain.fillStyle(0x739157, 0.24);
     terrain.fillRect(0, WORLD.height / 2 - 22, WORLD.width, 44);
+    const forestFloor = this.make.graphics({}, false);
+    const canopy = this.make.graphics({}, false);
     for (const tree of TREELINE) {
-      terrain.fillStyle(0x172b24);
-      terrain.fillRoundedRect(tree.x, tree.y, tree.width, tree.height, 12);
+      forestFloor.fillStyle(0x172b24);
+      forestFloor.fillRoundedRect(tree.x, tree.y, tree.width, tree.height, 12);
       for (let x = tree.x + 16; x < tree.x + tree.width; x += 32) {
         for (let y = tree.y + 16; y < tree.y + tree.height; y += 32) {
-          terrain.fillStyle(0x31543d);
-          terrain.fillCircle(x, y - 2, 13);
-          terrain.fillStyle(0x426548);
-          terrain.fillCircle(x - 3, y - 5, 8);
+          canopy.fillStyle(0x31543d);
+          canopy.fillCircle(x, y - 2, 13);
+          canopy.fillStyle(0x426548);
+          canopy.fillCircle(x - 3, y - 5, 8);
         }
       }
     }
+    layers.ground.add(terrain);
+    layers.detail.add(forestFloor);
+    layers.upper.add(canopy);
 
     this.keys = this.input.keyboard!.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',
     }) as typeof this.keys;
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
     this.targetRing = this.add.circle(0, 0, 8).setStrokeStyle(2, 0xf6c776).setVisible(false);
+    this.remoteActors = this.add.container();
+    this.localActor = this.add.container();
+    layers.actors.add([this.targetRing, this.remoteActors, this.localActor]);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.socket.connected || !this.frames().movement || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
       this.feedback.textContent = '';
@@ -204,13 +216,9 @@ class Forest extends Phaser.Scene {
       const isLocal = id === this.characterId;
       let marker = this.actors.get(id);
       if (!marker) {
-        const dot = this.add.circle(0, 0, WORLD.playerRadius, colors.get(spriteId) ?? 0x94d3cf);
-        dot.setStrokeStyle(3, isLocal ? 0xffefbb : 0x25332b);
-        const label = this.add.text(0, -19, name, {
-          fontSize: '13px', color: '#ffffff', stroke: '#13241b', strokeThickness: 4,
-        }).setOrigin(0.5, 1);
-        marker = this.add.container(x, y, [dot, label]);
-        marker.setDepth(isLocal ? 2 : 1);
+        marker = createWorldAvatar(this, x, y, WORLD.playerRadius, colors.get(spriteId) ?? 0x94d3cf, isLocal, name);
+        const actors = isLocal ? this.localActor : this.remoteActors;
+        actors.add(marker);
         this.actors.set(id, marker);
       }
 

@@ -8,6 +8,7 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/client/package.json apps/client/package.json
 COPY apps/studio-editor/package.json apps/studio-editor/package.json
 COPY packages/shared/package.json packages/shared/package.json
+COPY packages/world-renderer/package.json packages/world-renderer/package.json
 RUN PRISMA_SKIP_POSTINSTALL_GENERATE=1 pnpm install --frozen-lockfile
 COPY apps apps
 COPY packages packages

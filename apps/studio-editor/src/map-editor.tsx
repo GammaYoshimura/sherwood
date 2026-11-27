@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { MAP_TILE_SIZES, MAX_MAP_SIDE, PORTAL_DIRECTIONS, TILE_LAYERS, ZONE_KINDS, tileKey } from '@sherwood/shared';
 import type { AssetPage, MapCell, MapDocument, MapLayer, MapPortal, MapSummary, MapZone, StudioAsset, StudioMap, Tile } from '@sherwood/shared';
+import type { TilesetTexture } from '@sherwood/world-renderer';
 import { studioRequest, StudioError } from './api.js';
 import type { Navigate } from './asset-library.js';
 import { MapCanvas, TilesetPalette, TOOL_LABELS, ZONE_LABELS } from './map-canvas.js';
-import type { MapTool, TilesetTexture } from './map-canvas.js';
+import type { MapTool } from './map-canvas.js';
+import { MapGamePreview } from './map-preview.js';
 import { copyArea, fill, indexOf, paint, pasteArea, rectangle, resizeMap, sameCell } from './map-tools.js';
 import type { MapClipboard } from './map-tools.js';
 import { assetsPath, imagePath, useSprite } from './sprite-preview.js';
@@ -243,6 +245,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   const [showCollisions, setShowCollisions] = useState(true);
   const [showAvatar, setShowAvatar] = useState(false);
   const [resizing, setResizing] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [selection, setSelection] = useState<ReturnType<typeof rectangle>>();
   const [clipboard, setClipboard] = useState<MapClipboard>();
   const [dragPreview, setDragPreview] = useState<MapDocument>();
@@ -393,6 +396,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
         <p>{draft.width} × {draft.height} · {draft.tileSize} px · Revisión {saved.revision}{dirty ? ' · Cambios pendientes' : ''}</p>
       </div>
       <div className="map-actions">
+        <button type="button" className="quiet" disabled={locked} onClick={() => setPreviewing(true)}>Vista de juego</button>
         <button type="button" className="quiet" disabled={locked} aria-expanded={resizing}
           onClick={() => { setResizing(!resizing); setError(''); }}>Redimensionar mapa</button>
         <button type="button" className="quiet" disabled={locked || !history.earlier.length} onClick={undo}>Deshacer</button>
@@ -401,6 +405,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
         <button type="button" disabled={locked || !dirty} onClick={() => { void save(); }}>{busy ? 'Guardando…' : 'Guardar borrador'}</button>
       </div>
     </div>
+    {previewing && <MapGamePreview map={draft} textures={textures} onClose={() => setPreviewing(false)} />}
     {resizing && <form className="map-panel map-resize" onSubmit={resize}>
       <p>Las celdas conservan sus coordenadas. Puedes añadir o recortar bordes vacíos a la derecha y abajo.</p>
       <fieldset disabled={locked}>
