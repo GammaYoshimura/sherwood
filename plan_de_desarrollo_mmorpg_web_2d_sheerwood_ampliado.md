@@ -4,13 +4,13 @@
 
 ## Estado actual
 
-**60 de 530 hitos verificados.** El trabajo está en el [bloque 09 · Studio privado y permisos](#bloque-09).
+**76 de 530 hitos verificados.** El trabajo está en el [bloque 10 · Biblioteca de sprites y tilesets](#bloque-10).
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 6/113 | Acceso privado para GM y ADMIN con seis módulos navegables. La biblioteca de sprites y tilesets es la primera herramienta de edición pendiente. |
+| [2 · Sherwood Studio](#fase-2) | 22/113 | Acceso privado y biblioteca PNG operativa. Ya se pueden buscar recursos, ajustar cuadrículas, previsualizar animaciones y guardar revisiones. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. El guardado del mapa de prueba ya está disponible en desarrollo. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
@@ -270,10 +270,10 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 - [ ] **MM-0117** Aplicar privilegios a las acciones → Un GM puede editar borradores y un ADMIN puede publicar de acuerdo con la matriz propuesta.
 - [x] **MM-0118** Refrescar permisos durante la sesión → La siguiente operación de un usuario degradado de GM a PLAYER se rechaza en el servidor.
 - [x] **MM-0119** Construir la navegación de módulos → Assets, mapas, NPC, objetos, misiones y clases tienen una vista accesible desde la barra lateral.
-- [ ] **MM-0120** Implementar listas buscables → Buscar una plantilla por nombre devuelve la ficha y conserva el filtro al regresar de la edición.
-- [ ] **MM-0121** Detectar cambios pendientes → Abandonar una ficha modificada ofrece guardar, descartar o permanecer en ella.
-- [ ] **MM-0122** Controlar ediciones concurrentes → Dos editores que parten de la misma revisión pueden identificar y resolver el segundo guardado en conflicto.
-- [ ] **MM-0123** Registrar cambios del staff → Cada guardado deja autor, fecha, objeto y revisión anterior y nueva en el registro.
+- [x] **MM-0120** Implementar listas buscables → Buscar una plantilla por nombre devuelve la ficha y conserva el filtro al regresar de la edición.
+- [x] **MM-0121** Detectar cambios pendientes → Abandonar una ficha modificada ofrece guardar, descartar o permanecer en ella.
+- [x] **MM-0122** Controlar ediciones concurrentes → Dos editores que parten de la misma revisión pueden identificar y resolver el segundo guardado en conflicto.
+- [x] **MM-0123** Registrar cambios del staff → Cada guardado deja autor, fecha, objeto y revisión anterior y nueva en el registro.
 - [ ] **MM-0124** Separar rutas públicas y privadas → El juego público carga el catálogo publicado y las rutas de borrador requieren una sesión de staff vigente.
 - [x] **MM-0125** Probar la frontera de distribución → Una instalación con solo el cliente público puede jugar sin descargar el código del editor.
 
@@ -283,18 +283,20 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-009. **Base de trabajo** — [09](#bloque-09).
 
-- [ ] **MM-0126** Subir una imagen PNG → POST /studio/assets/upload acepta una imagen válida y devuelve un identificador estable.
-- [ ] **MM-0127** Validar el tipo de imagen → Un archivo de prueba cuyo contenido no corresponde a PNG devuelve un diagnóstico legible.
-- [ ] **MM-0128** Aplicar límites de archivo y píxeles → Dos muestras que superan cada límite se rechazan antes de añadir una entrada al catálogo.
-- [ ] **MM-0129** Generar rutas internas para los archivos → Dos imágenes de igual nombre original se guardan sin sobrescribirse.
-- [ ] **MM-0130** Crear miniaturas → La biblioteca muestra una miniatura con la relación de aspecto de cada fuente.
-- [ ] **MM-0131** Filtrar por uso → Elegir iconos, personajes o tilesets reduce la lista a imágenes de la categoría solicitada.
-- [ ] **MM-0132** Elegir cuadrícula de fotogramas → Las muestras de 16, 32 y 64 píxeles muestran límites de celda correctos.
-- [ ] **MM-0133** Ajustar margen y separación → Una hoja con margen de dos píxeles recorta el primer y último fotograma en el lugar previsto.
-- [ ] **MM-0134** Definir una animación → Una secuencia conserva nombre, fotogramas, velocidad y modo de repetición.
-- [ ] **MM-0135** Previsualizar acciones → El visor reproduce idle, walk, attack, cast y die y se detiene al final de una acción configurada sin bucle.
-- [ ] **MM-0136** Configurar el punto de anclaje → Cambiar el origen del sprite mantiene sus pies alineados con la marca de prueba.
-- [ ] **MM-0137** Guardar metadatos JSON → Al volver a abrir el recurso se recuperan cuadrícula, origen y secuencias.
+**Disponible en desarrollo.** El módulo Recursos incluye la hoja «Aprendiz de prueba», con cinco fotogramas y las acciones preconfiguradas. La sustitución de imágenes publicadas y la protección de referencias quedan pendientes del flujo de publicación y de los editores de contenido. [Pruebas de la biblioteca](https://github.com/GammaYoshimura/sherwood/actions/runs/46067426625)
+
+- [x] **MM-0126** Subir una imagen PNG → POST /studio/assets/upload acepta una imagen válida y devuelve un identificador estable.
+- [x] **MM-0127** Validar el tipo de imagen → Un archivo de prueba cuyo contenido no corresponde a PNG devuelve un diagnóstico legible.
+- [x] **MM-0128** Aplicar límites de archivo y píxeles → Dos muestras que superan cada límite se rechazan antes de añadir una entrada al catálogo.
+- [x] **MM-0129** Generar rutas internas para los archivos → Dos imágenes de igual nombre original se guardan sin sobrescribirse.
+- [x] **MM-0130** Crear miniaturas → La biblioteca muestra una miniatura con la relación de aspecto de cada fuente.
+- [x] **MM-0131** Filtrar por uso → Elegir iconos, personajes o tilesets reduce la lista a imágenes de la categoría solicitada.
+- [x] **MM-0132** Elegir cuadrícula de fotogramas → Las muestras de 16, 32 y 64 píxeles muestran límites de celda correctos.
+- [x] **MM-0133** Ajustar margen y separación → Una hoja con margen de dos píxeles recorta el primer y último fotograma en el lugar previsto.
+- [x] **MM-0134** Definir una animación → Una secuencia conserva nombre, fotogramas, velocidad y modo de repetición.
+- [x] **MM-0135** Previsualizar acciones → El visor reproduce idle, walk, attack, cast y die y se detiene al final de una acción configurada sin bucle.
+- [x] **MM-0136** Configurar el punto de anclaje → Cambiar el origen del sprite mantiene sus pies alineados con la marca de prueba.
+- [x] **MM-0137** Guardar metadatos JSON → Al volver a abrir el recurso se recuperan cuadrícula, origen y secuencias.
 - [ ] **MM-0138** Administrar la procedencia de recursos → La ficha muestra autor, licencia y fuente de cada recurso marcado para publicación.
 - [ ] **MM-0139** Sustituir una revisión de imagen → Un borrador con arte nuevo conserva el identificador lógico y el publicado mantiene su imagen previa.
 - [ ] **MM-0140** Proteger recursos en uso → El editor identifica los mapas u objetos afectados antes de retirar una imagen referenciada.

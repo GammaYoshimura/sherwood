@@ -43,7 +43,9 @@ El comando acepta `GM`, `ADMIN` o `PLAYER`. Cambiar a PLAYER revoca las sesiones
 | GM | Sí | Sí | — | — | — |
 | ADMIN | Sí | Sí | Sí | Sí | Sí |
 
-El panel ya permite acceder y navegar por los módulos. La edición y la publicación de contenido se incorporan cuando estén disponibles sus herramientas.
+En **Recursos** puedes subir PNG, buscar por nombre, filtrar por categoría y editar fichas. Para probar animaciones, elige una acción y añade fotogramas haciendo clic en la hoja o usando el campo numérico. Completa la procedencia y guarda la ficha para crear una revisión.
+
+La [hoja de prueba original](../assets/examples/studio-aprendiz.png) usa cinco fotogramas de 32 × 32, margen 2 y separación 2. El volumen `studio_assets` conserva los originales y miniaturas de los borradores. PostgreSQL conserva los metadatos y el historial de revisiones. Ambos se necesitan para restaurar la biblioteca.
 
 ## Comprobaciones en el servidor
 
@@ -54,6 +56,7 @@ sudo docker compose logs migrate
 sudo docker compose logs --tail=100 server client studio
 sudo docker compose exec -T server node --test test/accounts.integration.mjs
 sudo docker compose exec -T server node --test test/studio.integration.mjs
+sudo docker compose exec -T server node --test test/studio-assets.integration.mjs
 ```
 
 Los puertos del juego y Studio se enlazan a la interfaz de loopback. Ambos proxies exponen las rutas de su propia aplicación. La API, PostgreSQL y Redis se comunican en redes Docker. La apertura a Internet y TLS se incorporan en los hitos de publicación del plan.
