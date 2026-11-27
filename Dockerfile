@@ -11,7 +11,7 @@ COPY packages/shared/package.json packages/shared/package.json
 RUN PRISMA_SKIP_POSTINSTALL_GENERATE=1 pnpm install --frozen-lockfile
 COPY apps apps
 COPY packages packages
-RUN pnpm build
+RUN pnpm --workspace-concurrency=1 -r run build
 
 FROM build AS server
 USER node
