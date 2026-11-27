@@ -31,6 +31,8 @@ model Character {
   nameKey   String   @unique
   classId   String
   spriteId  String
+  positionX Float    @default(480)
+  positionY Float    @default(288)
   createdAt DateTime @default(now())
 
   @@index([userId])

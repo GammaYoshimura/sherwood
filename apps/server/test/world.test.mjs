@@ -56,15 +56,17 @@ test('una ruta rodea los árboles sin atravesar sus esquinas y termina en el des
 test('dos clientes observan la ruta, su cancelación y la posición tras reconectar', { timeout: 6000 }, async (t) => {
   const http = createServer();
   const server = new Server(http, { transports: ['websocket'] });
+  const saved = new Map();
   server.use((socket, next) => {
     socket.data = {
       character: { id: socket.handshake.auth.id, name: 'Demo', spriteId: 'amber', classId: 'warrior' },
       sessionId: socket.id,
       expiresAt: Date.now() + 5000,
+      position: saved.get(socket.handshake.auth.id) ?? SPAWN,
     };
     next();
   });
-  const stop = attachWorld(server);
+  const stop = attachWorld(server, (id, position) => saved.set(id, position), () => {});
   t.after(async () => { stop(); await server.close(); });
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');
@@ -98,6 +100,7 @@ test('dos clientes observan la ruta, su cancelación y la posición tras reconec
 
   first.disconnect();
   await observe(second, 'world', ({ players }) => players.every(({ id }) => id !== watchedId));
+  assert.deepEqual(saved.get(watchedId), { x: cancelled.x, y: cancelled.y });
   const reconnected = once(first, 'movementState');
   first.connect();
   assert.deepEqual((await reconnected)[0], { ...cancelled, acknowledged: 0 });

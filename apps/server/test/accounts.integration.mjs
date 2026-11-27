@@ -37,6 +37,30 @@ function character(name) {
   return { name, classId: 'mage', spriteId: 'orchid' };
 }
 
+function moveOnce(socket) {
+  const moved = new Promise((resolve) => {
+    const listener = (state) => {
+      if (state.acknowledged !== 1) return;
+      socket.off('movementState', listener);
+      resolve({ x: state.x, y: state.y });
+    };
+    socket.on('movementState', listener);
+  });
+  socket.emit('move', { x: 1, y: 0, sequence: 1 });
+  return moved;
+}
+
+async function verifySavedPosition(id, expected) {
+  for (let attempt = 0; attempt < 130; attempt += 1) {
+    const { positionX, positionY } = await database.character.findUniqueOrThrow({
+      where: { id }, select: { positionX: true, positionY: true },
+    });
+    if (positionX === expected.x && positionY === expected.y) return;
+    await sleep(50);
+  }
+  assert.fail('PostgreSQL no reflejó la última posición del personaje.');
+}
+
 test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeout: 20_000 }, async (t) => {
   const first = browser();
   const second = browser();
@@ -88,10 +112,10 @@ test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeo
   await second.fetchApi('/api/characters/' + profile.id, 'DELETE');
   assert.deepEqual(await (await first.fetchApi('/api/characters')).json(), [profile]);
 
-  function connect(client, characterId) {
-    const socket = io(origin, {
+  function connect(client, characterId, target = origin) {
+    const socket = io(target, {
       autoConnect: false, auth: { characterId }, transports: ['websocket'], reconnection: false,
-      extraHeaders: { Cookie: client.header(), Origin: origin },
+      extraHeaders: { Cookie: client.header(), Origin: target },
     });
     sockets.push(socket);
     return socket;
@@ -105,6 +129,9 @@ test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeo
   const entered = once(original, 'world');
   original.connect();
   assert.equal((await entered)[0].players.find(({ id }) => id === profile.id).name, profile.name);
+  const checkpoint = await moveOnce(original);
+  assert.ok(checkpoint.x > 480);
+  await verifySavedPosition(profile.id, checkpoint);
   const replacement = connect(first, profile.id);
   const replaced = once(original, 'worldClosed');
   const replacedWorld = once(replacement, 'world');
@@ -118,13 +145,24 @@ test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeo
   assert.deepEqual(slots.map(({ status }) => status).sort(), [201, 201, 201, 409]);
   const closed = once(replacement, 'worldClosed');
   const oldAccess = first.cookies.get('sherwood_access');
+  const exitPosition = await moveOnce(replacement);
+  assert.ok(exitPosition.x > checkpoint.x);
   assert.equal((await first.fetchApi('/api/auth/logout', 'POST')).status, 204);
   assert.deepEqual(await closed, ['session']);
+  await verifySavedPosition(profile.id, exitPosition);
   stale.cookies.set('sherwood_access', oldAccess);
   assert.equal((await stale.fetchApi('/api/characters')).status, 401);
 
   assert.equal((await first.fetchApi('/api/auth/login', 'POST', { email: email(1), password })).status, 200);
   assert.ok((await (await first.fetchApi('/api/characters')).json()).some(({ id }) => id === profile.id));
+  if (process.env.SHERWOOD_FRESH_WORLD_URL) {
+    const fresh = connect(first, profile.id, process.env.SHERWOOD_FRESH_WORLD_URL);
+    const restored = once(fresh, 'movementState');
+    fresh.connect();
+    const [{ x, y }] = await restored;
+    assert.deepEqual({ x, y }, exitPosition);
+    fresh.disconnect();
+  }
   assert.equal((await first.fetchApi('/api/characters/' + profile.id, 'DELETE')).status, 204);
   assert.equal((await first.fetchApi('/api/characters/' + profile.id, 'DELETE')).status, 204);
   assert.ok(!(await (await first.fetchApi('/api/characters')).json()).some(({ id }) => id === profile.id));

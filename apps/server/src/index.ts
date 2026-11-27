@@ -6,11 +6,13 @@ import { createClient } from 'redis';
 import { Server } from 'socket.io';
 import { originMatches, registerAuth } from './auth.js';
 import { characterFields, registerCharacters } from './characters.js';
+import { createPositionStore } from './positions.js';
 import { attachWorld } from './world.js';
 import type { WorldSocketData } from './world.js';
 
 const app = Fastify({ logger: true, trustProxy: (_address, hop) => hop === 0, bodyLimit: 16 * 1024 });
 const database = new PrismaClient();
+const positions = createPositionStore(database);
 const redis = createClient({
   url: process.env.REDIS_URL,
   disableOfflineQueue: true,
@@ -49,17 +51,26 @@ io.use(async (socket, next) => {
     if (!id.success) return next(new Error('character'));
     const character = await database.character.findUnique({
       where: { id: id.data, userId: session.user.id },
-      select: characterFields,
+      select: { ...characterFields, positionX: true, positionY: true },
     });
     if (!character) return next(new Error('character'));
-    socket.data = { character, sessionId: session.id, expiresAt: session.expiresAt.getTime() };
+    const { positionX, positionY, ...profile } = character;
+    socket.data = {
+      character: profile,
+      position: { x: positionX, y: positionY },
+      sessionId: session.id,
+      expiresAt: session.expiresAt.getTime(),
+    };
     return next();
   } catch (error) {
     app.log.error(error);
     return next(new Error('unavailable'));
   }
 });
-const stopWorld = attachWorld(io);
+function flushPositions() {
+  return positions.flush().catch((error: unknown) => app.log.error(error, 'No se pudieron guardar las posiciones'));
+}
+const stopWorld = attachWorld(io, positions.remember, () => { void flushPositions(); });
 
 app.get('/health/live', () => ({ status: 'ok' }));
 app.get('/health/ready', async (_request, reply) => {
@@ -79,6 +90,7 @@ app.get('/health/ready', async (_request, reply) => {
 app.addHook('preClose', async () => {
   stopWorld();
   io.engine.close();
+  await flushPositions();
 });
 app.addHook('onClose', async () => {
   if (redis.isOpen) redis.destroy();

@@ -1,17 +1,18 @@
-import { destinationIntent, keyboardIntent, SIMULATION_HZ, SPAWN, STEP_MS, stepPlayer } from '@sherwood/shared';
+import { destinationIntent, isWalkable, keyboardIntent, SIMULATION_HZ, SPAWN, STEP_MS, stepPlayer } from '@sherwood/shared';
 import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
 
 const MAX_PLAYERS = 100;
 const MAX_PENDING_INPUTS = 6;
-const MAX_RETAINED_POSITIONS = 1000;
-const RECONNECT_WINDOW_MS = 5 * 60 * 1000;
+const MAX_RECENT_POSITIONS = 1000;
+const CHECKPOINT_INTERVAL = 5 * SIMULATION_HZ;
 
 export interface WorldSocketData {
   character: CharacterProfile;
   sessionId: string;
   expiresAt: number;
+  position: Point;
 }
 
 interface Actor {
@@ -24,6 +25,7 @@ interface Actor {
   nextDestination?: DestinationIntent;
   route: Point[];
   rejected: number | null;
+  checkpoint: Point;
 }
 
 function advance(actor: Actor) {
@@ -49,22 +51,34 @@ function advance(actor: Actor) {
   if (actor.route.length) followPath(actor.player, actor.route);
 }
 
-export function attachWorld(io: Server<ClientEvents, ServerEvents, Record<string, never>, WorldSocketData>): () => void {
+export function attachWorld(
+  io: Server<ClientEvents, ServerEvents, Record<string, never>, WorldSocketData>,
+  remember: (id: string, position: Point) => void,
+  flush: () => void,
+): () => void {
   const actors = new Map<string, Actor>();
-  const retained = new Map<string, { position: Point; until: number }>();
+  // Keep the latest disconnect available if a reconnect races the database write.
+  const recent = new Map<string, Point>();
   let tick = 0;
 
+  function checkpoint(actor: Actor) {
+    const { id, x, y } = actor.player;
+    if (actor.checkpoint.x === x && actor.checkpoint.y === y) return;
+    actor.checkpoint = { x, y };
+    remember(id, actor.checkpoint);
+  }
+
   io.on('connection', (socket) => {
-    const { character, sessionId, expiresAt } = socket.data;
+    const { character, sessionId, expiresAt, position } = socket.data;
     const previous = actors.get(character.id);
     if (!previous && actors.size >= MAX_PLAYERS) {
       socket.disconnect();
       return;
     }
 
-    const saved = retained.get(character.id);
-    const spawn = saved && saved.until > Date.now() ? saved.position : SPAWN;
-    retained.delete(character.id);
+    const saved = recent.get(character.id) ?? position;
+    const spawn = isWalkable(saved) ? saved : SPAWN;
+    recent.delete(character.id);
     const actor: Actor = {
       player: previous?.player ?? {
         id: character.id,
@@ -79,6 +93,7 @@ export function attachWorld(io: Server<ClientEvents, ServerEvents, Record<string
       keys: [],
       route: [],
       rejected: null,
+      checkpoint: previous?.checkpoint ?? position,
     };
     actors.set(character.id, actor);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
@@ -107,16 +122,20 @@ export function attachWorld(io: Server<ClientEvents, ServerEvents, Record<string
       if (actors.get(character.id) !== actor) return;
       actors.delete(character.id);
       const { x, y } = actor.player;
-      retained.set(character.id, { position: { x, y }, until: Date.now() + RECONNECT_WINDOW_MS });
-      if (retained.size > MAX_RETAINED_POSITIONS) retained.delete(retained.keys().next().value!);
+      recent.set(character.id, { x, y });
+      if (recent.size > MAX_RECENT_POSITIONS) recent.delete(recent.keys().next().value!);
+      checkpoint(actor);
+      flush();
     });
   });
 
   const timer = setInterval(() => {
     tick += 1;
     const wallClock = Date.now();
-    if (tick % SIMULATION_HZ === 0) {
-      for (const [id, saved] of retained) if (saved.until <= wallClock) retained.delete(id);
+    const checkpointDue = tick % CHECKPOINT_INTERVAL === 0;
+    if (checkpointDue) {
+      for (const actor of actors.values()) checkpoint(actor);
+      flush();
     }
     if (actors.size === 0) return;
 
@@ -144,5 +163,8 @@ export function attachWorld(io: Server<ClientEvents, ServerEvents, Record<string
     }
   }, STEP_MS);
 
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    for (const actor of actors.values()) checkpoint(actor);
+  };
 }

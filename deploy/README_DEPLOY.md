@@ -21,7 +21,7 @@ En Windows, con el alias SSH configurado:
 ssh -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 -L 4000:127.0.0.1:4000 sherwood
 ```
 
-Mantén la sesión abierta y abre `http://localhost:3000`. Registra una cuenta y crea un personaje. Para ver a dos jugadores, entra en dos pestañas con dos personajes distintos. Si eliges el mismo personaje, la última pestaña toma el control. Haz clic en el claro para fijar un destino. WASD y las flechas interrumpen la ruta y te devuelven el control manual. El mismo proceso de juego conserva la última posición durante cinco minutos tras una desconexión. La pantalla inicial de Studio está en `http://localhost:4000`.
+Mantén la sesión abierta y abre `http://localhost:3000`. Registra una cuenta y crea un personaje. Para ver a dos jugadores, entra en dos pestañas con dos personajes distintos. Si eliges el mismo personaje, la última pestaña toma el control. Haz clic en el claro para fijar un destino. WASD y las flechas interrumpen la ruta y te devuelven el control manual. El juego guarda la posición en PostgreSQL cada cinco segundos y al salir. El personaje reaparece en la última posición guardada, incluso tras un reinicio. La pantalla inicial de Studio está en `http://localhost:4000`.
 
 ## Comprobaciones en el servidor
 
