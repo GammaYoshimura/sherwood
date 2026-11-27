@@ -25,6 +25,10 @@ Mantén la sesión abierta y abre `http://localhost:3000`. Registra una cuenta y
 
 ## Acceder al Studio
 
+Para crear el primer ADMIN durante una instalación interactiva, ejecuta `sudo bash deploy/start.sh --studio-admin`. El instalador pide el correo y la contraseña y oculta lo que se escribe. También puedes ejecutar `sudo bash deploy/studio-admin.sh` en una instalación que ya está en marcha. Añade `--reset` para cambiar la contraseña de un ADMIN existente y revocar sus sesiones.
+
+El alta interactiva exige al menos doce caracteres por defecto. En desarrollo con `COOKIE_SECURE=false`, el comando `sudo bash deploy/studio-admin.sh --allow-weak-dev` permite una contraseña corta para el Studio. En un despliegue bajo HTTPS con `COOKIE_SECURE=true`, el Studio exige al menos doce caracteres.
+
 Abre `http://localhost:4000` por el mismo túnel. Las cuentas se crean en el juego con el rol PLAYER. El operador de la instancia puede asignar un rol de staff a una cuenta existente mediante este comando desde la copia del repositorio en el servidor.
 
 ```bash

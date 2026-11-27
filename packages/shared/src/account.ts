@@ -18,6 +18,7 @@ export const CHARACTER_LIMIT = 4;
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Introduce un correo válido.'));
 const password = z.string().min(12, 'La contraseña debe tener al menos 12 caracteres.').max(128);
 export const credentials = z.object({ email, password });
+export const developmentStudioCredentials = z.object({ email, password: z.string().min(1).max(128) });
 
 export const characterId = z.uuid();
 export const characterInput = z.object({

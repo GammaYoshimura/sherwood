@@ -4,6 +4,15 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 umask 077
 
+if (( $# > 1 )) || { (( $# == 1 )) && [[ "$1" != --studio-admin ]]; }; then
+  echo 'Uso: bash deploy/start.sh [--studio-admin]' >&2
+  exit 1
+fi
+if [[ "${1:-}" == --studio-admin && ! -t 0 ]]; then
+  echo 'La opción --studio-admin requiere una terminal interactiva.' >&2
+  exit 1
+fi
+
 if [[ ! -e .env ]]; then
   if docker volume inspect sherwood_postgres >/dev/null 2>&1; then
     echo 'El volumen de PostgreSQL ya existe. Restaura el archivo .env de esta instalación.' >&2
@@ -38,3 +47,6 @@ if [[ "$studio_status" != 401 ]]; then
   exit 1
 fi
 docker compose ps -a
+if [[ "${1:-}" == --studio-admin ]]; then
+  bash deploy/studio-admin.sh
+fi

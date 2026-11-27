@@ -1,12 +1,13 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import type { PrismaClient, Role, SessionScope } from '@prisma/client';
-import { characterId, credentials } from '@sherwood/shared';
+import { characterId, credentials, developmentStudioCredentials } from '@sherwood/shared';
 import type { Account } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { SignJWT, jwtVerify } from 'jose';
 import type { createClient } from 'redis';
 import { isUniqueConflict } from './database.js';
+import { allowsDevelopmentPasswords, hashPassword, verifyPassword } from './password.js';
 
 const ACCESS_SECONDS = 15 * 60;
 const RATE_WINDOW = 15 * 60;
@@ -63,29 +64,6 @@ function publicAccount({ id, email }: Account): Account {
 
 function canUseSurface(role: Role, surface: AuthSurface) {
   return surface.scope === 'GAME' || staffRoles.includes(role);
-}
-
-function derive(password: string, salt: string) {
-  return new Promise<Buffer>((resolve, reject) => {
-    scrypt(password, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 },
-      (error, key) => {
-        if (error) reject(error);
-        else resolve(key);
-      });
-  });
-}
-
-async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString('hex');
-  return `${salt}:${(await derive(password, salt)).toString('hex')}`;
-}
-
-async function verifyPassword(password: string, stored: string) {
-  const [salt, hex] = stored.split(':');
-  if (!salt || !hex) return false;
-  const expected = Buffer.from(hex, 'hex');
-  const provided = await derive(password, salt);
-  return expected.length === provided.length && timingSafeEqual(expected, provided);
 }
 
 export function originMatches(origin: string | undefined, protocol: string, host: string | undefined) {
@@ -218,8 +196,11 @@ export async function registerAuth(
 
   function registerSessionRoutes(surface: AuthSurface) {
     const options = { onRequest: protectOrigin };
+    const loginSchema = surface.scope === 'STUDIO' && allowsDevelopmentPasswords()
+      ? developmentStudioCredentials
+      : credentials;
     app.post(`${surface.prefix}/login`, options, async (request, reply) => {
-      const parsed = credentials.safeParse(request.body);
+      const parsed = loginSchema.safeParse(request.body);
       if (!parsed.success) return reply.code(400).send({ message: 'Revisa el correo y la contraseña.' });
       const { email, password } = parsed.data;
       if (await limit([[`login:ip:${request.ip}`, 40], [`login:email:${digest(email)}`, 8]], reply)) return;

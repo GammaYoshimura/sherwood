@@ -20,6 +20,11 @@ function setRole(email, role) {
   execFileSync(process.execPath, [command, email, role]);
 }
 
+function bootstrap({ email, password }, args = [], env = process.env) {
+  const command = fileURLToPath(new URL('../dist/bootstrap-studio-admin.js', import.meta.url));
+  execFileSync(process.execPath, [command, ...args], { input: `${email}\n${password}\n`, env });
+}
+
 test('el Studio separa sus sesiones y comprueba el rol actual del equipo', { timeout: 20_000 }, async (t) => {
   const profiles = ['PLAYER', 'GM', 'ADMIN'].map(account);
   t.after(async () => {
@@ -42,13 +47,13 @@ test('el Studio separa sus sesiones y comprueba el rol actual del equipo', { tim
   assert.equal(index.status, 200);
   assert.match(await index.text(), /<title>Sherwood Studio<\/title>/);
 
-  for (const [client, credentials] of [[playerGame, player], [gmGame, gm], [browser(gameUrl), admin]]) {
+  for (const [client, credentials] of [[playerGame, player], [gmGame, gm]]) {
     assert.equal((await client.fetchApi('/api/auth/register', 'POST', credentials)).status, 201);
   }
   assert.equal((await playerStudio.fetchApi(`${auth}/login`, 'POST', player)).status, 403);
   assert.equal(playerStudio.cookies.size, 0);
   setRole(gm.email, 'GM');
-  setRole(admin.email, 'ADMIN');
+  bootstrap(admin);
 
   const gmLogin = await gmStudio.fetchApi(`${auth}/login`, 'POST', gm);
   assert.equal(gmLogin.status, 200);
@@ -87,4 +92,15 @@ test('el Studio separa sus sesiones y comprueba el rol actual del equipo', { tim
   const adminResponse = await adminStudio.fetchApi(workspace);
   assert.equal(adminResponse.status, 200);
   assert.deepEqual((await adminResponse.json()).account.capabilities, ['read', 'draft', 'publish', 'rollback', 'roles']);
+
+  const developmentAdmin = { ...admin, password: 'test' };
+  assert.throws(() => bootstrap(developmentAdmin, ['--reset']));
+  assert.throws(() => bootstrap(developmentAdmin, ['--reset', '--allow-weak-dev'], {
+    ...process.env, COOKIE_SECURE: 'true',
+  }));
+  bootstrap(developmentAdmin, ['--reset', '--allow-weak-dev']);
+  assert.equal((await adminStudio.fetchApi(workspace)).status, 401);
+  assert.equal((await adminStudio.fetchApi(`${auth}/login`, 'POST', admin)).status, 401);
+  assert.equal((await adminStudio.fetchApi(`${auth}/login`, 'POST', developmentAdmin)).status, 200);
+  assert.equal((await (await adminStudio.fetchApi(workspace)).json()).account.role, 'ADMIN');
 });
