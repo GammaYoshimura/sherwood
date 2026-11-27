@@ -106,3 +106,27 @@ model StudioMapRevision {
 
   @@id([mapId, revision])
 }
+
+model StudioItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  kind      String
+  rarity    String
+  revision  Int      @default(1)
+  document  Json
+  updatedAt DateTime @updatedAt
+  revisions StudioItemRevision[]
+
+  @@index([updatedAt, id])
+}
+
+model StudioItemRevision {
+  itemId    String   @db.Uuid
+  item      StudioItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  revision  Int
+  authorId  String   @db.Uuid
+  changedAt DateTime @default(now())
+  document  Json
+
+  @@id([itemId, revision])
+}

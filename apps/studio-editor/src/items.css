@@ -1,0 +1,43 @@
+.item-editor { margin-top: 24px; }
+.item-editor > .error { margin-bottom: 12px; }
+.item-layout, .item-workspace { display: grid; gap: 16px; align-items: start; }
+.item-layout { grid-template-columns: minmax(165px, 220px) minmax(0, 1fr); }
+.item-workspace { grid-template-columns: minmax(0, 1fr) minmax(210px, 255px); }
+.item-catalog { display: grid; gap: 10px; }
+.item-catalog .asset-results { margin-top: 0; }
+.item-catalog p, .item-form-heading p { font-size: 0.85rem; }
+.item-form-heading { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 16px; }
+.item-form textarea {
+  resize: vertical;
+  min-height: 76px;
+  padding: 10px 11px;
+  font: inherit;
+  color: inherit;
+  background: #101a14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.item-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); gap: 9px; align-items: end; }
+.item-subgroup { display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.item-more { justify-self: start; }
+.item-preview { position: sticky; top: 14px; }
+.item-tooltip { margin-top: 12px; padding: 12px; border-radius: 6px; border: 1px solid var(--border); background: #101914; overflow-wrap: anywhere; }
+.item-tooltip header { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.item-tooltip img { object-fit: contain; image-rendering: pixelated; background: #21382a; border-radius: 4px; }
+.item-tooltip h4 { font-size: 1rem; }
+.item-tooltip p { font-size: 0.85rem; }
+.item-tooltip [data-rarity='rare'] { color: #9dcfff; }
+.item-tooltip [data-rarity='epic'] { color: #dcb4ff; }
+.item-tooltip [data-rarity='legendary'] { color: #ffc58c; }
+.item-bonuses { list-style: none; padding: 0; margin: 8px 0; color: var(--accent); font-size: 0.85rem; }
+.item-description { white-space: pre-wrap; padding: 6px 0; }
+.item-appearance { margin: 12px 0 0; }
+.item-appearance canvas { width: 100%; max-width: 192px; display: block; margin-inline: auto; border-radius: 6px; image-rendering: pixelated; }
+.item-appearance figcaption { margin-top: 6px; text-align: center; color: var(--muted); font-size: 0.84rem; }
+@media (max-width: 1140px) {
+  .item-workspace { grid-template-columns: 1fr; }
+  .item-preview { position: static; }
+}
+@media (max-width: 690px) {
+  .item-layout { grid-template-columns: 1fr; }
+}

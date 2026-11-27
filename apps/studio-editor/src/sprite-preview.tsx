@@ -7,7 +7,7 @@ import { studioRequest, StudioError } from './api.js';
 export const assetsPath = '/api/studio/assets';
 export const imagePath = (id: string, kind: 'source' | 'thumbnail') => `${assetsPath}/${id}/image/${kind}`;
 
-export function useSprite(id: string) {
+export function useSprite(id: string | undefined) {
   const [sprite, setSprite] = useState<HTMLImageElement>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -15,6 +15,7 @@ export function useSprite(id: string) {
     let url: string | undefined;
     setSprite(undefined);
     setError('');
+    if (!id) return;
     void studioRequest(imagePath(id, 'source'), { signal: controller.signal }).then(async (response) => {
       const blob = await response.blob();
       if (controller.signal.aborted) return;
