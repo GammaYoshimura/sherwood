@@ -4,13 +4,13 @@
 
 ## Estado actual
 
-**93 de 530 hitos verificados.** Está completo el [bloque 11 · Editor visual de mapas](#bloque-11). El siguiente es el [bloque 12 · Editor de objetos y equipo](#bloque-12).
+**106 de 530 hitos verificados.** Está completo el [bloque 12 · Editor de objetos y equipo](#bloque-12). El siguiente es el [bloque 13 · Editor de NPC, botín y apariciones](#bloque-13).
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 39/113 | Acceso privado, biblioteca PNG y editor de mapas por capas con vista en Phaser. Hay dos borradores de ejemplo en desarrollo. |
+| [2 · Sherwood Studio](#fase-2) | 52/113 | Acceso privado, biblioteca PNG, mapas con vista en Phaser y plantillas de objetos con ficha de jugador. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
@@ -340,19 +340,21 @@ Se comprobó el recorrido de edición, guardado y reapertura en Chromium. Las pr
 
 **Origen del bloque** — MM-011. **Base de trabajo** — [10](#bloque-10).
 
-- [ ] **MM-0158** Dar de alta una plantilla de objeto → El editor conserva ID, nombre, descripción e icono elegido desde la biblioteca.
-- [ ] **MM-0159** Configurar rareza → Común, raro, épico y legendario sobreviven a un guardado y aparecen en la previsualización.
-- [ ] **MM-0160** Elegir el tipo de objeto → Arma, armadura, consumible, material y objeto de misión muestran los campos pertinentes.
-- [ ] **MM-0161** Definir apilamiento → Una plantilla admite un máximo positivo y el editor señala un límite inferior a uno.
-- [ ] **MM-0162** Vincular la ranura de equipo → Una coraza ofrece pecho y el formulario detecta una asignación incoherente.
-- [ ] **MM-0163** Editar bonificaciones → Fuerza, intelecto, aguante, armadura y velocidad de ataque conservan valor y unidad al reabrir.
-- [ ] **MM-0164** Configurar requisitos de uso → Una pieza conserva clase permitida y nivel mínimo elegido.
-- [ ] **MM-0165** Configurar un consumible → Una poción guarda efecto de curación, cantidad y reutilización.
-- [ ] **MM-0166** Elegir la apariencia equipada → La previsualización superpone el recurso equipado en la posición definida.
-- [ ] **MM-0167** Configurar comerciabilidad → El editor distingue equipo ligado, mercancía intercambiable y objeto de misión.
-- [ ] **MM-0168** Asignar valores de tienda → La previsualización muestra precios de compra y venta a partir de enteros en cobre.
-- [ ] **MM-0169** Duplicar una plantilla → La copia recibe otro ID y editarla conserva los valores del original.
-- [ ] **MM-0170** Previsualizar la ficha pública → La descripción del objeto muestra los mismos modificadores y requisitos que los datos guardados.
+- [x] **MM-0158** Dar de alta una plantilla de objeto → El editor conserva ID, nombre, descripción e icono elegido desde la biblioteca.
+- [x] **MM-0159** Configurar rareza → Común, raro, épico y legendario sobreviven a un guardado y aparecen en la previsualización.
+- [x] **MM-0160** Elegir el tipo de objeto → Arma, armadura, consumible, material y objeto de misión muestran los campos pertinentes.
+- [x] **MM-0161** Definir apilamiento → Una plantilla admite un máximo positivo y el editor señala un límite inferior a uno.
+- [x] **MM-0162** Vincular la ranura de equipo → Una coraza ofrece pecho y el formulario detecta una asignación incoherente.
+- [x] **MM-0163** Editar bonificaciones → Fuerza, intelecto, aguante, armadura y velocidad de ataque conservan valor y unidad al reabrir.
+- [x] **MM-0164** Configurar requisitos de uso → Una pieza conserva clase permitida y nivel mínimo elegido.
+- [x] **MM-0165** Configurar un consumible → Una poción guarda efecto de curación, cantidad y reutilización.
+- [x] **MM-0166** Elegir la apariencia equipada → La previsualización superpone el recurso equipado en la posición definida.
+- [x] **MM-0167** Configurar comerciabilidad → El editor distingue equipo ligado, mercancía intercambiable y objeto de misión.
+- [x] **MM-0168** Asignar valores de tienda → La previsualización muestra precios de compra y venta a partir de enteros en cobre.
+- [x] **MM-0169** Duplicar una plantilla → La copia recibe otro ID y editarla conserva los valores del original.
+- [x] **MM-0170** Previsualizar la ficha pública → La descripción del objeto muestra los mismos modificadores y requisitos que los datos guardados.
+
+En desarrollo, abre **Coraza del claro** para ver las bonificaciones y desplazar su apariencia sobre el maniquí. **Poción de brezo** muestra el efecto de curación y el tiempo de reutilización. La opción **Duplicar plantilla** parte de una revisión guardada y abre una ficha independiente. Ambas plantillas son borradores del Studio. [Pruebas de tipos, recursos y persistencia](apps/server/test/studio-items.integration.mjs)
 
 <a id="bloque-13"></a>
 
