@@ -2,7 +2,7 @@
   "name": "@sherwood/studio-editor",
   "private": true,
   "type": "module",
-  "scripts": { "build": "vite build", "typecheck": "tsc --noEmit" },
+  "scripts": { "build": "vite build", "typecheck": "tsc --noEmit", "test": "node --test test/*.test.mjs" },
   "dependencies": { "@sherwood/shared": "workspace:*", "react": "19.2.4", "react-dom": "19.2.4" },
   "devDependencies": {
     "@types/react": "19.2.7",

@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-**76 de 530 hitos verificados.** El trabajo está en el [bloque 10 · Biblioteca de sprites y tilesets](#bloque-10).
+**92 de 530 hitos verificados.** El trabajo está en el [bloque 11 · Editor visual de mapas](#bloque-11).
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 22/113 | Acceso privado y biblioteca PNG operativa. Ya se pueden buscar recursos, ajustar cuadrículas, previsualizar animaciones y guardar revisiones. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. El guardado del mapa de prueba ya está disponible en desarrollo. |
+| [2 · Sherwood Studio](#fase-2) | 38/113 | Acceso privado, biblioteca PNG y editor de mapas por capas. Hay dos borradores de ejemplo en desarrollo. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -307,23 +307,27 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-010. **Base de trabajo** — [10](#bloque-10).
 
-- [ ] **MM-0141** Crear y nombrar un mapa → Una ficha nueva conserva ID, dimensiones y tamaño de tesela al reabrirse.
-- [ ] **MM-0142** Cargar la paleta de teselas → Elegir un tileset permite seleccionar exactamente la tesela indicada por el cursor.
-- [ ] **MM-0143** Implementar zoom y desplazamiento → El pincel sigue señalando la celda correcta después de ampliar y mover la vista.
-- [ ] **MM-0144** Pintar la capa de suelo → Una pincelada de tres celdas persiste al recargar el borrador.
-- [ ] **MM-0145** Pintar decoración baja → Un objeto decorativo usa una capa independiente y deja intacta la tesela de suelo.
-- [ ] **MM-0146** Editar colisiones → Alternar una celda cambia su valor transitable y su marca visual.
-- [ ] **MM-0147** Pintar la capa superior → Una copa de árbol aparece sobre el muñeco de previsualización.
-- [ ] **MM-0148** Delimitar zonas lógicas → Santuario, PvP y disparador de transición conservan su contorno y su tipo.
-- [ ] **MM-0149** Implementar el bote de pintura → Un relleno de prueba cubre solo la región contigua con el mismo valor.
-- [ ] **MM-0150** Implementar el borrador por capa → Borrar una copa conserva suelo, decoración inferior y colisión.
-- [ ] **MM-0151** Seleccionar rectángulos → Copiar y pegar un área parcialmente fuera del lienzo respeta las dimensiones del mapa.
-- [ ] **MM-0152** Deshacer y rehacer operaciones → Un trazo y un relleno se pueden revertir por separado y restaurar en orden.
-- [ ] **MM-0153** Colocar portales → Cada puerta conserva mapa, celda de destino y orientación de llegada.
-- [ ] **MM-0154** Colocar puntos de inicio → El validador señala un inicio bloqueado e identifica su celda.
-- [ ] **MM-0155** Configurar prioridades de zonas solapadas → La previsualización indica qué regla se aplicará en una celda compartida por dos zonas.
-- [ ] **MM-0156** Guardar el mapa en el servidor → El borrador se recupera como maps/{map_id}.json dentro de su revisión.
+- [x] **MM-0141** Crear y nombrar un mapa → Una ficha nueva conserva ID, dimensiones y tamaño de tesela al reabrirse.
+- [x] **MM-0142** Cargar la paleta de teselas → Elegir un tileset permite seleccionar exactamente la tesela indicada por el cursor.
+- [x] **MM-0143** Implementar zoom y desplazamiento → El pincel sigue señalando la celda correcta después de ampliar y mover la vista.
+- [x] **MM-0144** Pintar la capa de suelo → Una pincelada de tres celdas persiste al recargar el borrador.
+- [x] **MM-0145** Pintar decoración baja → Un objeto decorativo usa una capa independiente y deja intacta la tesela de suelo.
+- [x] **MM-0146** Editar colisiones → Alternar una celda cambia su valor transitable y su marca visual.
+- [x] **MM-0147** Pintar la capa superior → Una copa de árbol aparece sobre el muñeco de previsualización.
+- [x] **MM-0148** Delimitar zonas lógicas → Santuario, PvP y disparador de transición conservan su contorno y su tipo.
+- [x] **MM-0149** Implementar el bote de pintura → Un relleno de prueba cubre solo la región contigua con el mismo valor.
+- [x] **MM-0150** Implementar el borrador por capa → Borrar una copa conserva suelo, decoración inferior y colisión.
+- [x] **MM-0151** Seleccionar rectángulos → Copiar y pegar un área parcialmente fuera del lienzo respeta las dimensiones del mapa.
+- [x] **MM-0152** Deshacer y rehacer operaciones → Un trazo y un relleno se pueden revertir por separado y restaurar en orden.
+- [x] **MM-0153** Colocar portales → Cada puerta conserva mapa, celda de destino y orientación de llegada.
+- [x] **MM-0154** Colocar puntos de inicio → El validador señala un inicio bloqueado e identifica su celda.
+- [x] **MM-0155** Configurar prioridades de zonas solapadas → La previsualización indica qué regla se aplicará en una celda compartida por dos zonas.
+- [x] **MM-0156** Guardar el mapa en el servidor → El borrador se recupera como maps/{map_id}.json dentro de su revisión.
 - [ ] **MM-0157** Previsualizar con el renderizador del juego → Una escena de referencia muestra el mismo orden de capas en Studio y en Phaser.
+
+En desarrollo, abre **Claro de prueba** desde **Mapas**. Sobre el lienzo puedes encender el personaje de prueba y pasar sobre una copa, o inspeccionar el solapamiento entre el santuario y la zona PvP en la celda (3, 2). El portal de (18, 12) apunta a **Sendero de prueba**. Ambos usan el [tileset original de demostración](assets/examples/studio-claro.png).
+
+Se comprobó el recorrido de edición, guardado y reapertura en Chromium. Las pruebas versionadas cubren [herramientas y prioridades](apps/studio-editor/test/map-tools.test.mjs) y [permisos, persistencia y exportación por revisión](apps/server/test/studio-maps.integration.mjs).
 
 <a id="bloque-12"></a>
 
