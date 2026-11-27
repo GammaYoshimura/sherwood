@@ -23,16 +23,21 @@ test('las diagonales conservan la velocidad y los árboles bloquean el paso', ()
 });
 
 test('dos clientes reciben movimiento validado y la salida de una entidad', { timeout: 5000 }, async (t) => {
-  let url = process.env.SHERWOOD_TEST_URL;
-  if (!url) {
-    const http = createServer();
-    const server = new Server(http, { transports: ['websocket'] });
-    const stop = attachWorld(server);
-    t.after(async () => { stop(); await server.close(); });
-    http.listen(0, '127.0.0.1');
-    await once(http, 'listening');
-    url = `http://127.0.0.1:${http.address().port}`;
-  }
+  const http = createServer();
+  const server = new Server(http, { transports: ['websocket'] });
+  server.use((socket, next) => {
+    socket.data = {
+      character: { id: socket.id, name: 'Demo', spriteId: 'amber', classId: 'warrior' },
+      sessionId: socket.id,
+      expiresAt: Date.now() + 5000,
+    };
+    next();
+  });
+  const stop = attachWorld(server);
+  t.after(async () => { stop(); await server.close(); });
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const url = `http://127.0.0.1:${http.address().port}`;
 
   const first = connect(url, { transports: ['websocket'], reconnection: false });
   const second = connect(url, { transports: ['websocket'], reconnection: false, forceNew: true });

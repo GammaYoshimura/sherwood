@@ -45,6 +45,8 @@ services:
     environment:
       DATABASE_URL: *db
       REDIS_URL: redis://redis:6379
+      AUTH_SECRET: ${AUTH_SECRET:?Ejecuta deploy/start.sh}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     depends_on:
       migrate:
         condition: service_completed_successfully

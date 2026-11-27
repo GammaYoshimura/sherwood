@@ -9,9 +9,11 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.5",
     "@prisma/client": "6.19.3",
     "@sherwood/shared": "workspace:*",
     "fastify": "5.12.8",
+    "jose": "6.2.18",
     "redis": "5.10.0",
     "socket.io": "4.8.4"
   },

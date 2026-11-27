@@ -18,6 +18,15 @@ if ! grep -Eq '^POSTGRES_PASSWORD=[a-f0-9]{64}$' .env; then
   exit 1
 fi
 
+if ! grep -q '^AUTH_SECRET=' .env; then
+  printf '\nAUTH_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+fi
+
+if ! grep -Eq '^AUTH_SECRET=[a-f0-9]{64}$' .env; then
+  echo 'El archivo .env debe contener AUTH_SECRET con 64 caracteres hexadecimales.' >&2
+  exit 1
+fi
+
 docker compose build server client studio
 docker compose up -d --wait --no-build
 curl --silent --show-error --fail --retry 5 --retry-connrefused http://127.0.0.1:3000/api/health/ready

@@ -1,6 +1,6 @@
 # Sherwood
 
-MMORPG web 2D. La primera demostración carga un claro en Phaser y sincroniza el movimiento de dos navegadores mediante un servidor autoritativo.
+MMORPG web 2D. Crea una cuenta y un personaje para explorar el claro de Phaser. El servidor guarda la ficha en PostgreSQL y sincroniza el movimiento de quienes entran al mapa.
 
 - [Plan de desarrollo](plan_de_desarrollo_mmorpg_web_2d_sheerwood_ampliado.md)
 - [Instalación en Ubuntu ARM64](deploy/README_DEPLOY.md)

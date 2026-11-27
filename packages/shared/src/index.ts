@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export * from './account.js';
+
 export const SIMULATION_HZ = 20;
 export const WORLD = { width: 960, height: 576, cell: 32, playerRadius: 12, speed: 150 };
 export const TREELINE = [
@@ -17,6 +19,8 @@ export interface Player {
   id: string;
   x: number;
   y: number;
+  name: string;
+  spriteId: string;
 }
 
 export interface Snapshot {
@@ -30,4 +34,5 @@ export interface ClientEvents {
 
 export interface ServerEvents {
   world: (snapshot: Snapshot) => void;
+  worldClosed: (reason: 'session' | 'replaced' | 'deleted') => void;
 }

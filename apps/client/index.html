@@ -7,12 +7,60 @@
   </head>
   <body>
     <main>
-      <header>
+      <header class="masthead">
         <h1>Sherwood</h1>
-        <p id="connection" role="status">Conectando…</p>
+        <button id="logout" type="button" class="quiet" hidden>Cerrar sesión</button>
       </header>
-      <div id="world" aria-label="Mapa de juego"></div>
-      <p class="controls">Muévete con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas.</p>
+      <p id="loading" role="status">Comprobando tu sesión…</p>
+      <section id="auth" class="panel auth" aria-labelledby="auth-heading" hidden>
+        <h2 id="auth-heading" tabindex="-1">Entrar</h2>
+        <form id="auth-form">
+          <fieldset>
+            <label>Correo electrónico <input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+            <label>Contraseña <input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+            <small id="password-hint" hidden>Usa al menos 12 caracteres.</small>
+            <button type="submit" id="auth-submit">Entrar</button>
+          </fieldset>
+        </form>
+        <p id="auth-error" class="feedback" role="status"></p>
+        <button id="auth-switch" type="button" class="quiet">Crear una cuenta</button>
+      </section>
+      <section id="characters" class="panel" aria-labelledby="characters-heading" hidden>
+        <h2 id="characters-heading" tabindex="-1">Tus personajes</h2>
+        <p id="character-status" class="feedback" role="status"></p>
+        <div class="roster">
+          <ul id="character-list" class="characters"></ul>
+          <form id="character-form">
+            <fieldset>
+              <legend>Nuevo personaje</legend>
+              <label>Nombre <input name="name" autocomplete="off" minlength="3" maxlength="18" required></label>
+              <label>Clase <select name="classId" required></select></label>
+              <label>Apariencia <select name="spriteId" required></select></label>
+              <p id="appearance-preview" class="appearance"></p>
+              <button type="submit">Crear personaje</button>
+            </fieldset>
+          </form>
+        </div>
+      </section>
+      <section id="game" aria-label="Juego" hidden>
+        <div class="gamebar">
+          <button type="button" id="back" class="quiet">Volver a personajes</button>
+          <p id="playing" class="playing"></p>
+          <p id="connection" role="status"></p>
+        </div>
+        <div id="world" aria-label="Mapa de juego"></div>
+        <p class="controls">Muévete con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas.</p>
+      </section>
+      <dialog id="delete-confirmation">
+        <form method="dialog">
+          <h2>¿Borrar personaje?</h2>
+          <p id="delete-message"></p>
+          <menu>
+            <button type="submit" value="cancel" class="quiet" autofocus>Cancelar</button>
+            <button type="submit" value="delete" class="danger">Borrar personaje</button>
+          </menu>
+        </form>
+      </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

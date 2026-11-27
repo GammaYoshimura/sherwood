@@ -21,7 +21,7 @@ En Windows, con el alias SSH configurado:
 ssh -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 -L 4000:127.0.0.1:4000 sherwood
 ```
 
-Mantén la sesión abierta. Abre `http://localhost:3000` en dos pestañas y mueve una ficha con WASD o las flechas. La segunda pestaña debe mostrar el movimiento y retirar la ficha al cerrarse la primera. La pantalla inicial de Studio está en `http://localhost:4000`.
+Mantén la sesión abierta y abre `http://localhost:3000`. Registra una cuenta y crea un personaje. Para ver a dos jugadores, entra en dos pestañas con dos personajes distintos. Si eliges el mismo personaje, la última pestaña toma el control. Usa WASD o las flechas para moverte. La pantalla inicial de Studio está en `http://localhost:4000`.
 
 ## Comprobaciones en el servidor
 
@@ -30,6 +30,9 @@ sudo docker compose ps -a
 curl -fsS http://127.0.0.1:3000/api/health/ready
 sudo docker compose logs migrate
 sudo docker compose logs --tail=100 server client studio
+sudo docker compose exec -T server node --test test/accounts.integration.mjs
 ```
 
 Los puertos del juego y Studio se enlazan a la interfaz de loopback. La API, PostgreSQL y Redis se comunican en redes Docker. La apertura a Internet, TLS y el acceso de staff con cuentas se incorporan en los hitos de publicación y seguridad del plan.
+
+El instalador añade `AUTH_SECRET` a instalaciones existentes y conserva la contraseña y el volumen de PostgreSQL. Las cookies están configuradas para el HTTP local del túnel. Durante el despliegue bajo HTTPS, establece `COOKIE_SECURE=true` y configura el proxy para transmitir el esquema y el host externos.

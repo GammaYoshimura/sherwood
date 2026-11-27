@@ -1,103 +1,240 @@
-import { SIMULATION_HZ, TREELINE, WORLD } from '@sherwood/shared';
-import type { ClientEvents, Movement, ServerEvents, Snapshot } from '@sherwood/shared';
-import Phaser from 'phaser';
-import { io } from 'socket.io-client';
-import type { Socket } from 'socket.io-client';
+import { APPEARANCES, CHARACTER_LIMIT, CLASSES, characterInput, credentials } from '@sherwood/shared';
+import type { Account, CharacterProfile } from '@sherwood/shared';
+import { ApiError, currentAccount, renewSession, request } from './api.js';
 import './style.css';
 
-const socket: Socket<ServerEvents, ClientEvents> = io({ transports: ['websocket'] });
-const status = document.querySelector<HTMLElement>('#connection')!;
-let snapshot: Snapshot | undefined;
+const authPanel = document.querySelector<HTMLElement>('#auth')!;
+const authForm = document.querySelector<HTMLFormElement>('#auth-form')!;
+const authHeading = document.querySelector<HTMLElement>('#auth-heading')!;
+const authSwitch = document.querySelector<HTMLButtonElement>('#auth-switch')!;
+const authError = document.querySelector<HTMLElement>('#auth-error')!;
+const logout = document.querySelector<HTMLButtonElement>('#logout')!;
+const loading = document.querySelector<HTMLElement>('#loading')!;
+const charactersPanel = document.querySelector<HTMLElement>('#characters')!;
+const characterList = document.querySelector<HTMLUListElement>('#character-list')!;
+const characterStatus = document.querySelector<HTMLElement>('#character-status')!;
+const characterForm = document.querySelector<HTMLFormElement>('#character-form')!;
+const confirmation = document.querySelector<HTMLDialogElement>('#delete-confirmation')!;
+const game = document.querySelector<HTMLElement>('#game')!;
+const connection = document.querySelector<HTMLElement>('#connection')!;
 
-socket.on('connect', () => { status.textContent = 'Conectado'; });
-socket.on('connect_error', () => { status.textContent = 'Reconectando…'; });
-socket.on('disconnect', (reason) => {
-  snapshot = undefined;
-  status.textContent = reason === 'io server disconnect' ? 'Sesión cerrada' : 'Reconectando…';
-});
-socket.on('world', (world) => {
-  snapshot = world;
-  status.textContent = world.players.length === 1 ? '1 jugador' : `${world.players.length} jugadores`;
-});
+const classNames = new Map<string, string>(Object.entries(CLASSES));
+const appearances = new Map<string, { name: string; color: number }>(Object.entries(APPEARANCES));
+const classSelect = characterForm.querySelector<HTMLSelectElement>('[name=classId]')!;
+const spriteSelect = characterForm.querySelector<HTMLSelectElement>('[name=spriteId]')!;
+const appearancePreview = document.querySelector<HTMLElement>('#appearance-preview')!;
+for (const [id, label] of classNames) classSelect.add(new Option(label, id));
+for (const [id, appearance] of appearances) spriteSelect.add(new Option(appearance.name, id));
 
-class Forest extends Phaser.Scene {
-  private actors = new Map<string, Phaser.GameObjects.Arc>();
-  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
-  private nextInput = 0;
+let registering = false;
+let entering = false;
+let deleteTarget: CharacterProfile | undefined;
+let stopWorld: (() => void) | undefined;
 
-  create() {
-    const terrain = this.add.graphics();
-    for (let x = 0; x < WORLD.width; x += WORLD.cell) {
-      for (let y = 0; y < WORLD.height; y += WORLD.cell) {
-        terrain.fillStyle((x / WORLD.cell + y / WORLD.cell) % 2 ? 0x223a2e : 0x243e31);
-        terrain.fillRect(x, y, WORLD.cell, WORLD.cell);
-      }
-    }
+function swatch(id: string) {
+  const dot = document.createElement('span');
+  dot.className = 'swatch';
+  dot.setAttribute('aria-hidden', 'true');
+  dot.style.backgroundColor = `#${(appearances.get(id)?.color ?? 0x94d3cf).toString(16).padStart(6, '0')}`;
+  return dot;
+}
 
-    terrain.fillStyle(0x739157, 0.24);
-    terrain.fillRect(0, WORLD.height / 2 - 22, WORLD.width, 44);
-    for (const tree of TREELINE) {
-      terrain.fillStyle(0x172b24);
-      terrain.fillRoundedRect(tree.x, tree.y, tree.width, tree.height, 12);
-      for (let x = tree.x + 16; x < tree.x + tree.width; x += 32) {
-        for (let y = tree.y + 16; y < tree.y + tree.height; y += 32) {
-          terrain.fillStyle(0x31543d);
-          terrain.fillCircle(x, y - 2, 13);
-          terrain.fillStyle(0x426548);
-          terrain.fillCircle(x - 3, y - 5, 8);
-        }
-      }
-    }
+function updatePreview() {
+  appearancePreview.replaceChildren(swatch(spriteSelect.value),
+    `${classNames.get(classSelect.value)} · ${appearances.get(spriteSelect.value)?.name}`);
+}
 
-    this.keys = this.input.keyboard!.addKeys({
-      up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',
-    }) as typeof this.keys;
-    this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
+function closeWorld() {
+  stopWorld?.();
+  stopWorld = undefined;
+  game.hidden = true;
+}
+
+function showAuth(message = '') {
+  closeWorld();
+  registering = false;
+  changeAuthMode();
+  loading.hidden = true;
+  charactersPanel.hidden = true;
+  logout.hidden = true;
+  authPanel.hidden = false;
+  authError.textContent = message;
+  authHeading.focus();
+}
+
+function showError(error: unknown, target: HTMLElement) {
+  const message = error instanceof ApiError ? error.message : 'No se pudo conectar. Inténtalo de nuevo.';
+  if (target !== authError && error instanceof ApiError && error.status === 401) showAuth(message);
+  else target.textContent = message;
+}
+
+function changeAuthMode() {
+  const action = registering ? 'Crear cuenta' : 'Entrar';
+  const password = authForm.querySelector<HTMLInputElement>('[name=password]')!;
+  authHeading.textContent = action;
+  document.querySelector<HTMLElement>('#auth-submit')!.textContent = action;
+  document.querySelector<HTMLElement>('#password-hint')!.hidden = !registering;
+  password.autocomplete = registering ? 'new-password' : 'current-password';
+  authSwitch.textContent = registering ? 'Ya tengo una cuenta' : 'Crear una cuenta';
+  authError.textContent = '';
+}
+
+function action(label: string, callback: () => void, variant = '') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.className = variant;
+  button.addEventListener('click', callback);
+  return button;
+}
+
+function renderRoster(characters: CharacterProfile[]) {
+  characterList.replaceChildren();
+  characterForm.hidden = characters.length >= CHARACTER_LIMIT;
+  if (!characters.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'Crea tu primer personaje para entrar al claro.';
+    characterList.append(empty);
   }
+  for (const character of characters) {
+    const row = document.createElement('li');
+    row.className = 'character';
+    const description = document.createElement('div');
+    const name = document.createElement('strong');
+    const details = document.createElement('small');
+    name.textContent = character.name;
+    details.textContent = `${classNames.get(character.classId) ?? character.classId} · ${appearances.get(character.spriteId)?.name ?? character.spriteId}`;
+    description.append(name, details);
+    const actions = document.createElement('div');
+    actions.className = 'character-actions';
+    actions.append(
+      action('Jugar', () => void enterWorld(character)),
+      action('Borrar', () => {
+        deleteTarget = character;
+        confirmation.returnValue = '';
+        document.querySelector<HTMLElement>('#delete-message')!.textContent = `Se borrará a ${character.name}.`;
+        confirmation.showModal();
+      }, 'quiet'),
+    );
+    row.append(swatch(character.spriteId), description, actions);
+    characterList.append(row);
+  }
+}
 
-  update(time: number, delta: number) {
-    if (socket.connected && time >= this.nextInput) {
-      const { up, down, left, right, W, A, S, D } = this.keys;
-      const input: Movement = {
-        x: right.isDown || D.isDown ? 1 : left.isDown || A.isDown ? -1 : 0,
-        y: down.isDown || S.isDown ? 1 : up.isDown || W.isDown ? -1 : 0,
-      };
-      socket.volatile.emit('move', input);
-      this.nextInput = time + 1000 / SIMULATION_HZ;
-    }
-
-    const players = snapshot?.players ?? [];
-    const seen = new Set(players.map(({ id }) => id));
-    for (const [id, marker] of this.actors) {
-      if (seen.has(id)) continue;
-      marker.destroy();
-      this.actors.delete(id);
-    }
-
-    for (const { id, x, y } of players) {
-      let marker = this.actors.get(id);
-      if (!marker) {
-        const isLocal = id === socket.id;
-        marker = this.add.circle(x, y, WORLD.playerRadius, isLocal ? 0xf6c776 : 0x94d3cf);
-        marker.setStrokeStyle(3, isLocal ? 0xffefbb : 0xd5ffef);
-        marker.setDepth(isLocal ? 2 : 1);
-        this.actors.set(id, marker);
-      }
-
-      const weight = 1 - Math.exp(-delta / 55);
-      marker.setPosition(
-        Phaser.Math.Linear(marker.x, x, weight),
-        Phaser.Math.Linear(marker.y, y, weight),
-      );
+async function showCharacters(message = '') {
+  closeWorld();
+  loading.hidden = true;
+  authPanel.hidden = true;
+  logout.hidden = false;
+  charactersPanel.hidden = false;
+  characterForm.hidden = true;
+  characterList.replaceChildren();
+  characterStatus.textContent = 'Cargando personajes…';
+  document.querySelector<HTMLElement>('#characters-heading')!.focus();
+  try {
+    renderRoster(await request<CharacterProfile[]>('/api/characters', 'GET', undefined, true));
+    characterStatus.textContent = message;
+  } catch (error) {
+    showError(error, characterStatus);
+    if (!charactersPanel.hidden) {
+      const retry = document.createElement('li');
+      retry.append(action('Reintentar', () => void showCharacters()));
+      characterList.append(retry);
     }
   }
 }
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'world',
-  width: WORLD.width,
-  height: WORLD.height,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: Forest,
+async function enterWorld(character: CharacterProfile) {
+  if (entering) return;
+  entering = true;
+  characterStatus.textContent = 'Cargando el mapa…';
+  try {
+    const { startWorld } = await import('./game.js');
+    if (charactersPanel.hidden) return;
+    game.hidden = false;
+    charactersPanel.hidden = true;
+    document.querySelector<HTMLElement>('#playing')!.textContent = character.name;
+    stopWorld = startWorld(character.id, connection, renewSession, (reason) => {
+      if (reason === 'session') showAuth('Tu sesión ha caducado. Vuelve a entrar.');
+      else void showCharacters({
+        replaced: 'Este personaje se abrió en otra pestaña.',
+        deleted: 'Este personaje ya no está disponible.',
+        unavailable: 'No se pudo conectar al mapa. Vuelve a intentarlo.',
+      }[reason]);
+    });
+  } catch (error) {
+    showError(error, characterStatus);
+  } finally {
+    entering = false;
+  }
+}
+
+authSwitch.addEventListener('click', () => {
+  registering = !registering;
+  changeAuthMode();
+});
+authForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = credentials.safeParse(Object.fromEntries(new FormData(authForm)));
+  if (!data.success) {
+    authError.textContent = data.error.issues[0]?.message ?? 'Revisa los datos.';
+    return;
+  }
+  const fields = authForm.querySelector('fieldset')!;
+  fields.disabled = authSwitch.disabled = true;
+  authError.textContent = '';
+  void request<Account>(`/api/auth/${registering ? 'register' : 'login'}`, 'POST', data.data)
+    .then(() => { authForm.reset(); return showCharacters(); })
+    .catch((error: unknown) => showError(error, authError))
+    .finally(() => { fields.disabled = authSwitch.disabled = false; });
+});
+
+characterForm.addEventListener('input', updatePreview);
+characterForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = characterInput.safeParse(Object.fromEntries(new FormData(characterForm)));
+  if (!data.success) {
+    characterStatus.textContent = data.error.issues[0]?.message ?? 'Revisa los datos.';
+    return;
+  }
+  const fields = characterForm.querySelector('fieldset')!;
+  fields.disabled = true;
+  void request<CharacterProfile>('/api/characters', 'POST', data.data, true)
+    .then((character) => {
+      characterForm.reset();
+      updatePreview();
+      return showCharacters(`${character.name} está listo para jugar.`);
+    })
+    .catch((error: unknown) => showError(error, characterStatus))
+    .finally(() => { fields.disabled = false; });
+});
+
+confirmation.addEventListener('close', () => {
+  const character = deleteTarget;
+  deleteTarget = undefined;
+  if (confirmation.returnValue !== 'delete' || !character) return;
+  void request<void>(`/api/characters/${character.id}`, 'DELETE', undefined, true)
+    .then(() => showCharacters(`${character.name} se ha borrado.`))
+    .catch((error: unknown) => showError(error, characterStatus));
+});
+
+document.querySelector('#back')!.addEventListener('click', () => void showCharacters());
+logout.addEventListener('click', () => {
+  logout.disabled = true;
+  void request<void>('/api/auth/logout', 'POST')
+    .then(() => showAuth('Has cerrado sesión.'))
+    .catch((error: unknown) => showError(error, game.hidden ? characterStatus : connection))
+    .finally(() => { logout.disabled = false; });
+});
+
+updatePreview();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || logout.hidden || logout.disabled) return;
+  void currentAccount().catch((error: unknown) => {
+    if (error instanceof ApiError && error.status === 401) showAuth(error.message);
+  });
+});
+void currentAccount().then(() => showCharacters()).catch((error: unknown) => {
+  showAuth(error instanceof ApiError && error.status === 401 ? '' : 'No se pudo comprobar tu sesión.');
 });

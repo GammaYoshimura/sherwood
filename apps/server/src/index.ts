@@ -1,11 +1,15 @@
 import { PrismaClient } from '@prisma/client';
+import { characterId } from '@sherwood/shared';
 import type { ClientEvents, ServerEvents } from '@sherwood/shared';
 import Fastify from 'fastify';
 import { createClient } from 'redis';
 import { Server } from 'socket.io';
+import { originMatches, registerAuth } from './auth.js';
+import { characterFields, registerCharacters } from './characters.js';
 import { attachWorld } from './world.js';
+import type { WorldSocketData } from './world.js';
 
-const app = Fastify({ logger: true });
+const app = Fastify({ logger: true, trustProxy: (_address, hop) => hop === 0, bodyLimit: 16 * 1024 });
 const database = new PrismaClient();
 const redis = createClient({
   url: process.env.REDIS_URL,
@@ -15,10 +19,45 @@ const redis = createClient({
 redis.on('error', (error) => app.log.warn({ err: error }, 'Fallo de Redis'));
 void redis.connect().catch((error: unknown) => app.log.error({ err: error }, 'Redis no disponible'));
 
-const io = new Server<ClientEvents, ServerEvents>(app.server, {
+const io = new Server<ClientEvents, ServerEvents, Record<string, never>, WorldSocketData>(app.server, {
   serveClient: false,
   transports: ['websocket'],
   maxHttpBufferSize: 1024,
+});
+
+const auth = await registerAuth(app, database, redis, (sessionId) => {
+  const sockets = io.in(`session:${sessionId}`);
+  sockets.emit('worldClosed', 'session');
+  sockets.disconnectSockets();
+});
+registerCharacters(app, database, auth, (id) => {
+  const sockets = io.in(`character:${id}`);
+  sockets.emit('worldClosed', 'deleted');
+  sockets.disconnectSockets();
+});
+
+io.use(async (socket, next) => {
+  const { headers } = socket.request;
+  const protocol = headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  if (!originMatches(headers.origin, protocol, headers.host)) {
+    return next(new Error('origin'));
+  }
+  try {
+    const session = await auth.socketSession(headers.cookie);
+    if (!session) return next(new Error('session'));
+    const id = characterId.safeParse(socket.handshake.auth.characterId);
+    if (!id.success) return next(new Error('character'));
+    const character = await database.character.findUnique({
+      where: { id: id.data, userId: session.user.id },
+      select: characterFields,
+    });
+    if (!character) return next(new Error('character'));
+    socket.data = { character, sessionId: session.id, expiresAt: session.expiresAt.getTime() };
+    return next();
+  } catch (error) {
+    app.log.error(error);
+    return next(new Error('unavailable'));
+  }
 });
 const stopWorld = attachWorld(io);
 
@@ -39,7 +78,6 @@ app.get('/health/ready', async (_request, reply) => {
 
 app.addHook('preClose', async () => {
   stopWorld();
-  io.disconnectSockets(true);
   io.engine.close();
 });
 app.addHook('onClose', async () => {
