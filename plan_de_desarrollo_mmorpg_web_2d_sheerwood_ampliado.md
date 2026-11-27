@@ -250,19 +250,19 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-008. **Base de trabajo** — [08](#bloque-08).
 
-- [ ] **MM-0113** Crear la aplicación React del Studio → La compilación de Vite produce un artefacto independiente que abre en el puerto interno 4000.
-- [ ] **MM-0114** Implementar acceso de staff → Una cuenta GM autenticada llega al panel y una cuenta PLAYER ve la denegación correspondiente.
+- [x] **MM-0113** Crear la aplicación React del Studio → La compilación de Vite produce un artefacto independiente que abre en el puerto interno 4000.
+- [x] **MM-0114** Implementar acceso de staff → Una cuenta GM autenticada llega al panel y una cuenta PLAYER ve la denegación correspondiente.
 - [ ] **MM-0115** Centralizar autorización del backend → Las rutas de lectura y escritura del Studio devuelven la respuesta prevista para anónimo, PLAYER, GM y ADMIN.
-- [ ] **MM-0116** Definir la matriz de capacidades → El documento de roles enumera consulta, borrador, publicación, reversión y administración de roles.
+- [x] **MM-0116** Definir la matriz de capacidades → El documento de roles enumera consulta, borrador, publicación, reversión y administración de roles.
 - [ ] **MM-0117** Aplicar privilegios a las acciones → Un GM puede editar borradores y un ADMIN puede publicar de acuerdo con la matriz propuesta.
-- [ ] **MM-0118** Refrescar permisos durante la sesión → La siguiente operación de un usuario degradado de GM a PLAYER se rechaza en el servidor.
-- [ ] **MM-0119** Construir la navegación de módulos → Assets, mapas, NPC, objetos, misiones y clases tienen una vista accesible desde la barra lateral.
+- [x] **MM-0118** Refrescar permisos durante la sesión → La siguiente operación de un usuario degradado de GM a PLAYER se rechaza en el servidor.
+- [x] **MM-0119** Construir la navegación de módulos → Assets, mapas, NPC, objetos, misiones y clases tienen una vista accesible desde la barra lateral.
 - [ ] **MM-0120** Implementar listas buscables → Buscar una plantilla por nombre devuelve la ficha y conserva el filtro al regresar de la edición.
 - [ ] **MM-0121** Detectar cambios pendientes → Abandonar una ficha modificada ofrece guardar, descartar o permanecer en ella.
 - [ ] **MM-0122** Controlar ediciones concurrentes → Dos editores que parten de la misma revisión pueden identificar y resolver el segundo guardado en conflicto.
 - [ ] **MM-0123** Registrar cambios del staff → Cada guardado deja autor, fecha, objeto y revisión anterior y nueva en el registro.
 - [ ] **MM-0124** Separar rutas públicas y privadas → El juego público carga el catálogo publicado y las rutas de borrador requieren una sesión de staff vigente.
-- [ ] **MM-0125** Probar la frontera de distribución → Una instalación con solo el cliente público puede jugar sin descargar el código del editor.
+- [x] **MM-0125** Probar la frontera de distribución → Una instalación con solo el cliente público puede jugar sin descargar el código del editor.
 
 <a id="bloque-10"></a>
 
