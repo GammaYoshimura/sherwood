@@ -29,3 +29,4 @@ jobs:
       - run: sudo bash deploy/start.sh
       - run: sudo docker compose exec -T server node --test test/accounts.integration.mjs
       - run: sudo docker compose exec -T server node --test test/studio.integration.mjs
+      - run: sudo docker compose exec -T server node --test test/studio-assets.integration.mjs

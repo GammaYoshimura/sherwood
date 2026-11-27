@@ -7,3 +7,4 @@ coverage/
 !.env.example
 *.pem
 *.key
+apps/server/studio-assets/

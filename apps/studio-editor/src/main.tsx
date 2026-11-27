@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { getWorkspace, signIn, signOut, StudioError } from './api.js';
 import type { Workspace } from './api.js';
+import { AssetLibrary } from './asset-library.js';
+import type { Navigate } from './asset-library.js';
 import './style.css';
 
 function errorMessage(error: unknown) {
@@ -49,6 +51,7 @@ function Login({ message, onLogin }: { message: string; onLogin: (workspace: Wor
 }
 
 function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () => void }) {
+  const navigation = useRef<Navigate>((action) => action());
   const [section, setSection] = useState(location.hash.slice(1));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -74,7 +77,15 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
         <h1>Sherwood Studio</h1>
         <nav aria-label="Módulos del editor">
           {workspace.modules.map((module) => (
-            <a key={module.id} href={`#${module.id}`} aria-current={module.id === current?.id ? 'page' : undefined}>
+            <a key={module.id} href={`#${module.id}`} aria-current={module.id === current?.id ? 'page' : undefined}
+              onClick={(event) => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                if (module.id !== current?.id) navigation.current(() => {
+                  history.replaceState(null, '', `#${module.id}`);
+                  setSection(module.id);
+                });
+              }}>
               {module.title}
             </a>
           ))}
@@ -83,14 +94,16 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
       <main className="content">
         <header className="toolbar">
           <p>{workspace.account.email} <span className="role">{workspace.account.role}</span></p>
-          <button type="button" className="quiet" disabled={busy} onClick={() => void logout()}>Cerrar sesión</button>
+          <button type="button" className="quiet" disabled={busy}
+            onClick={() => navigation.current(() => { void logout(); })}>Cerrar sesión</button>
         </header>
         {error && <p className="error" role="status">{error}</p>}
         {current && (
           <section aria-labelledby="module-heading">
             <h2 id="module-heading">{current.title}</h2>
             <p>{current.description}</p>
-            <p className="empty">Las herramientas de este módulo se incorporarán en las siguientes entregas.</p>
+            {current.id === 'assets' ? <AssetLibrary navigation={navigation} />
+              : <p className="empty">Las herramientas de este módulo se incorporarán en las siguientes entregas.</p>}
           </section>
         )}
       </main>

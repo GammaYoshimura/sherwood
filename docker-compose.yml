@@ -47,6 +47,9 @@ services:
       REDIS_URL: redis://redis:6379
       AUTH_SECRET: ${AUTH_SECRET:?Ejecuta deploy/start.sh}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      STUDIO_ASSET_DIR: /var/lib/sherwood/studio-assets
+    volumes:
+      - studio_assets:/var/lib/sherwood/studio-assets
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -93,3 +96,4 @@ networks:
 
 volumes:
   postgres:
+  studio_assets:

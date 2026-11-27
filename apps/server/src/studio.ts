@@ -1,7 +1,9 @@
+import type { PrismaClient } from '@prisma/client';
 import { STUDIO_MODULES, STUDIO_PERMISSIONS } from '@sherwood/shared';
 import type { StudioAccount, StudioCapability } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { registerAuth } from './auth.js';
+import { registerStudioAssets } from './studio-assets.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -9,7 +11,7 @@ declare module 'fastify' {
   }
 }
 
-export function registerStudio(app: FastifyInstance, auth: Awaited<ReturnType<typeof registerAuth>>) {
+export function registerStudio(app: FastifyInstance, database: PrismaClient, auth: Awaited<ReturnType<typeof registerAuth>>) {
   app.decorateRequest('studioAccount', null);
 
   function requireCapability(capability: StudioCapability) {
@@ -29,4 +31,5 @@ export function registerStudio(app: FastifyInstance, auth: Awaited<ReturnType<ty
     onRequest: auth.protectOrigin,
     preHandler: requireCapability('read'),
   }, (request) => ({ account: request.studioAccount!, modules: STUDIO_MODULES }));
+  registerStudioAssets(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('draft'));
 }

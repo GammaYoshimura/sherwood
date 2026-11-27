@@ -55,3 +55,29 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
+model StudioAsset {
+  id        String   @id @db.Uuid
+  name      String
+  category  String
+  width     Int
+  height    Int
+  bytes     Int
+  revision  Int      @default(1)
+  metadata  Json
+  updatedAt DateTime @updatedAt
+  revisions StudioAssetRevision[]
+
+  @@index([updatedAt, id])
+}
+
+model StudioAssetRevision {
+  assetId   String   @db.Uuid
+  asset     StudioAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  revision  Int
+  authorId  String   @db.Uuid
+  changedAt DateTime @default(now())
+  snapshot  Json
+
+  @@id([assetId, revision])
+}

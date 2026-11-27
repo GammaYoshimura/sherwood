@@ -16,11 +16,13 @@
     "@sherwood/shared": "workspace:*",
     "fastify": "5.12.8",
     "jose": "6.2.18",
+    "pngjs": "7.0.0",
     "redis": "5.10.0",
     "socket.io": "4.8.4"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
+    "@types/pngjs": "6.0.5",
     "prisma": "6.19.3",
     "socket.io-client": "4.8.4",
     "typescript": "5.9.3"

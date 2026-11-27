@@ -14,6 +14,7 @@ COPY packages packages
 RUN pnpm --workspace-concurrency=1 -r run build
 
 FROM build AS server
+RUN install -d -o node -g node -m 0750 /var/lib/sherwood/studio-assets
 USER node
 WORKDIR /app/apps/server
 CMD ["node", "dist/index.js"]

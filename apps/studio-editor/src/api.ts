@@ -45,3 +45,12 @@ export async function signIn(email: string, password: string) {
 export async function signOut() {
   await ensureOk(await fetch(`${AUTH}/logout`, { method: 'POST' }));
 }
+
+export async function studioRequest(path: string, init?: RequestInit): Promise<Response> {
+  let response = await fetch(path, init);
+  if (response.status === 401) {
+    await getWorkspace(init?.signal ?? undefined);
+    response = await fetch(path, init);
+  }
+  return ensureOk(response);
+}

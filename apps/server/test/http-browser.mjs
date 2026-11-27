@@ -4,8 +4,11 @@ export function browser(origin) {
   async function fetchApi(path, method = 'GET', body) {
     const response = await fetch(origin + path, {
       method,
-      headers: { Cookie: header(), Origin: origin, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body && JSON.stringify(body),
+      headers: {
+        Cookie: header(), Origin: origin,
+        ...(body ? { 'Content-Type': Buffer.isBuffer(body) ? 'image/png' : 'application/json' } : {}),
+      },
+      body: Buffer.isBuffer(body) ? body : body && JSON.stringify(body),
     });
     for (const setCookie of response.headers.getSetCookie()) {
       const [pair] = setCookie.split(';');

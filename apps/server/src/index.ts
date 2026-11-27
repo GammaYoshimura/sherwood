@@ -33,7 +33,7 @@ const auth = await registerAuth(app, database, redis, (sessionId) => {
   sockets.emit('worldClosed', 'session');
   sockets.disconnectSockets();
 });
-registerStudio(app, auth);
+registerStudio(app, database, auth);
 registerCharacters(app, database, auth, (id) => {
   const sockets = io.in(`character:${id}`);
   sockets.emit('worldClosed', 'deleted');
