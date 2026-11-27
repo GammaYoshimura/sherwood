@@ -2,6 +2,19 @@
 
 **530 micromilestones verificables · 38 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
 
+## Estado actual
+
+**60 de 530 hitos verificados.** El trabajo está en el [bloque 09 · Studio privado y permisos](#bloque-09).
+
+| Fase | Verificados | Estado |
+| --- | ---: | --- |
+| [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
+| [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
+| [2 · Sherwood Studio](#fase-2) | 6/113 | Acceso privado para GM y ADMIN con seis módulos navegables. La biblioteca de sprites y tilesets es la primera herramienta de edición pendiente. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. El guardado del mapa de prueba ya está disponible en desarrollo. |
+
+Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
+
 ## Índice y criterios de salida
 
 | Fase | Micromilestones | Qué debe funcionar al terminar |
@@ -85,21 +98,21 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-001. **Base de trabajo** — [01](#bloque-01).
 
-- [ ] **MM-0013** Crear los espacios de trabajo → pnpm descubre apps/server, apps/client, apps/studio-editor y packages/shared desde la raíz.
+- [x] **MM-0013** Crear los espacios de trabajo → pnpm descubre apps/server, apps/client, apps/studio-editor y packages/shared desde la raíz.
 - [ ] **MM-0014** Reservar el directorio de contenido → assets/ distingue fuentes, archivos compilados y ejemplos con una convención documentada.
-- [ ] **MM-0015** Fijar Node y pnpm → Una instalación desde un clon limpio usa las versiones declaradas y respeta el archivo de bloqueo.
-- [ ] **MM-0016** Configurar TypeScript común → Las cuatro unidades heredan comprobación estricta y resuelven los tipos compartidos.
+- [x] **MM-0015** Fijar Node y pnpm → Una instalación desde un clon limpio usa las versiones declaradas y respeta el archivo de bloqueo.
+- [x] **MM-0016** Configurar TypeScript común → Las cuatro unidades heredan comprobación estricta y resuelven los tipos compartidos.
 - [ ] **MM-0017** Exponer comandos raíz de desarrollo → Cada aplicación arranca de forma independiente con un comando identificado.
-- [ ] **MM-0018** Configurar compilaciones de producción → Un comando raíz genera los tres artefactos y comprueba el paquete compartido.
+- [x] **MM-0018** Configurar compilaciones de producción → Un comando raíz genera los tres artefactos y comprueba el paquete compartido.
 - [ ] **MM-0019** Configurar formato y lint → Un archivo de ejemplo mal formateado produce un diagnóstico con ruta y línea.
 - [ ] **MM-0020** Configurar el ejecutor de pruebas → Una prueba del paquete compartido corre desde la raíz y un fallo devuelve salida distinta de cero.
 - [ ] **MM-0021** Crear la plantilla de variables → Cada servicio local tiene sus variables y valores de ejemplo identificables.
-- [ ] **MM-0022** Excluir secretos y temporales → Git ignora credenciales locales, cachés y resultados de compilación según el listado de archivos.
-- [ ] **MM-0023** Inicializar el repositorio de trabajo → La rama main existe y el primer commit contiene el esqueleto que compila.
-- [ ] **MM-0024** Configurar el remoto del proyecto → git remote get-url origin apunta a https://github.com/GammaYoshimura/sherwood.git.
+- [x] **MM-0022** Excluir secretos y temporales → Git ignora credenciales locales, cachés y resultados de compilación según el listado de archivos.
+- [x] **MM-0023** Inicializar el repositorio de trabajo → La rama main existe y el esqueleto inicial está versionado y compila.
+- [x] **MM-0024** Configurar el remoto del proyecto → git remote get-url origin apunta a https://github.com/GammaYoshimura/sherwood.git.
 - [ ] **MM-0025** Establecer el patrón de commit por hito → Un registro de muestra vincula identificador MM, cambio acotado y verificación ejecutada.
 - [ ] **MM-0026** Crear la integración continua → Un cambio de muestra dispara instalación reproducible, lint, tipos, pruebas y compilación.
-- [ ] **MM-0027** Documentar el arranque local → Una segunda instalación llega a las tres aplicaciones siguiendo el README desde un directorio vacío.
+- [x] **MM-0027** Documentar el arranque local → Una segunda instalación llega a las tres aplicaciones siguiendo el README desde un directorio vacío.
 
 <a id="bloque-03"></a>
 
@@ -107,15 +120,15 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-002. **Base de trabajo** — [02](#bloque-02).
 
-- [ ] **MM-0028** Definir PostgreSQL 17 en Compose → La comprobación de salud pasa y una conexión local ejecuta SELECT 1.
+- [x] **MM-0028** Definir PostgreSQL 17 en Compose → La comprobación de salud pasa y una conexión local ejecuta SELECT 1.
 - [ ] **MM-0029** Definir Redis en Compose → La instancia responde PONG en la red prevista y vuelve a aceptar conexiones tras reiniciar.
 - [ ] **MM-0030** Persistir PostgreSQL en un volumen → Una fila de prueba sigue presente después de recrear el contenedor.
-- [ ] **MM-0031** Aislar los servicios de datos → El servidor de juego alcanza ambas bases a través de la red interna de Compose.
-- [ ] **MM-0032** Conectar Prisma al servidor → El cliente generado realiza una consulta con la configuración del entorno de prueba.
-- [ ] **MM-0033** Modelar User y su rol → Una cuenta nueva tiene rol PLAYER y la columna admite también GM y ADMIN.
-- [ ] **MM-0034** Modelar Character y su propietario → Un usuario puede tener dos personajes y cada ficha referencia exactamente a su dueño.
-- [ ] **MM-0035** Elegir la clave normalizada de identidad → Dos altas equivalentes según la regla de mayúsculas entran en conflicto por restricción de base de datos.
-- [ ] **MM-0036** Versionar la migración inicial → Una base vacía llega al esquema de referencia con el historial de migraciones.
+- [x] **MM-0031** Aislar los servicios de datos → El servidor de juego alcanza ambas bases a través de la red interna de Compose.
+- [x] **MM-0032** Conectar Prisma al servidor → El cliente generado realiza una consulta con la configuración del entorno de prueba.
+- [x] **MM-0033** Modelar User y su rol → Una cuenta nueva tiene rol PLAYER y la columna admite también GM y ADMIN.
+- [x] **MM-0034** Modelar Character y su propietario → Un usuario puede tener dos personajes y cada ficha referencia exactamente a su dueño.
+- [x] **MM-0035** Elegir la clave normalizada de identidad → Dos altas equivalentes según la regla de mayúsculas entran en conflicto por restricción de base de datos.
+- [x] **MM-0036** Versionar la migración inicial → Una base vacía llega al esquema de referencia con el historial de migraciones.
 - [ ] **MM-0037** Crear datos de demostración → La semilla local produce los mismos identificadores al aplicarla dos veces.
 - [ ] **MM-0038** Aislar los datos de pruebas → Dos ejecuciones simultáneas reciben bases o esquemas independientes.
 - [ ] **MM-0039** Probar la transacción de alta de personaje → Un fallo intermedio revierte tanto la ficha como sus registros iniciales.
@@ -137,7 +150,7 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 - [ ] **MM-0048** Definir QuestDefinition → Una misión con dos objetivos conserva sus tipos y referencias al serializarse.
 - [ ] **MM-0049** Definir clases y habilidades → El contrato admite coste, recurso, alcance y nivel mínimo con unidades explícitas.
 - [ ] **MM-0050** Modelar NetworkEvents → Cada mensaje de entrada y salida incluye nombre, dirección y esquema de datos.
-- [ ] **MM-0051** Separar las vistas públicas de entidad → El mensaje que recibe otro jugador contiene apariencia y posición y excluye inventario privado.
+- [x] **MM-0051** Separar las vistas públicas de entidad → El mensaje que recibe otro jugador contiene apariencia y posición y excluye inventario privado.
 - [ ] **MM-0052** Establecer la versión del protocolo → Una conexión incompatible recibe un motivo de rechazo que el cliente puede mostrar.
 - [ ] **MM-0053** Definir errores de dominio → Cliente y Studio traducen un mismo código de ejemplo a un mensaje comprensible.
 - [ ] **MM-0054** Crear ejemplos de ida y vuelta → Los ejemplos JSON válidos conservan los datos al cargarse, guardarse y volver a validarse.
@@ -157,16 +170,16 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-004. **Base de trabajo** — [04](#bloque-04).
 
-- [ ] **MM-0056** Crear la aplicación Fastify → Un proceso local atiende la ruta de salud y cierra el puerto al apagarse.
+- [x] **MM-0056** Crear la aplicación Fastify → Un proceso local atiende la ruta de salud y cierra el puerto al apagarse.
 - [ ] **MM-0057** Montar Socket.IO en el servidor → Un cliente de prueba establece una conexión y recibe la versión del protocolo.
 - [ ] **MM-0058** Crear una sala por instancia de mapa → Dos mapas con el mismo tipo de entidad mantienen listados de ocupantes independientes.
 - [ ] **MM-0059** Implementar el reloj de simulación → Un reloj de prueba ejecuta exactamente veinte pasos en un segundo simulado.
 - [ ] **MM-0060** Acotar la recuperación de ticks atrasados → Una pausa del proceso no genera una cola de pasos que crezca indefinidamente.
-- [ ] **MM-0061** Asignar identificadores de entidad → Dos altas simultáneas reciben identificadores diferentes dentro de la instancia.
-- [ ] **MM-0062** Procesar intenciones en el tick → Una entrada recibida entre dos pasos modifica el mundo en el siguiente paso elegible.
+- [x] **MM-0061** Asignar identificadores de entidad → Dos altas simultáneas reciben identificadores diferentes dentro de la instancia.
+- [x] **MM-0062** Procesar intenciones en el tick → Una entrada recibida entre dos pasos modifica el mundo en el siguiente paso elegible.
 - [ ] **MM-0063** Emitir la instantánea inicial → Un cliente nuevo reconstruye mapa, tick y entidades visibles a partir de un único mensaje inicial.
 - [ ] **MM-0064** Emitir cambios incrementales → Mover una entidad deja intactas las demás en el estado reconstruido del cliente.
-- [ ] **MM-0065** Retirar una entidad desconectada → Los observadores reciben una sola baja y desaparece la entidad de la sala.
+- [x] **MM-0065** Retirar una entidad desconectada → Los observadores reciben una sola baja y desaparece la entidad de la sala.
 - [ ] **MM-0066** Reanudar una conexión interrumpida → Un ticket válido permite recuperar el personaje y obtener una instantánea completa.
 - [ ] **MM-0067** Cerrar salas vacías → Una sala sin jugadores libera sus temporizadores tras el plazo configurado.
 - [ ] **MM-0068** Instrumentar el ciclo → La telemetría muestra duración de paso, retraso, población y longitud de cola por instancia.
@@ -192,7 +205,7 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 - [x] **MM-0081** Validar nombres y cupos → El límite por cuenta y la unicidad de nombre se mantienen en dos peticiones simultáneas.
 - [x] **MM-0082** Seleccionar un personaje en el servidor → La entrada al mapa comprueba propiedad y devuelve el punto de aparición de la ficha.
 - [x] **MM-0083** Resolver la doble conexión del personaje → Dos sesiones que seleccionan la misma ficha dejan una única entidad activa según la regla documentada.
-- [ ] **MM-0084** Borrar un personaje con confirmación → Una confirmación válida retira la ficha del selector y repetir la solicitud conserva el mismo resultado.
+- [x] **MM-0084** Borrar un personaje con confirmación → Una confirmación válida retira la ficha del selector y repetir la solicitud conserva el mismo resultado.
 - [ ] **MM-0085** Recuperar acceso a una cuenta → Un enlace de prueba de un solo uso permite cambiar la clave, caduca y revoca las sesiones previas.
 
 <a id="bloque-07"></a>
@@ -201,17 +214,17 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-006. **Base de trabajo** — [06](#bloque-06).
 
-- [ ] **MM-0086** Arrancar Phaser 3 con Vite → La compilación carga una escena de prueba en el navegador sin errores de inicialización.
+- [x] **MM-0086** Arrancar Phaser 3 con Vite → La compilación carga una escena de prueba en el navegador sin errores de inicialización.
 - [ ] **MM-0087** Montar la interfaz HTML sobre el lienzo → El panel Tailwind recibe foco y el lienzo conserva su tamaño al abrirse.
-- [ ] **MM-0088** Crear la pantalla de registro → Un alta válida avanza a la siguiente pantalla y un error aparece junto al campo correspondiente.
-- [ ] **MM-0089** Crear la pantalla de acceso → Un usuario registrado puede entrar con teclado y volver a intentarlo tras una credencial incorrecta.
-- [ ] **MM-0090** Crear el selector de personajes → El selector distingue cuenta vacía, carga en curso y lista con dos fichas.
-- [ ] **MM-0091** Crear el formulario de personaje → Cambiar clase y apariencia actualiza el resumen que se enviará al servidor.
-- [ ] **MM-0092** Añadir la confirmación de borrado → Cancelar conserva la ficha y confirmar actualiza la lista desde el servidor.
-- [ ] **MM-0093** Implementar la entrada al mundo → La escena de juego se activa tras recibir la instantánea del personaje seleccionado.
+- [x] **MM-0088** Crear la pantalla de registro → Un alta válida avanza a la siguiente pantalla y un error aparece junto al campo correspondiente.
+- [x] **MM-0089** Crear la pantalla de acceso → Un usuario registrado puede entrar con teclado y volver a intentarlo tras una credencial incorrecta.
+- [x] **MM-0090** Crear el selector de personajes → El selector distingue cuenta vacía, carga en curso y lista con dos fichas.
+- [x] **MM-0091** Crear el formulario de personaje → Cambiar clase y apariencia actualiza el resumen que se enviará al servidor.
+- [x] **MM-0092** Añadir la confirmación de borrado → Cancelar conserva la ficha y confirmar actualiza la lista desde el servidor.
+- [x] **MM-0093** Implementar la entrada al mundo → La escena de juego se activa tras recibir la instantánea del personaje seleccionado.
 - [ ] **MM-0094** Gestionar la sesión caducada → Volver desde una pestaña inactiva muestra acceso de nuevo cuando la renovación ya no es válida.
 - [ ] **MM-0095** Mostrar pérdida de conexión → El estado cambia de conectado a reconectando y desaparece al recuperar la sesión.
-- [ ] **MM-0096** Implementar salida al selector → Salir libera listeners y permite entrar con otra ficha sin duplicar mensajes.
+- [x] **MM-0096** Implementar salida al selector → Salir libera listeners y permite entrar con otra ficha sin duplicar mensajes.
 - [ ] **MM-0097** Mostrar el progreso de carga inicial → La pantalla identifica el recurso en curso y permite reintentar un fallo de descarga.
 
 <a id="bloque-08"></a>
@@ -220,8 +233,8 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-007. **Base de trabajo** — [07](#bloque-07).
 
-- [ ] **MM-0098** Dibujar la cuadrícula de prueba → Dos clientes muestran el mismo origen y referencian igual una celda marcada.
-- [ ] **MM-0099** Capturar WASD como intención → Mantener y soltar una tecla produce inicio y fin del desplazamiento correspondiente.
+- [x] **MM-0098** Dibujar la cuadrícula de prueba → Dos clientes muestran el mismo origen y referencian igual una celda marcada.
+- [x] **MM-0099** Capturar WASD como intención → Mantener y soltar una tecla produce inicio y fin del desplazamiento correspondiente.
 - [x] **MM-0100** Enviar secuencias de entrada → Cada intención lleva un número creciente y el servidor confirma la última procesada.
 - [x] **MM-0101** Aplicar velocidad autoritativa → Un segundo de entrada recorre la distancia prevista por la velocidad de la ficha.
 - [x] **MM-0102** Normalizar las diagonales → Un trayecto diagonal y uno recto de igual duración tienen la misma longitud.

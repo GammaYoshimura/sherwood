@@ -4,7 +4,7 @@ Sherwood es el nombre de trabajo de un MMORPG web 2D original. World of Warcraft
 
 Crea una cuenta y un personaje para explorar el mapa de prueba de Phaser. El servidor guarda la ficha y su posición en PostgreSQL y sincroniza el movimiento de quienes entran al mapa.
 
-- [Plan de desarrollo](plan_de_desarrollo_mmorpg_web_2d_sheerwood_ampliado.md)
+- [Roadmap y estado por fase](plan_de_desarrollo_mmorpg_web_2d_sheerwood_ampliado.md#estado-actual)
 - [Instalación en Ubuntu ARM64](deploy/README_DEPLOY.md)
 
 Con Docker y Compose puedes ejecutar toda la pila desde un equipo Linux con `bash deploy/start.sh`. El juego queda en `http://127.0.0.1:3000` y la base de Studio en `http://127.0.0.1:4000`.
