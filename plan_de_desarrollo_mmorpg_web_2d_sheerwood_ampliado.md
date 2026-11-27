@@ -220,18 +220,18 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 - [ ] **MM-0098** Dibujar la cuadrícula de prueba → Dos clientes muestran el mismo origen y referencian igual una celda marcada.
 - [ ] **MM-0099** Capturar WASD como intención → Mantener y soltar una tecla produce inicio y fin del desplazamiento correspondiente.
-- [ ] **MM-0100** Enviar secuencias de entrada → Cada intención lleva un número creciente y el servidor confirma la última procesada.
-- [ ] **MM-0101** Aplicar velocidad autoritativa → Un segundo de entrada recorre la distancia prevista por la velocidad de la ficha.
-- [ ] **MM-0102** Normalizar las diagonales → Un trayecto diagonal y uno recto de igual duración tienen la misma longitud.
-- [ ] **MM-0103** Resolver colisión con pared → Una ficha que camina contra una celda bloqueada termina en el borde transitable.
-- [ ] **MM-0104** Respetar límites de mapa → Intentar salir por cada uno de los cuatro lados conserva coordenadas válidas.
-- [ ] **MM-0105** Implementar destino por clic → Pulsar una celda accesible genera un recorrido hasta ella que respeta las colisiones del servidor.
+- [x] **MM-0100** Enviar secuencias de entrada → Cada intención lleva un número creciente y el servidor confirma la última procesada.
+- [x] **MM-0101** Aplicar velocidad autoritativa → Un segundo de entrada recorre la distancia prevista por la velocidad de la ficha.
+- [x] **MM-0102** Normalizar las diagonales → Un trayecto diagonal y uno recto de igual duración tienen la misma longitud.
+- [x] **MM-0103** Resolver colisión con pared → Una ficha que camina contra una celda bloqueada termina en el borde transitable.
+- [x] **MM-0104** Respetar límites de mapa → Intentar salir por cada uno de los cuatro lados conserva coordenadas válidas.
+- [x] **MM-0105** Implementar destino por clic → Pulsar una celda accesible genera un recorrido hasta ella que respeta las colisiones del servidor.
 - [ ] **MM-0106** Resolver destinos inalcanzables → Pulsar dentro de un recinto cerrado finaliza la petición con una indicación visible.
-- [ ] **MM-0107** Cancelar la ruta con el teclado → Una pulsación de WASD interrumpe el recorrido automático antes de ejecutar el siguiente tramo.
-- [ ] **MM-0108** Interpolar personajes remotos → Dos instantáneas conocidas producen la posición intermedia esperada en el fotograma de prueba.
+- [x] **MM-0107** Cancelar la ruta con el teclado → Una pulsación de WASD interrumpe el recorrido automático antes de ejecutar el siguiente tramo.
+- [x] **MM-0108** Interpolar personajes remotos → Dos instantáneas conocidas producen la posición intermedia esperada en el fotograma de prueba.
 - [ ] **MM-0109** Reconciliar el personaje local → Tras una corrección del servidor se reaplican solo las intenciones aún pendientes.
-- [ ] **MM-0110** Ignorar entradas duplicadas y antiguas → Reenviar una secuencia ya confirmada deja la posición final intacta.
-- [ ] **MM-0111** Recuperar posición al reconectar → Al volver durante un desplazamiento el cliente muestra las coordenadas de la nueva instantánea.
+- [x] **MM-0110** Ignorar entradas duplicadas y antiguas → Reenviar una secuencia ya confirmada deja la posición final intacta.
+- [x] **MM-0111** Recuperar posición al reconectar → Al volver durante un desplazamiento el cliente muestra las coordenadas de la nueva instantánea.
 - [ ] **MM-0112** Probar la sesión a dos jugadores → Dos navegadores recorren el mapa, chocan con la misma pared y observan la retirada del otro al salir.
 
 <a id="fase-2"></a>

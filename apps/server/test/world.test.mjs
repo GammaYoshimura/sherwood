@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { TREELINE, WORLD } from '@sherwood/shared';
+import { interpolatePosition, isWalkable, SIMULATION_HZ, SPAWN, stepPlayer, TREELINE, WORLD } from '@sherwood/shared';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
-import { attachWorld, stepPlayer } from '../dist/world.js';
+import { findPath, followPath } from '../dist/path.js';
+import { attachWorld } from '../dist/world.js';
 
 test('las diagonales conservan la velocidad y los árboles bloquean el paso', () => {
   const tree = TREELINE[0];
@@ -20,14 +21,44 @@ test('las diagonales conservan la velocidad y los árboles bloquean el paso', ()
   stepPlayer(player, { x: 1, y: 1 });
   assert.equal(player.x, tree.x - WORLD.playerRadius);
   assert.ok(player.y > tree.y + 32);
+
+  const second = { ...SPAWN };
+  for (let i = 0; i < SIMULATION_HZ; i += 1) stepPlayer(second, { x: 1, y: 0 });
+  assert.equal(second.x - SPAWN.x, WORLD.speed);
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const position = { ...SPAWN };
+    for (let i = 0; i < 150; i += 1) stepPlayer(position, { x, y });
+    assert.ok(isWalkable(position));
+    const axis = x ? 'x' : 'y';
+    const limit = x + y < 0 ? WORLD.playerRadius : (x ? WORLD.width : WORLD.height) - WORLD.playerRadius;
+    assert.ok(Math.abs(position[axis] - limit) < WORLD.speed / SIMULATION_HZ);
+  }
 });
 
-test('dos clientes reciben movimiento validado y la salida de una entidad', { timeout: 5000 }, async (t) => {
+test('una ruta rodea los árboles sin atravesar sus esquinas y termina en el destino', () => {
+  const start = { x: 480, y: 288 };
+  const target = { x: 144, y: 112 };
+  const path = findPath(start, target);
+  assert.ok(path.length > 1);
+  assert.deepEqual(path.at(-1), target);
+  assert.equal(findPath(start, { x: 300, y: 160 }), null);
+  const position = { ...start };
+  for (let i = 0; i < 100 && path.length; i += 1) {
+    const before = { ...position };
+    followPath(position, path);
+    assert.ok(Math.hypot(position.x - before.x, position.y - before.y) <= WORLD.speed / SIMULATION_HZ + 1e-8);
+    assert.ok(isWalkable(position));
+  }
+  assert.deepEqual(position, target);
+  assert.deepEqual(interpolatePosition(start, target, 0.5), { x: 312, y: 200 });
+});
+
+test('dos clientes observan la ruta, su cancelación y la posición tras reconectar', { timeout: 6000 }, async (t) => {
   const http = createServer();
   const server = new Server(http, { transports: ['websocket'] });
   server.use((socket, next) => {
     socket.data = {
-      character: { id: socket.id, name: 'Demo', spriteId: 'amber', classId: 'warrior' },
+      character: { id: socket.handshake.auth.id, name: 'Demo', spriteId: 'amber', classId: 'warrior' },
       sessionId: socket.id,
       expiresAt: Date.now() + 5000,
     };
@@ -39,40 +70,51 @@ test('dos clientes reciben movimiento validado y la salida de una entidad', { ti
   await once(http, 'listening');
   const url = `http://127.0.0.1:${http.address().port}`;
 
-  const first = connect(url, { transports: ['websocket'], reconnection: false });
-  const second = connect(url, { transports: ['websocket'], reconnection: false, forceNew: true });
+  const first = connect(url, { auth: { id: 'primero' }, transports: ['websocket'], reconnection: false });
+  const second = connect(url, { auth: { id: 'segundo' }, transports: ['websocket'], reconnection: false, forceNew: true });
   t.after(() => { first.disconnect(); second.disconnect(); });
   await Promise.all([once(first, 'connect'), once(second, 'connect')]);
-  const watchedId = first.id;
-
-  const initial = await observe(second, (players) => (
-    players.some(({ id }) => id === watchedId) && players.some(({ id }) => id === second.id)
+  const watchedId = 'primero';
+  const initial = await observe(second, 'world', ({ players }) => (
+    players.some(({ id }) => id === watchedId) && players.some(({ id }) => id === 'segundo')
   ));
-  const position = initial.find(({ id }) => id === watchedId);
-  first.emit('move', { x: 20, y: 0 });
-  for (let i = 0; i < 3; i += 1) {
-    const [snapshot] = await once(second, 'world');
-    assert.equal(snapshot.players.find(({ id }) => id === watchedId).x, position.x);
-  }
+  assert.equal(initial.players.find(({ id }) => id === watchedId).x, SPAWN.x);
+  first.emit('move', { x: 20, y: 0, sequence: 999 });
+  first.emit('moveTo', { x: 300, y: 160, sequence: 1 });
+  const rejected = await observe(first, 'movementState', ({ rejected }) => rejected === 1);
+  assert.equal(rejected.x, SPAWN.x);
 
-  first.emit('move', { x: 1, y: 0 });
-  await observe(second, (players) => players.some(({ id, x }) => id === watchedId && x > position.x));
+  const target = { x: 840, y: SPAWN.y };
+  first.emit('moveTo', { ...target, sequence: 2 });
+  await observe(first, 'movementState', ({ destination }) => destination?.x === target.x);
+  await observe(second, 'world', ({ players }) => players.some(({ id, x }) => id === watchedId && x > SPAWN.x));
+  first.emit('move', { x: 0, y: 1, sequence: 3 });
+  const cancelled = await observe(first, 'movementState', ({ acknowledged }) => acknowledged === 3);
+  assert.equal(cancelled.destination, null);
+  assert.ok(cancelled.y > SPAWN.y);
+  first.emit('move', { x: 1, y: 0, sequence: 3 });
+  first.emit('moveTo', { ...target, sequence: 2 });
+  for (let i = 0; i < 3; i += 1) assert.deepEqual((await once(first, 'movementState'))[0], cancelled);
+
   first.disconnect();
-  await observe(second, (players) => players.every(({ id }) => id !== watchedId));
+  await observe(second, 'world', ({ players }) => players.every(({ id }) => id !== watchedId));
+  const reconnected = once(first, 'movementState');
+  first.connect();
+  assert.deepEqual((await reconnected)[0], { ...cancelled, acknowledged: 0 });
 });
 
-function observe(socket, matches) {
+function observe(socket, event, matches) {
   return new Promise((resolve, reject) => {
-    const listener = ({ players }) => {
-      if (!matches(players)) return;
+    const listener = (message) => {
+      if (!matches(message)) return;
       clearTimeout(timer);
-      socket.off('world', listener);
-      resolve(players);
+      socket.off(event, listener);
+      resolve(message);
     };
     const timer = setTimeout(() => {
-      socket.off('world', listener);
+      socket.off(event, listener);
       reject(new Error('No llegó la instantánea esperada.'));
     }, 1200);
-    socket.on('world', listener);
+    socket.on(event, listener);
   });
 }
