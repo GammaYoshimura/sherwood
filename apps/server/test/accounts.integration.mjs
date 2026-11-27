@@ -6,32 +6,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { PrismaClient } from '@prisma/client';
 import { createClient } from 'redis';
 import { io } from 'socket.io-client';
+import { browser } from './http-browser.mjs';
 
 const origin = process.env.SHERWOOD_TEST_URL ?? 'http://client';
 const database = new PrismaClient();
 const tag = randomBytes(5).toString('hex');
 const email = index => `smoke-${tag}-${index}@example.invalid`;
 const password = randomBytes(16).toString('hex');
-
-function browser() {
-  const cookies = new Map();
-  const header = () => Array.from(cookies, ([name, value]) => `${name}=${value}`).join('; ');
-  async function fetchApi(path, method = 'GET', body) {
-    const response = await fetch(origin + path, {
-      method,
-      headers: { Cookie: header(), Origin: origin, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body && JSON.stringify(body),
-    });
-    for (const setCookie of response.headers.getSetCookie()) {
-      const [pair] = setCookie.split(';');
-      const [name, value] = pair.split('=');
-      if (value) cookies.set(name, value);
-      else cookies.delete(name);
-    }
-    return response;
-  }
-  return { cookies, header, fetchApi };
-}
 
 function character(name) {
   return { name, classId: 'mage', spriteId: 'orchid' };
@@ -62,8 +43,8 @@ async function verifySavedPosition(id, expected) {
 }
 
 test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeout: 20_000 }, async (t) => {
-  const first = browser();
-  const second = browser();
+  const first = browser(origin);
+  const second = browser(origin);
   const sockets = [];
   const rateKey = 'sherwood:auth:login:email:' + createHash('sha256').update(email(1)).digest('hex');
   const cache = createClient({ url: process.env.REDIS_URL });
@@ -82,7 +63,7 @@ test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeo
 
   assert.equal((await first.fetchApi('/api/characters')).status, 401);
   assert.equal((await first.fetchApi('/api/auth/register', 'POST', { email: 'inválido', password })).status, 400);
-  const accounts = await Promise.all([first, browser()].map((client) =>
+  const accounts = await Promise.all([first, browser(origin)].map((client) =>
     client.fetchApi('/api/auth/register', 'POST', { email: email(1).toUpperCase(), password })
   ));
   assert.deepEqual(accounts.map(({ status }) => status).sort(), [201, 409]);
@@ -95,7 +76,7 @@ test('cuentas, renovación, propiedad de personajes y sesión de juego', { timeo
   assert.equal((await second.fetchApi('/api/auth/register', 'POST', { email: email(2), password })).status, 201);
 
   const initialRefresh = first.cookies.get('sherwood_refresh');
-  const stale = browser();
+  const stale = browser(origin);
   stale.cookies.set('sherwood_refresh', initialRefresh);
   first.cookies.delete('sherwood_access');
   assert.equal((await first.fetchApi('/api/auth/session')).status, 401);

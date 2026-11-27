@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import cookie from '@fastify/cookie';
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient, Role, SessionScope } from '@prisma/client';
 import { characterId, credentials } from '@sherwood/shared';
 import type { Account } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -8,14 +8,32 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { createClient } from 'redis';
 import { isUniqueConflict } from './database.js';
 
-const ACCESS_COOKIE = 'sherwood_access';
-const REFRESH_COOKIE = 'sherwood_refresh';
 const ACCESS_SECONDS = 15 * 60;
-const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const RATE_WINDOW = 15 * 60;
 const ISSUER = 'sherwood';
-const AUDIENCE = 'sherwood-game';
 const accountFields = { id: true, email: true } as const;
+const staffRoles: Role[] = ['GM', 'ADMIN'];
+
+interface AuthSurface {
+  scope: SessionScope;
+  audience: string;
+  prefix: string;
+  accessCookie: string;
+  accessPath: string;
+  refreshCookie: string;
+  duration: number;
+}
+
+const GAME: AuthSurface = {
+  scope: 'GAME', audience: 'sherwood-game', prefix: '/api/auth',
+  accessCookie: 'sherwood_access', accessPath: '/', refreshCookie: 'sherwood_refresh',
+  duration: 7 * 24 * 60 * 60,
+};
+const STUDIO: AuthSurface = {
+  scope: 'STUDIO', audience: 'sherwood-studio', prefix: '/api/studio/auth',
+  accessCookie: 'sherwood_studio_access', accessPath: '/api/studio', refreshCookie: 'sherwood_studio_refresh',
+  duration: 8 * 60 * 60,
+};
 const rateScript = `
   local count = redis.call('INCR', KEYS[1])
   if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
@@ -25,7 +43,7 @@ const rateScript = `
 
 export interface AuthSession {
   id: string;
-  user: Account;
+  user: Account & { role: Role };
   expiresAt: Date;
 }
 
@@ -37,6 +55,14 @@ declare module 'fastify' {
 
 function digest(value: string) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+function publicAccount({ id, email }: Account): Account {
+  return { id, email };
+}
+
+function canUseSurface(role: Role, surface: AuthSurface) {
+  return surface.scope === 'GAME' || staffRoles.includes(role);
 }
 
 function derive(password: string, salt: string) {
@@ -82,10 +108,8 @@ export async function registerAuth(
     sameSite: 'strict' as const,
     secure: process.env.COOKIE_SECURE === 'true',
   };
-  const accessOptions = { ...cookieOptions, path: '/' };
-  const refreshOptions = { ...cookieOptions, path: '/api/auth' };
   const dummyHash = await hashPassword(randomBytes(32).toString('hex'));
-  const sessionFields = { id: true, expiresAt: true, user: { select: accountFields } } as const;
+  const sessionFields = { id: true, expiresAt: true, user: { select: { ...accountFields, role: true } } } as const;
   app.register(cookie, { hook: 'onRequest' });
   app.decorateRequest('accountSession', null);
 
@@ -93,13 +117,17 @@ export async function registerAuth(
     return reply.code(401).send({ message: 'Tu sesión ha caducado. Vuelve a entrar.' });
   }
 
-  async function accessId(token: string | undefined) {
+  function staffOnly(reply: FastifyReply) {
+    return reply.code(403).send({ message: 'El Studio requiere una cuenta GM o ADMIN.' });
+  }
+
+  async function accessId(token: string | undefined, surface: AuthSurface) {
     if (!token) return undefined;
     try {
       const { payload } = await jwtVerify(token, key, {
         algorithms: ['HS256'],
         issuer: ISSUER,
-        audience: AUDIENCE,
+        audience: surface.audience,
         requiredClaims: ['exp', 'sid'],
       });
       return typeof payload.sid === 'string' && characterId.safeParse(payload.sid).success ? payload.sid : undefined;
@@ -108,37 +136,40 @@ export async function registerAuth(
     }
   }
 
-  async function findSession(token: string | undefined) {
-    const id = await accessId(token);
+  async function findSession(token: string | undefined, surface: AuthSurface) {
+    const id = await accessId(token, surface);
     if (!id) return null;
     return database.session.findUnique({
-      where: { id, expiresAt: { gt: new Date() } },
+      where: { id, scope: surface.scope, expiresAt: { gt: new Date() } },
       select: sessionFields,
     });
   }
 
-  async function setSessionCookies(reply: FastifyReply, session: AuthSession, refresh: string) {
+  async function setSessionCookies(reply: FastifyReply, session: AuthSession, refresh: string, surface: AuthSurface) {
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     const accessAge = Math.min(ACCESS_SECONDS, maxAge);
     const access = await new SignJWT({ sid: session.id })
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuer(ISSUER)
-      .setAudience(AUDIENCE)
+      .setAudience(surface.audience)
       .setIssuedAt()
       .setExpirationTime(Math.floor(Date.now() / 1000) + accessAge)
       .sign(key);
-    reply.setCookie(ACCESS_COOKIE, access, { ...accessOptions, maxAge: accessAge });
-    reply.setCookie(REFRESH_COOKIE, refresh, { ...refreshOptions, maxAge });
+    reply.setCookie(surface.accessCookie, access, { ...cookieOptions, path: surface.accessPath, maxAge: accessAge });
+    reply.setCookie(surface.refreshCookie, refresh, { ...cookieOptions, path: surface.prefix, maxAge });
   }
 
-  async function openSession(reply: FastifyReply, userId: string) {
+  async function openSession(reply: FastifyReply, userId: string, surface: AuthSurface) {
     const refresh = randomBytes(32).toString('base64url');
     const session = await database.session.create({
-      data: { userId, refreshHash: digest(refresh), expiresAt: new Date(Date.now() + 1000 * SESSION_SECONDS) },
+      data: {
+        userId, refreshHash: digest(refresh), scope: surface.scope,
+        expiresAt: new Date(Date.now() + 1000 * surface.duration),
+      },
       select: sessionFields,
     });
-    await setSessionCookies(reply, session, refresh);
-    return session.user;
+    await setSessionCookies(reply, session, refresh, surface);
+    return publicAccount(session.user);
   }
 
   function protectOrigin(request: FastifyRequest, reply: FastifyReply, done: () => void) {
@@ -148,7 +179,7 @@ export async function registerAuth(
   }
 
   async function requireSession(request: FastifyRequest, reply: FastifyReply) {
-    request.accountSession = await findSession(request.cookies[ACCESS_COOKIE]);
+    request.accountSession = await findSession(request.cookies[GAME.accessCookie], GAME);
     if (!request.accountSession) return unauthorized(reply);
   }
 
@@ -174,68 +205,84 @@ export async function registerAuth(
         data: { email, passwordHash: await hashPassword(password) },
         select: accountFields,
       });
-      return reply.code(201).send(await openSession(reply, user.id));
+      return reply.code(201).send(await openSession(reply, user.id, GAME));
     } catch (error) {
       if (isUniqueConflict(error)) return reply.code(409).send({ message: 'Ya existe una cuenta con ese correo.' });
       throw error;
     }
   });
 
-  app.post('/api/auth/login', { onRequest: protectOrigin }, async (request, reply) => {
-    const parsed = credentials.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ message: 'Revisa el correo y la contraseña.' });
-    const { email, password } = parsed.data;
-    if (await limit([[`login:ip:${request.ip}`, 40], [`login:email:${digest(email)}`, 8]], reply)) return;
-    const user = await database.user.findUnique({
-      where: { email },
-      select: { id: true, passwordHash: true },
-    });
-    const valid = await verifyPassword(password, user?.passwordHash ?? dummyHash);
-    if (!user || !valid) return reply.code(401).send({ message: 'El correo o la contraseña son incorrectos.' });
-    return openSession(reply, user.id);
-  });
-
   app.get('/api/auth/session', { onRequest: protectOrigin, preHandler: requireSession }, (request) => (
-    request.accountSession!.user
+    publicAccount(request.accountSession!.user)
   ));
 
-  app.post('/api/auth/refresh', { onRequest: protectOrigin }, async (request, reply) => {
-    const refresh = request.cookies[REFRESH_COOKIE];
-    if (!refresh) return unauthorized(reply);
-    const currentHash = digest(refresh);
-    const now = new Date();
-    const session = await database.session.findUnique({
-      where: { refreshHash: currentHash, expiresAt: { gt: now } },
-      select: sessionFields,
+  function registerSessionRoutes(surface: AuthSurface) {
+    const options = { onRequest: protectOrigin };
+    app.post(`${surface.prefix}/login`, options, async (request, reply) => {
+      const parsed = credentials.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ message: 'Revisa el correo y la contraseña.' });
+      const { email, password } = parsed.data;
+      if (await limit([[`login:ip:${request.ip}`, 40], [`login:email:${digest(email)}`, 8]], reply)) return;
+      const user = await database.user.findUnique({
+        where: { email },
+        select: { id: true, passwordHash: true, role: true },
+      });
+      const valid = await verifyPassword(password, user?.passwordHash ?? dummyHash);
+      if (!user || !valid) return reply.code(401).send({ message: 'El correo o la contraseña son incorrectos.' });
+      if (!canUseSurface(user.role, surface)) return staffOnly(reply);
+      return openSession(reply, user.id, surface);
     });
-    if (!session) return unauthorized(reply);
-    const next = randomBytes(32).toString('base64url');
-    const rotated = await database.session.updateMany({
-      where: { id: session.id, refreshHash: currentHash, expiresAt: { gt: new Date() } },
-      data: { refreshHash: digest(next) },
-    });
-    if (!rotated.count) return unauthorized(reply);
-    await setSessionCookies(reply, session, next);
-    return session.user;
-  });
 
-  app.post('/api/auth/logout', { onRequest: protectOrigin }, async (request, reply) => {
-    const session = await findSession(request.cookies[ACCESS_COOKIE]);
-    const refresh = request.cookies[REFRESH_COOKIE];
-    const id = session?.id ?? (refresh ? (await database.session.findUnique({
-      where: { refreshHash: digest(refresh) },
-      select: { id: true },
-    }))?.id : undefined);
-    if (id) {
-      await database.session.deleteMany({ where: { id } });
-      onLogout(id);
-    }
-    return reply.clearCookie(ACCESS_COOKIE, accessOptions).clearCookie(REFRESH_COOKIE, refreshOptions).code(204).send();
-  });
+    app.post(`${surface.prefix}/refresh`, options, async (request, reply) => {
+      const refresh = request.cookies[surface.refreshCookie];
+      if (!refresh) return unauthorized(reply);
+      const currentHash = digest(refresh);
+      const session = await database.session.findUnique({
+        where: { refreshHash: currentHash, scope: surface.scope, expiresAt: { gt: new Date() } },
+        select: sessionFields,
+      });
+      if (!session) return unauthorized(reply);
+      if (!canUseSurface(session.user.role, surface)) return staffOnly(reply);
+      const next = randomBytes(32).toString('base64url');
+      const rotated = await database.session.updateMany({
+        where: {
+          id: session.id, scope: surface.scope, refreshHash: currentHash, expiresAt: { gt: new Date() },
+          ...(surface.scope === 'STUDIO' ? { user: { role: { in: staffRoles } } } : {}),
+        },
+        data: { refreshHash: digest(next) },
+      });
+      if (!rotated.count) return unauthorized(reply);
+      await setSessionCookies(reply, session, next, surface);
+      return publicAccount(session.user);
+    });
+
+    app.post(`${surface.prefix}/logout`, options, async (request, reply) => {
+      const session = await findSession(request.cookies[surface.accessCookie], surface);
+      const refresh = request.cookies[surface.refreshCookie];
+      const id = session?.id ?? (refresh ? (await database.session.findUnique({
+        where: { refreshHash: digest(refresh), scope: surface.scope },
+        select: { id: true },
+      }))?.id : undefined);
+      if (id) {
+        await database.session.deleteMany({ where: { id, scope: surface.scope } });
+        if (surface.scope === 'GAME') onLogout(id);
+      }
+      return reply
+        .clearCookie(surface.accessCookie, { ...cookieOptions, path: surface.accessPath })
+        .clearCookie(surface.refreshCookie, { ...cookieOptions, path: surface.prefix })
+        .code(204).send();
+    });
+  }
+
+  registerSessionRoutes(GAME);
+  registerSessionRoutes(STUDIO);
 
   return {
     requireSession,
     protectOrigin,
-    socketSession: (header: string | undefined) => findSession(header ? app.parseCookie(header)[ACCESS_COOKIE] : undefined),
+    studioSession: (request: FastifyRequest) => findSession(request.cookies[STUDIO.accessCookie], STUDIO),
+    socketSession: (header: string | undefined) => (
+      findSession(header ? app.parseCookie(header)[GAME.accessCookie] : undefined, GAME)
+    ),
   };
 }

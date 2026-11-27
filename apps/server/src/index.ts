@@ -7,6 +7,7 @@ import { Server } from 'socket.io';
 import { originMatches, registerAuth } from './auth.js';
 import { characterFields, registerCharacters } from './characters.js';
 import { createPositionStore } from './positions.js';
+import { registerStudio } from './studio.js';
 import { attachWorld } from './world.js';
 import type { WorldSocketData } from './world.js';
 
@@ -32,6 +33,7 @@ const auth = await registerAuth(app, database, redis, (sessionId) => {
   sockets.emit('worldClosed', 'session');
   sockets.disconnectSockets();
 });
+registerStudio(app, auth);
 registerCharacters(app, database, auth, (id) => {
   const sockets = io.in(`character:${id}`);
   sockets.emit('worldClosed', 'deleted');

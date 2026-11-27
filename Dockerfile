@@ -23,4 +23,5 @@ COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/client/dist /usr/share/nginx/html
 
 FROM nginx:1.30-alpine AS studio
+COPY deploy/studio-nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/studio-editor/dist /usr/share/nginx/html

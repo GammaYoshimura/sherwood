@@ -32,4 +32,9 @@ docker compose up -d --wait --no-build
 curl --silent --show-error --fail --retry 5 --retry-connrefused http://127.0.0.1:3000/api/health/ready
 printf '\n'
 curl --silent --show-error --fail --retry 5 --retry-connrefused --output /dev/null http://127.0.0.1:4000/
+studio_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://127.0.0.1:4000/api/studio/workspace)"
+if [[ "$studio_status" != 401 ]]; then
+  echo "El Studio debe pedir sesión en su API. Respuesta HTTP: $studio_status" >&2
+  exit 1
+fi
 docker compose ps -a

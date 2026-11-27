@@ -2,6 +2,7 @@ import type { DestinationIntent, KeyboardIntent, Point } from './movement.js';
 
 export * from './account.js';
 export * from './movement.js';
+export * from './studio.js';
 
 export interface Player extends Point {
   id: string;

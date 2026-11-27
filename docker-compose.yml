@@ -77,8 +77,13 @@ services:
     build:
       context: .
       target: studio
+    depends_on:
+      server:
+        condition: service_healthy
+        restart: true
     ports:
       - "127.0.0.1:4000:80"
+    networks: [web]
     restart: unless-stopped
 
 networks:

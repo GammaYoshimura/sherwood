@@ -21,7 +21,25 @@ En Windows, con el alias SSH configurado:
 ssh -N -o ExitOnForwardFailure=yes -L 3000:127.0.0.1:3000 -L 4000:127.0.0.1:4000 sherwood
 ```
 
-Mantén la sesión abierta y abre `http://localhost:3000`. Registra una cuenta y crea un personaje. Para ver a dos jugadores, entra en dos pestañas con dos personajes distintos. Si eliges el mismo personaje, la última pestaña toma el control. Haz clic en el claro para fijar un destino. WASD y las flechas interrumpen la ruta y te devuelven el control manual. El juego guarda la posición en PostgreSQL cada cinco segundos y al salir. El personaje reaparece en la última posición guardada, incluso tras un reinicio. La pantalla inicial de Studio está en `http://localhost:4000`.
+Mantén la sesión abierta y abre `http://localhost:3000`. Registra una cuenta y crea un personaje. Para ver a dos jugadores, entra en dos pestañas con dos personajes distintos. Si eliges el mismo personaje, la última pestaña toma el control. Haz clic en el claro para fijar un destino. WASD y las flechas interrumpen la ruta y te devuelven el control manual. El juego guarda la posición en PostgreSQL cada cinco segundos y al salir. El personaje reaparece en la última posición guardada, incluso tras un reinicio.
+
+## Acceder al Studio
+
+Abre `http://localhost:4000` por el mismo túnel. Las cuentas se crean en el juego con el rol PLAYER. El operador de la instancia puede asignar un rol de staff a una cuenta existente mediante este comando desde la copia del repositorio en el servidor.
+
+```bash
+sudo docker compose exec -T server pnpm staff:role correo@example.org GM
+```
+
+El comando acepta `GM`, `ADMIN` o `PLAYER`. Cambiar a PLAYER revoca las sesiones de Studio. La sesión del Studio dura hasta ocho horas y se gestiona de forma independiente de la sesión del juego. El servidor comprueba el rol actual al abrir el panel y renovar la sesión.
+
+| Rol | Consultar | Editar borradores | Publicar | Revertir | Administrar roles |
+| --- | --- | --- | --- | --- | --- |
+| PLAYER | — | — | — | — | — |
+| GM | Sí | Sí | — | — | — |
+| ADMIN | Sí | Sí | Sí | Sí | Sí |
+
+El panel ya permite acceder y navegar por los módulos. La edición y la publicación de contenido se incorporan cuando estén disponibles sus herramientas.
 
 ## Comprobaciones en el servidor
 
@@ -31,8 +49,9 @@ curl -fsS http://127.0.0.1:3000/api/health/ready
 sudo docker compose logs migrate
 sudo docker compose logs --tail=100 server client studio
 sudo docker compose exec -T server node --test test/accounts.integration.mjs
+sudo docker compose exec -T server node --test test/studio.integration.mjs
 ```
 
-Los puertos del juego y Studio se enlazan a la interfaz de loopback. La API, PostgreSQL y Redis se comunican en redes Docker. La apertura a Internet, TLS y el acceso de staff con cuentas se incorporan en los hitos de publicación y seguridad del plan.
+Los puertos del juego y Studio se enlazan a la interfaz de loopback. Ambos proxies exponen las rutas de su propia aplicación. La API, PostgreSQL y Redis se comunican en redes Docker. La apertura a Internet y TLS se incorporan en los hitos de publicación del plan.
 
 El instalador añade `AUTH_SECRET` a instalaciones existentes y conserva la contraseña y el volumen de PostgreSQL. Las cookies están configuradas para el HTTP local del túnel. Durante el despliegue bajo HTTPS, establece `COOKIE_SECURE=true` y configura el proxy para transmitir el esquema y el host externos.

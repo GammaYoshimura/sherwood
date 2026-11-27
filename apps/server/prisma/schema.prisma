@@ -13,6 +13,11 @@ enum Role {
   ADMIN
 }
 
+enum SessionScope {
+  GAME
+  STUDIO
+}
+
 model User {
   id           String      @id @default(uuid()) @db.Uuid
   email        String      @unique
@@ -43,6 +48,7 @@ model Session {
   userId      String   @db.Uuid
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   refreshHash String   @unique
+  scope       SessionScope @default(GAME)
   expiresAt   DateTime
   createdAt   DateTime @default(now())
 

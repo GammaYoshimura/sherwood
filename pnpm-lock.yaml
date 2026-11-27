@@ -70,6 +70,9 @@ importers:
 
   apps/studio-editor:
     dependencies:
+      '@sherwood/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       react:
         specifier: 19.2.4
         version: 19.2.4
