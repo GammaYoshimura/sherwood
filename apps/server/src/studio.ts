@@ -4,6 +4,7 @@ import type { StudioAccount, StudioCapability } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { registerAuth } from './auth.js';
 import { registerStudioAssets } from './studio-assets.js';
+import { registerStudioMaps } from './studio-maps.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -32,4 +33,5 @@ export function registerStudio(app: FastifyInstance, database: PrismaClient, aut
     preHandler: requireCapability('read'),
   }, (request) => ({ account: request.studioAccount!, modules: STUDIO_MODULES }));
   registerStudioAssets(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('draft'));
+  registerStudioMaps(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('draft'));
 }

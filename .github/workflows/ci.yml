@@ -30,3 +30,4 @@ jobs:
       - run: sudo docker compose exec -T server node --test test/accounts.integration.mjs
       - run: sudo docker compose exec -T server node --test test/studio.integration.mjs
       - run: sudo docker compose exec -T server node --test test/studio-assets.integration.mjs
+      - run: sudo docker compose exec -T server node --test test/studio-maps.integration.mjs

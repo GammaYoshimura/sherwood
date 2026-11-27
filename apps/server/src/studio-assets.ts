@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
-import { assetEdit, assetSearch, assetUpload, characterId, gridSize, MAX_PNG_BYTES, MAX_PNG_EDGE } from '@sherwood/shared';
+import { assetEdit, assetSearch, assetUpload, characterId, gridSize, studioRevisionParam, MAX_PNG_BYTES, MAX_PNG_EDGE } from '@sherwood/shared';
 import type { AssetMetadata } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { PNG } from 'pngjs';
@@ -107,6 +107,19 @@ export function registerStudioAssets(
     const id = characterId.safeParse(request.params.id);
     const asset = id.success ? await database.studioAsset.findUnique({ where: { id: id.data }, select: detail }) : null;
     return asset ?? reply.code(404).send({ message: 'El recurso no existe.' });
+  });
+
+  app.get<{ Params: { id: string; revision: string } }>(`${prefix}/:id/revisions/:revision`, reading, async (request, reply) => {
+    const id = characterId.safeParse(request.params.id);
+    const revision = studioRevisionParam.safeParse(request.params.revision);
+    const version = id.success && revision.success
+      ? await database.studioAssetRevision.findUnique({
+        where: { assetId_revision: { assetId: id.data, revision: revision.data } }, include: { asset: { select: listing } },
+      })
+      : null;
+    if (!version) return reply.code(404).send({ message: 'La revisión del recurso no existe.' });
+    const snapshot = assetEdit.omit({ revision: true }).parse(version.snapshot);
+    return { ...version.asset, ...snapshot, revision: version.revision };
   });
 
   app.get<{ Params: { id: string; kind: string } }>(`${prefix}/:id/image/:kind`, reading, async (request, reply) => {

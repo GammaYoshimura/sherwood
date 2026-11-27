@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { PrismaClient } from '@prisma/client';
+import { PNG } from 'pngjs';
+import { browser } from './http-browser.mjs';
+
+const game = process.env.SHERWOOD_TEST_URL ?? 'http://client';
+const studio = process.env.SHERWOOD_TEST_STUDIO_URL ?? 'http://studio';
+const mapsPath = '/api/studio/maps';
+const assetsPath = '/api/studio/assets';
+
+test('borradores privados, destinos, teselas fijadas y JSON por revisión', { timeout: 20_000 }, async (t) => {
+  const database = new PrismaClient();
+  const tag = randomBytes(6).toString('hex');
+  const email = `map-editor-${tag}@example.invalid`;
+  const password = randomBytes(20).toString('hex');
+  const uploaded = [];
+  const maps = [];
+  t.after(async () => {
+    try {
+      await database.studioMap.deleteMany({ where: { id: { in: maps } } });
+      await database.studioAsset.deleteMany({ where: { id: { in: uploaded } } });
+      for (const id of uploaded) await rm(join(process.env.STUDIO_ASSET_DIR, id), { recursive: true, force: true });
+      await database.user.deleteMany({ where: { email } });
+    } finally { await database.$disconnect(); }
+  });
+
+  const publicApi = browser(game);
+  const anonymous = browser(studio);
+  const staff = browser(studio);
+  assert.equal((await publicApi.fetchApi(mapsPath)).status, 404);
+  assert.equal((await anonymous.fetchApi(mapsPath)).status, 401);
+  assert.equal((await anonymous.fetchApi(mapsPath, 'POST', { name: 'anónimo' })).status, 401);
+  const registered = await publicApi.fetchApi('/api/auth/register', 'POST', { email, password });
+  assert.equal(registered.status, 201);
+  const { id: authorId } = await registered.json();
+  await database.user.update({ where: { id: authorId }, data: { role: 'GM' } });
+  assert.equal((await staff.fetchApi('/api/studio/auth/login', 'POST', { email, password })).status, 200);
+
+  const setup = { name: `Mapa ${tag}`, width: 6, height: 4, tileSize: 32 };
+  async function create(settings) {
+    const response = await staff.fetchApi(mapsPath, 'POST', settings);
+    assert.equal(response.status, 201, await response.clone().text());
+    const record = await response.json();
+    maps.push(record.id);
+    return record;
+  }
+  const first = await create(setup);
+  const destination = await create({ ...setup, name: `Destino ${tag}`, width: 2, height: 2, tileSize: 16 });
+  const path = `${mapsPath}/${first.id}`;
+  assert.deepEqual(await (await staff.fetchApi(path)).json(), first);
+  assert.equal(first.revision, 1);
+  const listed = (await (await staff.fetchApi(mapsPath)).json()).maps.find(({ id }) => id === first.id);
+  assert.deepEqual(listed, { ...setup, id: first.id, revision: 1 });
+  assert.equal((await staff.fetchApi(mapsPath, 'POST', { ...setup, width: 65 })).status, 400);
+
+  const raw = PNG.sync.write(new PNG({ width: 64, height: 32 }));
+  const upload = await staff.fetchApi(`${assetsPath}/upload?name=${tag}&category=tileset`, 'POST', raw);
+  assert.equal(upload.status, 201);
+  const asset = await upload.json();
+  uploaded.push(asset.id);
+  const update = await staff.fetchApi(`${assetsPath}/${asset.id}`, 'PUT', {
+    name: asset.name, category: asset.category, revision: 1,
+    metadata: { ...asset.metadata, grid: { ...asset.metadata.grid, width: 64 } },
+  });
+  assert.equal(update.status, 200);
+  const revisionUrl = `${assetsPath}/${asset.id}/revisions/1`;
+  assert.equal((await anonymous.fetchApi(revisionUrl)).status, 401);
+  assert.deepEqual(await (await staff.fetchApi(revisionUrl)).json(), asset);
+
+  const edited = structuredClone(first.map);
+  edited.layers.ground.fill({ assetId: asset.id, revision: 1, frame: 1 }, 0, 3);
+  edited.layers.detail[1] = { assetId: asset.id, revision: 2, frame: 0 };
+  edited.layers.upper[1] = { assetId: asset.id, revision: 1, frame: 0 };
+  edited.layers.collision[1] = true;
+  edited.spawns = [{ x: 2, y: 0 }];
+  edited.zones = [
+    { x: 0, y: 0, width: 3, height: 2, kind: 'sanctuary', priority: 2 },
+    { x: 2, y: 0, width: 3, height: 2, kind: 'pvp', priority: 6 },
+    { x: 5, y: 3, width: 1, height: 1, kind: 'transition', priority: 1 },
+  ];
+  edited.portals = [{ x: 4, y: 3, targetMapId: destination.id, targetX: 1, targetY: 1, facing: 'west' }];
+  const save = (map, revision = 1) => staff.fetchApi(path, 'PUT', { revision, map });
+  const blocked = await save({ ...edited, spawns: [{ x: 1, y: 0 }] });
+  assert.equal(blocked.status, 422);
+  assert.match((await blocked.json()).message, /\(1, 0\)/);
+  const invalidPortal = await save({ ...edited, portals: [{ ...edited.portals[0], targetX: 2 }] });
+  assert.equal(invalidPortal.status, 422);
+  assert.match((await invalidPortal.json()).message, /portal en \(4, 3\)/);
+  const invalidTexture = structuredClone(edited);
+  invalidTexture.layers.ground[0].revision = 2;
+  assert.equal((await save(invalidTexture)).status, 422);
+  assert.equal((await staff.fetchApi(path, 'PUT', { revision: 1, map: { ...edited, width: 8 } })).status, 422);
+
+  const [firstWrite, secondWrite] = await Promise.all([save(edited), save(edited)]);
+  assert.deepEqual([firstWrite.status, secondWrite.status].sort(), [200, 409], await firstWrite.clone().text());
+  const expected = { id: first.id, revision: 2, map: edited };
+  assert.deepEqual(await (await staff.fetchApi(path)).json(), expected);
+  const exportPath = (revision) => `/api/studio/map-revisions/${revision}/maps/${first.id}.json`;
+  assert.equal((await anonymous.fetchApi(exportPath(2))).status, 401);
+  assert.equal((await publicApi.fetchApi(exportPath(2))).status, 404);
+  assert.equal((await staff.fetchApi(exportPath(3))).status, 404);
+  const exportResponse = await staff.fetchApi(exportPath(2));
+  assert.equal(exportResponse.headers.get('content-disposition'), `attachment; filename="${first.id}.json"`);
+  assert.deepEqual(await exportResponse.json(), edited);
+  assert.deepEqual(await (await staff.fetchApi(exportPath(1))).json(), first.map);
+  const revisions = await database.studioMapRevision.findMany({ where: { mapId: first.id }, orderBy: { revision: 'asc' } });
+  assert.deepEqual(revisions.map(({ revision, authorId: editor }) => [revision, editor]), [[1, authorId], [2, authorId]]);
+});

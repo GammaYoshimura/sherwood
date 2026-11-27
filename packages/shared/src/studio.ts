@@ -1,5 +1,8 @@
+import { z } from 'zod';
 import type { Account } from './account.js';
 
+export const studioRevision = z.int().min(1).max(2147483647);
+export const studioRevisionParam = z.coerce.number().pipe(studioRevision);
 export type StudioCapability = 'read' | 'draft' | 'publish' | 'rollback' | 'roles';
 export type StudioRole = 'GM' | 'ADMIN';
 

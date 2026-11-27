@@ -1,0 +1,73 @@
+import { z } from 'zod';
+import { studioRevision } from './studio.js';
+
+export const TILE_LAYERS = ['ground', 'detail', 'upper'] as const;
+export const ZONE_KINDS = ['sanctuary', 'pvp', 'transition'] as const;
+export const PORTAL_DIRECTIONS = ['north', 'east', 'south', 'west'] as const;
+export const MAX_MAP_SIDE = 64;
+export const MAP_TILE_SIZES = [16, 32, 64] as const;
+
+const cellIndex = z.int().min(0).max(MAX_MAP_SIDE - 1);
+const size = z.int().min(1).max(MAX_MAP_SIDE);
+const cell = z.object({ x: cellIndex, y: cellIndex });
+const tile = z.object({ assetId: z.uuid(), revision: studioRevision, frame: z.int().min(0).max(4095) });
+const tileLayer = z.array(tile.nullable()).max(MAX_MAP_SIDE ** 2);
+const zone = cell.extend({ width: size, height: size, kind: z.enum(ZONE_KINDS), priority: z.int().min(0).max(99) });
+const portal = cell.extend({ targetMapId: z.uuid(), targetX: cellIndex, targetY: cellIndex, facing: z.enum(PORTAL_DIRECTIONS) });
+
+export const mapCreate = z.object({
+  name: z.string().trim().min(1).max(100),
+  width: size,
+  height: size,
+  tileSize: z.union([z.literal(16), z.literal(32), z.literal(64)]),
+});
+
+export const mapDocument = mapCreate.extend({
+  layers: z.object({ ground: tileLayer, detail: tileLayer, upper: tileLayer, collision: z.array(z.boolean()).max(MAX_MAP_SIDE ** 2) }),
+  zones: z.array(zone).max(128),
+  spawns: z.array(cell).max(128),
+  portals: z.array(portal).max(128),
+}).superRefine((map, context) => {
+  const inBounds = ({ x, y }: z.infer<typeof cell>) => x < map.width && y < map.height;
+  for (const [key, values] of Object.entries(map.layers)) {
+    if (values.length !== map.width * map.height) {
+      context.addIssue({ code: 'custom', path: ['layers', key], message: 'La capa tiene dimensiones incorrectas.' });
+    }
+  }
+  for (const point of map.spawns) {
+    if (!inBounds(point) || map.layers.collision[point.y * map.width + point.x]) {
+      context.addIssue({ code: 'custom', path: ['spawns'], message: `Punto de inicio bloqueado o fuera del mapa en (${point.x}, ${point.y}).` });
+    }
+  }
+  for (const entry of map.portals) {
+    if (!inBounds(entry)) context.addIssue({ code: 'custom', path: ['portals'], message: 'Un portal está fuera del mapa.' });
+  }
+  for (const area of map.zones) {
+    if (area.x + area.width > map.width || area.y + area.height > map.height) {
+      context.addIssue({ code: 'custom', path: ['zones'], message: 'Una zona está fuera del mapa.' });
+    }
+  }
+});
+
+export const mapSave = z.object({ revision: studioRevision.max(2147483646), map: mapDocument });
+export const mapListQuery = z.object({ page: z.coerce.number().int().min(1).max(1000).default(1) });
+
+export type MapDocument = z.infer<typeof mapDocument>;
+export type Tile = z.infer<typeof tile>;
+export type MapCell = z.infer<typeof cell>;
+export type MapZone = z.infer<typeof zone>;
+export type MapPortal = z.infer<typeof portal>;
+export type MapLayer = keyof MapDocument['layers'];
+export interface StudioMap { id: string; revision: number; map: MapDocument }
+export interface MapSummary { id: string; revision: number; name: string; width: number; height: number; tileSize: number }
+
+export function emptyMap(setup: z.infer<typeof mapCreate>): MapDocument {
+  const cells = setup.width * setup.height;
+  return {
+    ...setup,
+    layers: { ground: Array(cells).fill(null), detail: Array(cells).fill(null), upper: Array(cells).fill(null), collision: Array(cells).fill(false) },
+    zones: [], spawns: [], portals: [],
+  };
+}
+
+export const tileKey = ({ assetId, revision }: Pick<Tile, 'assetId' | 'revision'>) => `${assetId}:${revision}`;

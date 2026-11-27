@@ -5,6 +5,7 @@ import { getWorkspace, signIn, signOut, StudioError } from './api.js';
 import type { Workspace } from './api.js';
 import { AssetLibrary } from './asset-library.js';
 import type { Navigate } from './asset-library.js';
+import { MapEditor } from './map-editor.js';
 import './style.css';
 
 function errorMessage(error: unknown) {
@@ -103,6 +104,7 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
             <h2 id="module-heading">{current.title}</h2>
             <p>{current.description}</p>
             {current.id === 'assets' ? <AssetLibrary navigation={navigation} />
+              : current.id === 'maps' ? <MapEditor navigation={navigation} />
               : <p className="empty">Las herramientas de este módulo se incorporarán en las siguientes entregas.</p>}
           </section>
         )}
