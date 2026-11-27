@@ -1,0 +1,16 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #e6ecdc;
+  background: #101e18;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1056px, 100%); margin: auto; padding: 28px clamp(16px, 4vw, 48px); }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+h1 { margin: 0 0 18px; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 56px); font-weight: 500; }
+header p, .controls { color: #c3d4c6; }
+#world { aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #5b775b; background: #1b3025; }
+#world canvas { display: block; }
+kbd { border: 1px solid #617968; border-radius: 4px; padding: 1px 5px; }
