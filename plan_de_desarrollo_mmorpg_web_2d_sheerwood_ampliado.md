@@ -1,4 +1,4 @@
-# Sheerwood · Plan de desarrollo del MMORPG web 2D
+# Sherwood · Plan de desarrollo del MMORPG web 2D
 
 **530 micromilestones verificables · 38 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
 
@@ -8,13 +8,15 @@
 | --- | --- | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 0001–0055 | Una instalación limpia arranca los servicios y valida los contratos compartidos. |
 | [1 · Primer mundo multijugador](#fase-1) | 0056–0112 | Dos personas entran con cuentas propias, se ven, se mueven y recuperan su sesión. |
-| [2 · Sheerwood Studio](#fase-2) | 0113–0225 | El staff crea contenido y lo publica mientras hay jugadores conectados. |
+| [2 · Sherwood Studio](#fase-2) | 0113–0225 | El staff crea contenido y lo publica mientras hay jugadores conectados. |
 | [3 · Juego de rol y progresión](#fase-3) | 0226–0350 | Un personaje combate, recoge una mejora, entrega una misión y aprende una habilidad. |
 | [4 · Comunidad y economía](#fase-4) | 0351–0431 | Dos personas cooperan e intercambian bienes, con propiedad y saldos verificables. |
 | [5 · Contenido y preparación de producción](#fase-5) | 0432–0503 | Los cuatro mapas, la infraestructura y los procedimientos de recuperación están probados. |
 | [6 · Beta, lanzamiento y operación](#fase-6) | 0504–0530 | La versión abre al público y la guardia completa la primera semana de seguimiento. |
 
 ## Alcance y decisiones de partida
+
+Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D original. World of Warcraft es la referencia de género para los arquetipos de clase, la selección de objetivos, la progresión por misiones, el equipo y el juego en grupo. La ambientación, los mapas, la narrativa, el arte y la interfaz tienen identidad propia.
 
 El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0530**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
@@ -236,7 +238,7 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 <a id="fase-2"></a>
 
-## Fase 2 · Sheerwood Studio
+## Fase 2 · Sherwood Studio
 
 **Evidencia de salida.** Un GM prepara un borrador, un ADMIN lo publica y una reversión recupera la versión anterior.
 
