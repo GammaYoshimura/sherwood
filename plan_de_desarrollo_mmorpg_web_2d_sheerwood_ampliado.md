@@ -4,13 +4,13 @@
 
 ## Estado actual
 
-**92 de 530 hitos verificados.** El trabajo está en el [bloque 11 · Editor visual de mapas](#bloque-11).
+**93 de 530 hitos verificados.** Está completo el [bloque 11 · Editor visual de mapas](#bloque-11). El siguiente es el [bloque 12 · Editor de objetos y equipo](#bloque-12).
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 38/113 | Acceso privado, biblioteca PNG y editor de mapas por capas. Hay dos borradores de ejemplo en desarrollo. |
+| [2 · Sherwood Studio](#fase-2) | 39/113 | Acceso privado, biblioteca PNG y editor de mapas por capas con vista en Phaser. Hay dos borradores de ejemplo en desarrollo. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
@@ -45,6 +45,7 @@ Las cifras de contenido, rendimiento y recuperación son objetivos iniciales de 
 | `apps/server/` | Node.js, Fastify, Socket.IO y Prisma. El servidor decide movimiento, combate, permisos, economía y progreso. |
 | `apps/client/` | Phaser 3, Vite y Tailwind. El navegador representa el mundo, captura entradas y muestra las respuestas del servidor. |
 | `apps/studio-editor/` | React, Vite, Tailwind y Canvas o Phaser. Aplicación privada con JWT y comprobaciones de rol en el backend. |
+| `packages/world-renderer/` | Capas y representación de personajes compartidas entre el cliente y la vista de mapas en Phaser. |
 | PostgreSQL 17 y Redis | PostgreSQL conserva los datos duraderos. Redis gestiona sesiones efímeras, caché y notificaciones entre procesos. |
 | `assets/` | Sistema de archivos local con recursos, mapas JSON y manifiestos versionados. Nginx sirve las revisiones públicas. |
 | `docker-compose.yml` y `deploy/` | Ubuntu 26.04 LTS con Docker Compose y Nginx. Puertos internos 3000 para el cliente, 2567 para API y WebSocket, y 4000 para Studio. El acceso privado de staff emplea VPN o restricción de IP además de la autenticación de aplicación. |
@@ -323,11 +324,13 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 - [x] **MM-0154** Colocar puntos de inicio → El validador señala un inicio bloqueado e identifica su celda.
 - [x] **MM-0155** Configurar prioridades de zonas solapadas → La previsualización indica qué regla se aplicará en una celda compartida por dos zonas.
 - [x] **MM-0156** Guardar el mapa en el servidor → El borrador se recupera como maps/{map_id}.json dentro de su revisión.
-- [ ] **MM-0157** Previsualizar con el renderizador del juego → Una escena de referencia muestra el mismo orden de capas en Studio y en Phaser.
+- [x] **MM-0157** Previsualizar con el renderizador del juego → Una escena de referencia muestra el mismo orden de capas en Studio y en Phaser.
 
 En desarrollo, abre **Claro de prueba** desde **Mapas**. Sobre el lienzo puedes encender el personaje de prueba y pasar sobre una copa, o inspeccionar el solapamiento entre el santuario y la zona PvP en la celda (3, 2). El portal de (18, 12) apunta a **Sendero de prueba**. Ambos usan el [tileset original de demostración](assets/examples/studio-claro.png).
 
 **Redimensionar mapa** amplía o recorta los bordes derecho e inferior del borrador, con un máximo de 64 × 64 celdas. Las capas y los objetos conservan sus coordenadas. El editor protege las celdas ocupadas y el servidor valida los destinos de portales entre mapas antes de guardar. El cambio admite deshacer y rehacer.
+
+**Vista de juego** abre el borrador actual en Phaser, con los cambios pendientes. Pulsa una celda libre o enfoca el mapa y usa las flechas para mover al personaje. En Chromium se comprobó que aparece sobre el suelo y la decoración inferior, se oculta bajo las copas y conserva su posición al pulsar una celda bloqueada.
 
 Se comprobó el recorrido de edición, guardado y reapertura en Chromium. Las pruebas versionadas cubren [herramientas y prioridades](apps/studio-editor/test/map-tools.test.mjs) y [permisos, persistencia y exportación por revisión](apps/server/test/studio-maps.integration.mjs).
 
