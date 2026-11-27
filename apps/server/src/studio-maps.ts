@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import { assetEdit, characterId, gridSize, mapCreate, mapListQuery, studioRevisionParam, mapSave, emptyMap, TILE_LAYERS, tileKey } from '@sherwood/shared';
 import type { MapDocument, Tile } from '@sherwood/shared';
@@ -39,7 +40,7 @@ async function tileError(database: PrismaClient, map: MapDocument) {
   }
 }
 
-async function portalError(database: PrismaClient, id: string, map: MapDocument) {
+async function portalError(database: Prisma.TransactionClient, id: string, map: MapDocument) {
   const ids = [...new Set(map.portals.map((portal) => portal.targetMapId))].filter((target) => target !== id);
   const destinations = ids.length ? await database.studioMap.findMany({
     where: { id: { in: ids } }, select: { id: true, width: true, height: true },
@@ -50,6 +51,20 @@ async function portalError(database: PrismaClient, id: string, map: MapDocument)
     const target = dimensions.get(portal.targetMapId);
     if (!target || portal.targetX >= target.width || portal.targetY >= target.height) {
       return `El portal en (${portal.x}, ${portal.y}) tiene un destino fuera del mapa o inexistente.`;
+    }
+  }
+}
+
+async function croppedDestinationError(database: Prisma.TransactionClient, id: string, map: MapDocument) {
+  const sources = await database.studioMap.findMany({
+    where: { id: { not: id }, document: { path: ['portals'], array_contains: [{ targetMapId: id }] } },
+    select: { name: true, document: true },
+  });
+  for (const source of sources) {
+    const { portals } = source.document as MapDocument;
+    const portal = portals.find((entry) => entry.targetMapId === id && (entry.targetX >= map.width || entry.targetY >= map.height));
+    if (portal) {
+      return `Un portal de «${source.name}» apunta a (${portal.targetX}, ${portal.targetY}), fuera del nuevo tamaño.`;
     }
   }
 }
@@ -102,26 +117,41 @@ export function registerStudioMaps(
       message: parsed.error.issues[0]?.message ?? 'Revisa los datos del mapa.',
     });
     const { map, revision } = parsed.data;
-    if (current.width !== map.width || current.height !== map.height || current.tileSize !== map.tileSize) {
-      return reply.code(422).send({ message: 'Las dimensiones y el tamaño de la baldosa se fijan al crear el mapa.' });
+    if (current.tileSize !== map.tileSize) {
+      return reply.code(422).send({ message: 'El tamaño de la baldosa se fija al crear el mapa.' });
     }
     const conflict = () => reply.code(409).send({ message: 'Otro editor guardó una revisión. Vuelve a abrir el mapa para cargarla.' });
     if (current.revision !== revision) return conflict();
-    const [invalidTile, invalidPortal] = await Promise.all([tileError(database, map), portalError(database, current.id, map)]);
-    if (invalidTile || invalidPortal) return reply.code(422).send({ message: invalidTile ?? invalidPortal });
+    const invalidTile = await tileError(database, map);
+    if (invalidTile) return reply.code(422).send({ message: invalidTile });
 
-    const saved = await database.$transaction(async (transaction) => {
-      const updated = await transaction.studioMap.updateMany({
-        where: { id: current.id, revision },
-        data: { name: map.name, revision: revision + 1, document: map },
-      });
-      if (!updated.count) return false;
-      await transaction.studioMapRevision.create({
-        data: { mapId: current.id, revision: revision + 1, authorId: request.studioAccount!.id, document: map },
-      });
-      return true;
-    });
-    return saved ? { id: current.id, revision: revision + 1, map } : conflict();
+    const shrinking = map.width < current.width || map.height < current.height;
+    try {
+      // Portal edits and crops must validate against the same serial order.
+      const result = await database.$transaction(async (transaction) => {
+        const invalidPortal = await portalError(transaction, current.id, map);
+        const error = invalidPortal ?? (shrinking ? await croppedDestinationError(transaction, current.id, map) : undefined);
+        if (error) return { error };
+
+        const updated = await transaction.studioMap.updateMany({
+          where: { id: current.id, revision },
+          data: { name: map.name, width: map.width, height: map.height, revision: revision + 1, document: map },
+        });
+        if (!updated.count) return null;
+        await transaction.studioMapRevision.create({
+          data: { mapId: current.id, revision: revision + 1, authorId: request.studioAccount!.id, document: map },
+        });
+        return { id: current.id, revision: revision + 1, map };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      if (result === null) return conflict();
+      if (result.error) return reply.code(422).send({ message: result.error });
+      return result;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        return reply.code(409).send({ message: 'Coincidieron cambios en los mapas. Vuelve a intentar guardar o reabre el borrador si cambió su revisión.' });
+      }
+      throw error;
+    }
   });
 
   app.get<{ Params: { id: string; revision: string } }>('/api/studio/map-revisions/:revision/maps/:id.json', reading,

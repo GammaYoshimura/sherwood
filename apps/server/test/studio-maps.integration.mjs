@@ -4,6 +4,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { PrismaClient } from '@prisma/client';
+import { emptyMap } from '@sherwood/shared';
 import { PNG } from 'pngjs';
 import { browser } from './http-browser.mjs';
 
@@ -109,4 +110,37 @@ test('borradores privados, destinos, teselas fijadas y JSON por revisión', { ti
   assert.deepEqual(await (await staff.fetchApi(exportPath(1))).json(), first.map);
   const revisions = await database.studioMapRevision.findMany({ where: { mapId: first.id }, orderBy: { revision: 'asc' } });
   assert.deepEqual(revisions.map(({ revision, authorId: editor }) => [revision, editor]), [[1, authorId], [2, authorId]]);
+
+  const destinationPath = `${mapsPath}/${destination.id}`;
+  const write = (record, map) => staff.fetchApi(`${mapsPath}/${record.id}`, 'PUT', { revision: record.revision, map });
+  const expanded = emptyMap({ ...destination.map, width: 4, height: 3 });
+  const expansion = await write(destination, expanded);
+  assert.equal(expansion.status, 200, await expansion.clone().text());
+  const expandedRecord = await expansion.json();
+  assert.equal(expandedRecord.id, destination.id);
+  assert.equal(expandedRecord.revision, 2);
+  assert.deepEqual((await (await staff.fetchApi(destinationPath)).json()).map, expanded);
+  const newSummary = (await (await staff.fetchApi(mapsPath)).json()).maps.find(({ id }) => id === destination.id);
+  assert.deepEqual([newSummary.width, newSummary.height], [4, 3]);
+  const legacyDestination = await staff.fetchApi(`/api/studio/map-revisions/1/maps/${destination.id}.json`);
+  assert.deepEqual(await legacyDestination.json(), destination.map);
+
+  const cropped = await write(expandedRecord, destination.map);
+  assert.equal(cropped.status, 200);
+  const croppedRecord = await cropped.json();
+  const tooSmall = await write(croppedRecord, emptyMap({ ...destination.map, width: 1, height: 1 }));
+  assert.equal(tooSmall.status, 422);
+  assert.match((await tooSmall.json()).message, /Un portal de .* apunta a \(1, 1\)/);
+  assert.deepEqual(await (await staff.fetchApi(destinationPath)).json(), croppedRecord);
+  assert.equal((await write(croppedRecord, { ...destination.map, tileSize: 64 })).status, 422);
+
+  const raceSource = await create({ ...setup, name: `Origen concurrente ${tag}` });
+  const raceDestination = await create({ ...setup, name: `Destino concurrente ${tag}`, width: 3, height: 3 });
+  const [portalWrite, cropWrite] = await Promise.all([
+    write(raceSource, { ...raceSource.map, portals: [{ x: 0, y: 0, targetMapId: raceDestination.id, targetX: 2, targetY: 2, facing: 'east' }] }),
+    write(raceDestination, emptyMap({ ...raceDestination.map, width: 2, height: 2 })),
+  ]);
+  const outcomes = [portalWrite.status, cropWrite.status].sort();
+  assert.equal(outcomes[0], 200);
+  assert.ok([409, 422].includes(outcomes[1]), `La edición concurrente debe resolver el conflicto: ${outcomes}`);
 });

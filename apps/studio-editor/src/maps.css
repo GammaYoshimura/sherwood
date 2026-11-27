@@ -39,6 +39,9 @@
 .map-draft-heading { justify-content: space-between; align-items: center; gap: 12px; }
 .map-draft-heading h3 { font-size: 1.45rem; }
 .map-draft-heading p { font-size: 0.9rem; }
+.map-resize { margin-top: 12px; }
+.map-resize fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.map-resize input { width: 100px; }
 .map-options { margin: 16px 0 10px; gap: 9px 16px; }
 .map-options .map-check {
   min-height: 42px;

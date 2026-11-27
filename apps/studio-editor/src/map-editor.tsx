@@ -6,7 +6,7 @@ import { studioRequest, StudioError } from './api.js';
 import type { Navigate } from './asset-library.js';
 import { MapCanvas, TilesetPalette, TOOL_LABELS, ZONE_LABELS } from './map-canvas.js';
 import type { MapTool, TilesetTexture } from './map-canvas.js';
-import { copyArea, fill, indexOf, paint, pasteArea, rectangle, sameCell } from './map-tools.js';
+import { copyArea, fill, indexOf, paint, pasteArea, rectangle, resizeMap, sameCell } from './map-tools.js';
 import type { MapClipboard } from './map-tools.js';
 import { assetsPath, imagePath, useSprite } from './sprite-preview.js';
 import './maps.css';
@@ -242,6 +242,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   const [showGrid, setShowGrid] = useState(true);
   const [showCollisions, setShowCollisions] = useState(true);
   const [showAvatar, setShowAvatar] = useState(false);
+  const [resizing, setResizing] = useState(false);
   const [selection, setSelection] = useState<ReturnType<typeof rectangle>>();
   const [clipboard, setClipboard] = useState<MapClipboard>();
   const [dragPreview, setDragPreview] = useState<MapDocument>();
@@ -251,7 +252,9 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   const draft = history.current;
   const dirty = saved.map !== draft;
   const { textures, missing } = useRevisions(draft, texture);
-  const target = catalog.find((entry) => entry.id === portal.targetMapId);
+  const target = portal.targetMapId === record.id ? draft : catalog.find((entry) => entry.id === portal.targetMapId);
+  const targetX = Math.min(portal.targetX, (target?.width ?? 1) - 1);
+  const targetY = Math.min(portal.targetY, (target?.height ?? 1) - 1);
   const locked = busy || switching;
 
   useEffect(() => {
@@ -282,6 +285,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   function undo() {
     setError('');
     setStatus('');
+    setSelection(undefined);
     setHistory((previous) => {
       const { earlier, later, current } = previous;
       const undoMap = earlier.at(-1);
@@ -292,11 +296,27 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   function redo() {
     setError('');
     setStatus('');
+    setSelection(undefined);
     setHistory((previous) => {
       const { earlier, later, current } = previous;
       const [redoMap, ...remaining] = later;
       return redoMap ? { current: redoMap, earlier: [...earlier, current], later: remaining } : previous;
     });
+  }
+
+  function resize(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const result = resizeMap(draft, record.id, Number(form.get('width')), Number(form.get('height')));
+    if (!result.map) {
+      setError(result.message);
+      return;
+    }
+    const resized = result.map;
+    commit(() => resized);
+    setSelection(undefined);
+    setDragPreview(undefined);
+    setResizing(false);
   }
 
   async function save() {
@@ -358,7 +378,9 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
       case 'portal': {
         const existing = draft.portals.some((item) => sameCell(start, item));
         if (!existing && draft.portals.length >= 128) break;
-        commit((map) => ({ ...map, portals: [...map.portals.filter((item) => !sameCell(start, item)), { ...start, ...portal }] }));
+        commit((map) => ({
+          ...map, portals: [...map.portals.filter((item) => !sameCell(start, item)), { ...start, ...portal, targetX, targetY }],
+        }));
         break;
       }
     }
@@ -371,12 +393,23 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
         <p>{draft.width} × {draft.height} · {draft.tileSize} px · Revisión {saved.revision}{dirty ? ' · Cambios pendientes' : ''}</p>
       </div>
       <div className="map-actions">
+        <button type="button" className="quiet" disabled={locked} aria-expanded={resizing}
+          onClick={() => { setResizing(!resizing); setError(''); }}>Redimensionar mapa</button>
         <button type="button" className="quiet" disabled={locked || !history.earlier.length} onClick={undo}>Deshacer</button>
         <button type="button" className="quiet" disabled={locked || !history.later.length} onClick={redo}>Rehacer</button>
         <button type="button" className="quiet" disabled={locked} onClick={() => { void download(); }}>Descargar JSON guardado</button>
         <button type="button" disabled={locked || !dirty} onClick={() => { void save(); }}>{busy ? 'Guardando…' : 'Guardar borrador'}</button>
       </div>
     </div>
+    {resizing && <form className="map-panel map-resize" onSubmit={resize}>
+      <p>Las celdas conservan sus coordenadas. Puedes añadir o recortar bordes vacíos a la derecha y abajo.</p>
+      <fieldset disabled={locked}>
+        <label>Nuevo ancho<input type="number" name="width" min={1} max={MAX_MAP_SIDE} required defaultValue={draft.width} /></label>
+        <label>Nuevo alto<input type="number" name="height" min={1} max={MAX_MAP_SIDE} required defaultValue={draft.height} /></label>
+        <button type="submit">Aplicar tamaño</button>
+        <button type="button" className="quiet" onClick={() => { setResizing(false); setError(''); }}>Cancelar</button>
+      </fieldset>
+    </form>}
     {status && <p className="map-notice" role="status">{status}</p>}
     {error && <p className="map-notice error" role="alert">{error}</p>}
     {missing && <p className="map-notice error" role="alert">No se pudieron cargar todas las revisiones de los tilesets.</p>}
@@ -446,9 +479,9 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
             </select>
           </label>
           <div className="map-destination">
-            <label>Columna<input type="number" value={portal.targetX} min={0} max={(target?.width ?? 1) - 1}
+            <label>Columna<input type="number" value={targetX} min={0} max={(target?.width ?? 1) - 1}
               onChange={(event) => setPortal({ ...portal, targetX: Math.min((target?.width ?? 1) - 1, Math.max(0, Number(event.target.value) || 0)) })} /></label>
-            <label>Fila<input type="number" value={portal.targetY} min={0} max={(target?.height ?? 1) - 1}
+            <label>Fila<input type="number" value={targetY} min={0} max={(target?.height ?? 1) - 1}
               onChange={(event) => setPortal({ ...portal, targetY: Math.min((target?.height ?? 1) - 1, Math.max(0, Number(event.target.value) || 0)) })} /></label>
           </div>
           <label>Orientación

@@ -327,6 +327,8 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 En desarrollo, abre **Claro de prueba** desde **Mapas**. Sobre el lienzo puedes encender el personaje de prueba y pasar sobre una copa, o inspeccionar el solapamiento entre el santuario y la zona PvP en la celda (3, 2). El portal de (18, 12) apunta a **Sendero de prueba**. Ambos usan el [tileset original de demostración](assets/examples/studio-claro.png).
 
+**Redimensionar mapa** amplía o recorta los bordes derecho e inferior del borrador, con un máximo de 64 × 64 celdas. Las capas y los objetos conservan sus coordenadas. El editor protege las celdas ocupadas y el servidor valida los destinos de portales entre mapas antes de guardar. El cambio admite deshacer y rehacer.
+
 Se comprobó el recorrido de edición, guardado y reapertura en Chromium. Las pruebas versionadas cubren [herramientas y prioridades](apps/studio-editor/test/map-tools.test.mjs) y [permisos, persistencia y exportación por revisión](apps/server/test/studio-maps.integration.mjs).
 
 <a id="bloque-12"></a>

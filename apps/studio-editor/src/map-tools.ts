@@ -1,3 +1,4 @@
+import { MAX_MAP_SIDE } from '@sherwood/shared';
 import type { MapCell, MapDocument, MapLayer, MapZone, Tile } from '@sherwood/shared';
 
 type Value = Tile | boolean | null;
@@ -11,6 +12,44 @@ export interface MapClipboard {
 
 export const indexOf = (map: MapDocument, cell: MapCell) => cell.y * map.width + cell.x;
 export const sameCell = (a: MapCell, b: MapCell) => a.x === b.x && a.y === b.y;
+
+export function resizeMap(map: MapDocument, mapId: string, width: number, height: number) {
+  if (![width, height].every((side) => Number.isInteger(side) && side >= 1 && side <= MAX_MAP_SIDE)) {
+    return { message: `El ancho y el alto deben estar entre 1 y ${MAX_MAP_SIDE} celdas.` };
+  }
+  if (width === map.width && height === map.height) return { map };
+  const contains = (x: number, y: number) => x < width && y < height;
+  if (width < map.width || height < map.height) {
+    if (map.spawns.some(({ x, y }) => !contains(x, y))) {
+      return { message: 'El borde que quieres recortar contiene un punto de inicio.' };
+    }
+    if (map.zones.some((zone) => !contains(zone.x + zone.width - 1, zone.y + zone.height - 1))) {
+      return { message: 'El borde que quieres recortar contiene parte de una zona.' };
+    }
+    if (map.portals.some(({ x, y, targetMapId, targetX, targetY }) =>
+      !contains(x, y) || (targetMapId === mapId && !contains(targetX, targetY)))) {
+      return { message: 'El borde que quieres recortar contiene un portal o su destino.' };
+    }
+    if (Object.values(map.layers).some((layer) =>
+      layer.some((value, index) => value && !contains(index % map.width, Math.floor(index / map.width))))) {
+      return { message: 'El borde que quieres recortar contiene teselas o colisiones.' };
+    }
+  }
+
+  const resizeLayer = <T>(cells: T[], empty: T) => Array.from({ length: width * height }, (_, index) => {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    return x < map.width && y < map.height ? cells[y * map.width + x] ?? empty : empty;
+  });
+  const { ground, detail, upper, collision } = map.layers;
+  return { map: {
+    ...map, width, height,
+    layers: {
+      ground: resizeLayer(ground, null), detail: resizeLayer(detail, null),
+      upper: resizeLayer(upper, null), collision: resizeLayer(collision, false),
+    },
+  } };
+}
 
 export function rectangle(a: MapCell, b: MapCell): Rectangle {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x) + 1, height: Math.abs(a.y - b.y) + 1 };

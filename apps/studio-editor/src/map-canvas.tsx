@@ -95,7 +95,8 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
   const [hover, setHover] = useState<MapCell>();
   const [dragArea, setDragArea] = useState<Area>();
   const width = map.width * cellSize, height = map.height * cellSize;
-  const effectiveZone = hover && winningZone(map.zones, hover);
+  const hoveredCell = hover && hover.x < map.width && hover.y < map.height ? hover : undefined;
+  const effectiveZone = hoveredCell && winningZone(map.zones, hoveredCell);
 
   useEffect(() => {
     const context = canvas.current?.getContext('2d');
@@ -111,7 +112,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
     }
     for (const layer of TILE_LAYERS) {
       if (layer === 'upper' && avatar) {
-        const point = hover ?? map.spawns[0] ?? { x: Math.floor(map.width / 2), y: Math.floor(map.height / 2) };
+        const point = hoveredCell ?? map.spawns[0] ?? { x: Math.floor(map.width / 2), y: Math.floor(map.height / 2) };
         drawAvatar(context, point);
       }
       map.layers[layer].forEach((tile, index) => {
@@ -146,12 +147,12 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
     }
     for (const spawn of map.spawns) drawMarker(context, spawn, 'I', '#d9ffae');
     for (const portal of map.portals) drawMarker(context, portal, 'P', '#a4d6ff');
-    const area = dragArea ?? selection ?? (hover && rectangle(hover, hover));
+    const area = dragArea ?? selection ?? (hoveredCell && rectangle(hoveredCell, hoveredCell));
     if (area) {
       context.strokeStyle = '#fff0bc';
       context.strokeRect(area.x * cellSize + 1.5, area.y * cellSize + 1.5, area.width * cellSize - 3, area.height * cellSize - 3);
     }
-  }, [map, textures, width, height, grid, collisions, avatar, hover, dragArea, selection]);
+  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection]);
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
     if (event.button !== 0 || gesture.current) return;
@@ -203,7 +204,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
         onPointerLeave={() => { if (!gesture.current) setHover(undefined); }} />
     </div>
     <p className="map-coordinates">
-      {hover ? `Celda ${hover.x}, ${hover.y}` : 'Pasa por el lienzo para ver las coordenadas.'}
+      {hoveredCell ? `Celda ${hoveredCell.x}, ${hoveredCell.y}` : 'Pasa por el lienzo para ver las coordenadas.'}
       {effectiveZone && ` · ${ZONE_LABELS[effectiveZone.kind]} (prioridad ${effectiveZone.priority})`}
     </p>
   </div>;
