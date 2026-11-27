@@ -20,3 +20,11 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo bash deploy/start.sh
+      - run: sudo docker compose exec -T server node --test test/accounts.integration.mjs
