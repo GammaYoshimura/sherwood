@@ -16,7 +16,7 @@
 
 ## Alcance y decisiones de partida
 
-El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0530**. Todas están pendientes. La fase 6 añade la beta, la apertura pública y el seguimiento.
+El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0530**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
 
@@ -176,20 +176,20 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 
 **Origen del bloque** — MM-005. **Base de trabajo** — [05](#bloque-05).
 
-- [ ] **MM-0070** Registrar una cuenta → POST /auth/register crea un usuario PLAYER y devuelve el resultado previsto.
-- [ ] **MM-0071** Guardar la credencial de forma segura → La fila de prueba contiene un hash de contraseña con sal y permite verificar la clave correcta.
-- [ ] **MM-0072** Validar el formulario de alta en el servidor → Una dirección inválida devuelve un error de campo y deja intacto el número de cuentas.
-- [ ] **MM-0073** Resolver altas simultáneas → Dos solicitudes equivalentes generan una sola cuenta y una respuesta de conflicto.
-- [ ] **MM-0074** Iniciar sesión → POST /auth/login entrega una sesión válida a la credencial correcta.
+- [x] **MM-0070** Registrar una cuenta → POST /api/auth/register crea un usuario PLAYER y devuelve el resultado previsto.
+- [x] **MM-0071** Guardar la credencial de forma segura → La fila de prueba contiene un hash de contraseña con sal y permite verificar la clave correcta.
+- [x] **MM-0072** Validar el formulario de alta en el servidor → Una dirección inválida devuelve un error de campo y deja intacto el número de cuentas.
+- [x] **MM-0073** Resolver altas simultáneas → Dos solicitudes equivalentes generan una sola cuenta y una respuesta de conflicto.
+- [x] **MM-0074** Iniciar sesión → POST /api/auth/login entrega una sesión válida a la credencial correcta.
 - [ ] **MM-0075** Validar el JWT en el servidor → Un token fuera de vigencia produce una respuesta de sesión caducada en la ruta protegida.
-- [ ] **MM-0076** Renovar una sesión → La renovación rota el identificador de refresco y el anterior pierde validez.
-- [ ] **MM-0077** Cerrar sesión → El identificador revocado deja de servir para restablecer la conexión de juego.
-- [ ] **MM-0078** Limitar intentos repetidos de identificación → Una prueba controlada activa una espera temporal y el acceso se recupera al vencerla.
-- [ ] **MM-0079** Crear un personaje → Una ficha válida conserva propietario, nombre, clase y apariencia permitida.
-- [ ] **MM-0080** Listar personajes de la cuenta → Dos propietarios ven listas distintas con sus propios personajes.
-- [ ] **MM-0081** Validar nombres y cupos → El límite por cuenta y la unicidad de nombre se mantienen en dos peticiones simultáneas.
-- [ ] **MM-0082** Seleccionar un personaje en el servidor → La entrada al mapa comprueba propiedad y devuelve el punto de aparición de la ficha.
-- [ ] **MM-0083** Resolver la doble conexión del personaje → Dos sesiones que seleccionan la misma ficha dejan una única entidad activa según la regla documentada.
+- [x] **MM-0076** Renovar una sesión → La renovación rota el identificador de refresco y el anterior pierde validez.
+- [x] **MM-0077** Cerrar sesión → El identificador revocado deja de servir para restablecer la conexión de juego.
+- [x] **MM-0078** Limitar intentos repetidos de identificación → Una prueba controlada activa una espera temporal y el acceso se recupera al vencerla.
+- [x] **MM-0079** Crear un personaje → Una ficha válida conserva propietario, nombre, clase y apariencia permitida.
+- [x] **MM-0080** Listar personajes de la cuenta → Dos propietarios ven listas distintas con sus propios personajes.
+- [x] **MM-0081** Validar nombres y cupos → El límite por cuenta y la unicidad de nombre se mantienen en dos peticiones simultáneas.
+- [x] **MM-0082** Seleccionar un personaje en el servidor → La entrada al mapa comprueba propiedad y devuelve el punto de aparición de la ficha.
+- [x] **MM-0083** Resolver la doble conexión del personaje → Dos sesiones que seleccionan la misma ficha dejan una única entidad activa según la regla documentada.
 - [ ] **MM-0084** Borrar un personaje con confirmación → Una confirmación válida retira la ficha del selector y repetir la solicitud conserva el mismo resultado.
 - [ ] **MM-0085** Recuperar acceso a una cuenta → Un enlace de prueba de un solo uso permite cambiar la clave, caduca y revoca las sesiones previas.
 
