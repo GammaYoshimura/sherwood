@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-**106 de 530 hitos verificados.** Está completo el [bloque 12 · Editor de objetos y equipo](#bloque-12). El siguiente es el [bloque 13 · Editor de NPC, botín y apariciones](#bloque-13).
+**107 de 530 hitos verificados.** Está completo el [bloque 12 · Editor de objetos y equipo](#bloque-12). El siguiente es el [bloque 13 · Editor de NPC, botín y apariciones](#bloque-13). La cámara del bloque 17 ya funciona en el claro de desarrollo.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
 | [2 · Sherwood Studio](#fase-2) | 52/113 | Acceso privado, biblioteca PNG, mapas con vista en Phaser y plantillas de objetos con ficha de jugador. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 0/305 | Fases pendientes. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 1/305 | Cámara de seguimiento verificada en el claro multijugador. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -464,7 +464,7 @@ En desarrollo, abre **Coraza del claro** para ver las bonificaciones y desplazar
 - [ ] **MM-0228** Ordenar suelo y decoración baja → Una escena patrón muestra el personaje sobre ambas capas.
 - [ ] **MM-0229** Ordenar entidades por profundidad → Dos personajes que cruzan el mismo árbol cambian de orden al pasar su base.
 - [ ] **MM-0230** Renderizar techos y copas → La copa oculta al personaje al pasar detrás y deja visibles sus pies cuando sale.
-- [ ] **MM-0231** Seguir al personaje con la cámara → En un recorrido por las cuatro esquinas el encuadre se mantiene dentro del mapa.
+- [x] **MM-0231** Seguir al personaje con la cámara → En un recorrido por las cuatro esquinas el encuadre se mantiene dentro del mapa.
 - [ ] **MM-0232** Centrar mapas pequeños → Un interior menor que el área visible permanece centrado al cambiar el tamaño de ventana.
 - [ ] **MM-0233** Solicitar un cruce de portal → El servidor exige que la ficha esté en la zona de entrada configurada.
 - [ ] **MM-0234** Transferir entre salas → Tras un cruce exitoso existe una única entidad y los observadores de ambos lados ven la salida o entrada.
@@ -472,6 +472,10 @@ En desarrollo, abre **Coraza del claro** para ver las bonificaciones y desplazar
 - [ ] **MM-0236** Recuperar una transición fallida → Una descarga interrumpida ofrece reintento y el servidor conserva una ubicación conocida.
 - [ ] **MM-0237** Liberar recursos de zona → Alternar diez veces entre taberna y bosque mantiene acotado el número de texturas cargadas.
 - [ ] **MM-0238** Persistir una ubicación segura → Tras un cierre y nuevo acceso la ficha reaparece en el mapa y celda transitable guardados.
+
+El claro de desarrollo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
+
+Para los mapas grandes publicados queda cargar el terreno y los recursos por bloques, precargar los vecinos y liberar los que queden lejos. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.
 
 <a id="bloque-18"></a>
 
