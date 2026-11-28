@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-**139 de 530 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada y recorrerlo en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) sigue pendiente.
+**143 de 530 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) sigue pendiente.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
 | [2 · Sherwood Studio](#fase-2) | 81/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 4/305 | Mapa de entrada publicado en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 8/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -474,16 +474,18 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 - [ ] **MM-0230** Renderizar techos y copas → La copa oculta al personaje al pasar detrás y deja visibles sus pies cuando sale.
 - [x] **MM-0231** Seguir al personaje con la cámara → En un recorrido por las cuatro esquinas el encuadre se mantiene dentro del mapa.
 - [ ] **MM-0232** Centrar mapas pequeños → Un interior menor que el área visible permanece centrado al cambiar el tamaño de ventana.
-- [ ] **MM-0233** Solicitar un cruce de portal → El servidor exige que la ficha esté en la zona de entrada configurada.
-- [ ] **MM-0234** Transferir entre salas → Tras un cruce exitoso existe una única entidad y los observadores de ambos lados ven la salida o entrada.
-- [ ] **MM-0235** Evitar la reentrada inmediata → Aparecer junto a la puerta de destino permite alejarse sin regresar de forma automática.
-- [ ] **MM-0236** Recuperar una transición fallida → Una descarga interrumpida ofrece reintento y el servidor conserva una ubicación conocida.
+- [x] **MM-0233** Solicitar un cruce de portal → El servidor exige que la ficha esté en la zona de entrada configurada.
+- [x] **MM-0234** Transferir entre salas → Tras un cruce exitoso existe una única entidad y los observadores de ambos lados ven la salida o entrada.
+- [x] **MM-0235** Evitar la reentrada inmediata → Aparecer junto a la puerta de destino permite alejarse sin regresar de forma automática.
+- [x] **MM-0236** Recuperar una transición fallida → Una descarga interrumpida ofrece reintento y el servidor conserva una ubicación conocida.
 - [ ] **MM-0237** Liberar recursos de zona → Alternar diez veces entre taberna y bosque mantiene acotado el número de texturas cargadas.
 - [x] **MM-0238** Persistir una ubicación segura → Tras un cierre y nuevo acceso la ficha reaparece en el mapa y celda transitable guardados.
 
-En desarrollo, **Claro de prueba** está publicado como mapa de entrada. Al entrar con un personaje se usan el punto de aparición y las colisiones del mapa editado. Al volver al mismo mapa se recupera la ubicación guardada si sigue siendo transitable.
+Al entrar con un personaje se usan el punto de aparición y las colisiones del mapa publicado. Si la ubicación guardada sigue siendo transitable y su mapa pertenece a la versión activa, se recupera al volver a entrar.
 
-En el Studio, la herramienta **Muros** dibuja tramos por el borde de las celdas. Puedes elegir la altura, usar una tesela como material y dejar huecos para puertas. En 2.5D los tramos comparten las esquinas y tapan al personaje cuando pasa por detrás. En el juego bloquean el paso de forma automática. Los tejados y su ocultación quedan pendientes. [Prueba de movimiento y colisiones](apps/server/test/world.test.mjs)
+En el Studio, la herramienta **Muros** dibuja tramos por el borde de las celdas. Una flecha en el selector y otra en el lienzo señalan el borde activo. Puedes elegir la altura, usar una tesela como material y dejar huecos para puertas. En 2.5D los tramos comparten las esquinas y tapan al personaje cuando pasa por detrás. En el juego bloquean el paso de forma automática. Los tejados y su ocultación quedan pendientes. [Prueba de movimiento y colisiones](apps/server/test/world.test.mjs)
+
+Para probar los portales en desarrollo, publica **Claro del puente**. La publicación incluye **Sendero del puente** porque está enlazado. Al entrar, pulsa **E** sobre el círculo azul para cruzar. Pulsa **E** de nuevo en el destino para volver. El cruce guarda el mapa y la celda de llegada. [Prueba de publicación y cruce de portales](apps/server/test/world-maps.integration.mjs)
 
 El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
 
