@@ -142,6 +142,46 @@ test('el servidor incorpora y retira a los jugadores al cruzar el área de proxi
   assert.equal(own.y, SPAWN.y);
 });
 
+test('dos jugadores ven el mismo salto y pulsar otra vez en el aire no reinicia la animación', { timeout: 6000 }, async (t) => {
+  const http = createServer();
+  const server = new Server(http, { transports: ['websocket'] });
+  server.use((socket, next) => {
+    const id = socket.handshake.auth.id;
+    socket.data = {
+      character: { id, name: id, spriteId: 'amber', classId: 'warrior' },
+      sessionId: socket.id, expiresAt: Date.now() + 5000, position: SPAWN,
+    };
+    next();
+  });
+  const stop = attachWorld(server, () => {}, () => {});
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const url = `http://127.0.0.1:${http.address().port}`;
+  const options = { transports: ['websocket'], reconnection: false, forceNew: true };
+  const actor = connect(url, { ...options, auth: { id: 'actor' } });
+  const spectator = connect(url, { ...options, auth: { id: 'espectador' } });
+  t.after(async () => { actor.disconnect(); spectator.disconnect(); stop(); await server.close(); });
+  await Promise.all([once(actor, 'connect'), once(spectator, 'connect')]);
+
+  const own = (world) => world.players.find(({ id }) => id === 'actor');
+  const random = t.mock.method(Math, 'random', () => 0.1);
+  const views = [actor, spectator].map((socket) => observe(socket, 'world', (world) => Boolean(own(world)?.jump)));
+  actor.emit('jump');
+  const [source, seen] = (await Promise.all(views)).map(own);
+  assert.equal(source.jump.kind, 'hop');
+  assert.deepEqual(seen.jump, source.jump);
+  for (let i = 0; i < 3; i += 1) actor.emit('jump');
+  const [next] = await once(spectator, 'world');
+  assert.deepEqual(own(next).jump, source.jump);
+  await observe(spectator, 'world', (world) => Boolean(own(world) && !own(world).jump));
+  assert.deepEqual([seen.x, seen.y], [SPAWN.x, SPAWN.y]);
+
+  random.mock.mockImplementation(() => 0.9);
+  const flipped = observe(spectator, 'world', (world) => own(world)?.jump?.kind === 'flip');
+  actor.emit('jump');
+  assert.ok(own(await flipped).jump.tick > source.jump.tick);
+});
+
 function observe(socket, event, matches) {
   return new Promise((resolve, reject) => {
     const listener = (message) => {

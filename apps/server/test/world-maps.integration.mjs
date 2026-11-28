@@ -95,8 +95,8 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
     sockets.push(socket);
     const joined = Promise.all([once(socket, 'worldMap'), once(socket, 'movementState'), once(socket, 'world')]);
     socket.connect();
-    const [[releaseId], [state], [world]] = await joined;
-    return { socket, releaseId, state, world };
+    const [[releaseId, revision], [state], [world]] = await joined;
+    return { socket, releaseId, revision, state, world };
   }
   function afterMove(socket, sequence) {
     return new Promise((resolve) => {
@@ -111,6 +111,7 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
   const walker = await character('A');
   const original = await enter(walker);
   assert.equal(original.releaseId, first.id);
+  assert.equal(original.revision, 2);
   assert.deepEqual([original.state.x, original.state.y], [48, 48]);
   original.socket.emit('moveTo', { x: 80, y: 48, sequence: 1 });
   assert.equal((await afterMove(original.socket, 1)).rejected, 1);
@@ -155,6 +156,7 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
   assert.deepEqual(await json(gameApi.fetchApi(url)), manifest);
   const observer = await enter(await character('B'));
   assert.equal(observer.releaseId, second.id);
+  assert.equal(observer.revision, 3);
   assert.deepEqual(observer.world.players.map(({ name }) => name), [`B${tag}`]);
   const [staying] = await once(reentered.socket, 'world');
   assert.deepEqual(staying.players.map(({ name }) => name), [`A${tag}`]);

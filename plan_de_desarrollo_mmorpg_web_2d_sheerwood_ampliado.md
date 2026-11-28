@@ -252,6 +252,8 @@ El remoto real del proyecto es `https://github.com/GammaYoshimura/sherwood.git`.
 - [x] **MM-0111** Recuperar posición al reconectar → Al volver durante un desplazamiento el cliente muestra las coordenadas de la nueva instantánea.
 - [ ] **MM-0112** Probar la sesión a dos jugadores → Dos navegadores recorren el mapa, chocan con la misma pared y observan la retirada del otro al salir.
 
+Con **Espacio**, el servidor elige entre un salto normal y una voltereta visible para los jugadores cercanos. Las dos animaciones conservan las reglas de movimiento y colisión. [Prueba de movimiento multijugador](apps/server/test/world.test.mjs)
+
 <a id="fase-2"></a>
 
 ## Fase 2 · Sherwood Studio
@@ -449,7 +451,7 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 - [ ] **MM-0224** Registrar publicación y reversión → El historial identifica autor, motivo, versión anterior y versión resultante.
 - [ ] **MM-0225** Probar un fallo a mitad de publicación → Interrumpir la preparación deja disponible la revisión previa y permite reintentar sin mezclar archivos.
 
-En **Mapas**, un administrador puede elegir un borrador guardado y pulsar **Publicar en el juego**. La revisión y las huellas de sus teselas quedan registradas. Las conexiones nuevas entran en esa revisión y los jugadores que ya estaban dentro siguen en la revisión con la que entraron. Esta primera publicación establece el mapa de entrada. [Prueba de publicación de mapas](apps/server/test/world-maps.integration.mjs)
+En **Mapas**, el Studio muestra la revisión que está en juego y la del borrador. Con **Publicar versión**, un administrador guarda los cambios pendientes y los pone en juego en una sola acción. El cliente muestra la revisión que cargó al entrar. Los jugadores ya conectados siguen en la revisión con la que entraron. [Prueba de publicación de mapas](apps/server/test/world-maps.integration.mjs)
 
 <a id="fase-3"></a>
 

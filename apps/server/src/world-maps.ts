@@ -25,6 +25,7 @@ type Notice = (request: FastifyRequest, reply: FastifyReply, done: () => void) =
 export interface WorldStage {
   id: string;
   mapId: string;
+  revision: number;
   geometry: WorldGeometry;
 }
 
@@ -81,10 +82,10 @@ export function createWorldMaps(database: PrismaClient) {
     if (!active) return undefined;
     if (loaded?.id === active.releaseId) return loaded;
     const release = await database.publishedWorldMap.findUniqueOrThrow({
-      where: { id: active.releaseId }, select: { id: true, mapId: true, manifest: true },
+      where: { id: active.releaseId }, select: { id: true, mapId: true, revision: true, manifest: true },
     });
     const { map } = worldMapManifest.parse(release.manifest);
-    loaded = { id: release.id, mapId: release.mapId, geometry: mapGeometry(map) };
+    loaded = { id: release.id, mapId: release.mapId, revision: release.revision, geometry: mapGeometry(map) };
     return loaded;
   };
 }

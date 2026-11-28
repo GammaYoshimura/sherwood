@@ -1,4 +1,4 @@
-import { destinationIntent, forestGeometry, isWalkable, keyboardIntent, SIMULATION_HZ, STEP_MS, stepPlayer } from '@sherwood/shared';
+import { destinationIntent, forestGeometry, isWalkable, JUMP_TICKS, keyboardIntent, SIMULATION_HZ, STEP_MS, stepPlayer } from '@sherwood/shared';
 import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
@@ -112,7 +112,8 @@ export function attachWorld(
     };
     actors.set(character.id, actor);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
-    socket.emit('worldMap', stage?.id ?? null);
+    if (stage) socket.emit('worldMap', stage.id, stage.revision);
+    else socket.emit('worldMap', null);
     if (previous) {
       const oldSocket = io.sockets.sockets.get(previous.socketId);
       oldSocket?.emit('worldClosed', 'replaced');
@@ -133,6 +134,10 @@ export function attachWorld(
       actor.received = target.data.sequence;
       actor.keys.length = 0;
       actor.nextDestination = target.data;
+    });
+    socket.on('jump', () => {
+      if (actor.player.jump) return;
+      actor.player.jump = { kind: Math.random() < 0.5 ? 'hop' : 'flip', tick: tick + 1 };
     });
     socket.on('disconnect', () => {
       if (actors.get(character.id) !== actor) return;
@@ -162,6 +167,7 @@ export function attachWorld(
         socket?.disconnect();
         continue;
       }
+      if (actor.player.jump && tick >= actor.player.jump.tick + JUMP_TICKS) delete actor.player.jump;
       advance(actor);
       const room = actor.stage?.id;
       const players = rooms.get(room);

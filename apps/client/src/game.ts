@@ -1,4 +1,4 @@
-import { APPEARANCES, interpolatePosition, isWalkable, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
+import { APPEARANCES, interpolatePosition, isWalkable, JUMP_TICKS, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
 import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, Player, Point, ServerEvents } from '@sherwood/shared';
 import { createIsometricAvatar, drawIsometricTerrain, isometricMovement } from '@sherwood/world-renderer';
 import Phaser from 'phaser';
@@ -11,6 +11,7 @@ import type { WorldContent } from './world-content.js';
 const viewport = { width: 960, height: 540 };
 
 interface TimedSnapshot {
+  tick: number;
   players: Map<string, Player>;
   receivedAt: number;
 }
@@ -38,9 +39,9 @@ export function startWorld(
   const surface = document.querySelector<HTMLElement>('#world')!;
   let game: Phaser.Game | undefined;
   let mount: HTMLDivElement | undefined;
-  let release: string | null | undefined;
+  let release: { id: string | null; revision?: number } | undefined;
   let loading: AbortController | undefined;
-  let mapName = '';
+  let mapLabel = '';
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
@@ -54,24 +55,24 @@ export function startWorld(
     game = undefined;
     mount?.remove();
     mount = undefined;
-    mapName = '';
+    mapLabel = '';
   }
 
-  function load(releaseId: string | null) {
+  function load(id: string | null, revision?: number) {
     teardown();
-    release = releaseId;
+    release = { id, revision };
     const controller = new AbortController();
     loading = controller;
     retry.hidden = true;
     feedback.textContent = '';
     status.textContent = 'Cargando el mapa…';
-    void loadWorldContent(releaseId, controller.signal).then((content) => {
+    void loadWorldContent(id, controller.signal).then((content) => {
       if (controller.signal.aborted) return;
       mount = document.createElement('div');
       surface.append(mount);
       game = createGame(mount, content, () => frames, socket, characterId, feedback, controller.signal);
-      mapName = content.map.name;
-      status.textContent = mapName;
+      mapLabel = revision === undefined ? content.map.name : `${content.map.name} · Revisión ${revision}`;
+      status.textContent = mapLabel;
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       status.textContent = 'Mapa no disponible';
@@ -80,8 +81,8 @@ export function startWorld(
     });
   }
 
-  retry.addEventListener('click', () => { if (release !== undefined) load(release); }, { signal: controls.signal });
-  socket.on('worldMap', (releaseId) => { if (releaseId !== release) load(releaseId); });
+  retry.addEventListener('click', () => { if (release) load(release.id, release.revision); }, { signal: controls.signal });
+  socket.on('worldMap', (id, revision) => { if (id !== release?.id) load(id, revision); });
 
   socket.on('connect', () => { retriedSession = false; });
   socket.on('connect_error', (error) => {
@@ -108,12 +109,13 @@ export function startWorld(
   socket.on('world', (world) => {
     frames.previous = frames.current;
     frames.current = {
+      tick: world.tick,
       players: new Map(world.players.map((player) => [player.id, player])),
       receivedAt: performance.now(),
     };
-    if (mapName) {
+    if (mapLabel) {
       const people = world.players.length === 1 ? '1 jugador en la zona' : `${world.players.length} jugadores en la zona`;
-      const message = `${mapName} · ${people}`;
+      const message = `${mapLabel} · ${people}`;
       if (status.textContent !== message) status.textContent = message;
     }
   });
@@ -164,7 +166,7 @@ class WorldScene extends Phaser.Scene {
     private controls: AbortSignal,
   ) { super(); }
 
-  private actors = new Map<string, { sprite: Phaser.GameObjects.Container; position: Point }>();
+  private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -191,6 +193,12 @@ class WorldScene extends Phaser.Scene {
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',
     }) as typeof this.keys;
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
+    window.addEventListener('keydown', (event) => {
+      if (event.code !== 'Space' || event.defaultPrevented ||
+          (event.target instanceof HTMLElement && event.target.closest('button, a, input, select, textarea, [contenteditable]'))) return;
+      event.preventDefault();
+      if (!event.repeat && this.socket.connected && this.frames().movement) this.socket.emit('jump');
+    }, { signal: this.controls });
     this.targetRing = this.add.ellipse(0, 0, 18, 9).setStrokeStyle(2, 0xf6c776).setDepth(0.5).setVisible(false);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.socket.connected || !this.frames().movement || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
@@ -251,13 +259,15 @@ class WorldScene extends Phaser.Scene {
     for (const [id, marker] of this.actors) {
       if (players?.has(id)) continue;
       if (id === this.characterId) this.cameras.main.stopFollow();
-      marker.sprite.destroy();
+      marker.avatar.walker.destroy();
       this.actors.delete(id);
     }
 
+    const now = performance.now();
     const fraction = current && previous
-      ? (performance.now() - STEP_MS - previous.receivedAt) / Math.max(1, current.receivedAt - previous.receivedAt)
+      ? (now - STEP_MS - previous.receivedAt) / Math.max(1, current.receivedAt - previous.receivedAt)
       : 1;
+    const displayedTick = current ? current.tick + (now - current.receivedAt) / STEP_MS : 0;
     for (const player of players?.values() ?? []) {
       const { id, x, y, name, spriteId } = player;
       const isLocal = id === this.characterId;
@@ -265,13 +275,14 @@ class WorldScene extends Phaser.Scene {
       const firstAppearance = !marker;
       if (!marker) {
         marker = {
-          sprite: createIsometricAvatar(this, this.terrain.actors, this.content.projection, colors.get(spriteId) ?? 0x94d3cf, name),
+          avatar: createIsometricAvatar(this, this.terrain.actors, this.content.projection, colors.get(spriteId) ?? 0x94d3cf, name),
           position: { x, y },
         };
         this.actors.set(id, marker);
       }
 
-      let position = interpolatePosition(previous?.players.get(id) ?? player, player, fraction);
+      const before = previous?.players.get(id);
+      let position = interpolatePosition(before ?? player, player, fraction);
       if (isLocal && movement) {
         const predicted = { x: movement.x, y: movement.y };
         for (const input of this.pending) stepPlayer(predicted, input, this.content.geometry);
@@ -281,9 +292,12 @@ class WorldScene extends Phaser.Scene {
       marker.position = position;
       const point = this.toView(position);
       const depth = point.y * 4 + (isLocal ? 1.1 : 1);
-      marker.sprite.setPosition(point.x, point.y);
-      if (marker.sprite.depth !== depth) marker.sprite.setDepth(depth);
-      if (firstAppearance && isLocal) this.cameras.main.startFollow(marker.sprite, true, 0.15, 0.15);
+      const { walker, jump } = marker.avatar;
+      walker.setPosition(point.x, point.y);
+      if (walker.depth !== depth) walker.setDepth(depth);
+      const airtime = player.jump ?? before?.jump;
+      jump(airtime?.kind, airtime ? (displayedTick - airtime.tick - (isLocal ? 0 : 1)) / JUMP_TICKS : 0);
+      if (firstAppearance && isLocal) this.cameras.main.startFollow(walker, true, 0.15, 0.15);
     }
     this.terrain.cull(this.cameras.main.worldView);
   }

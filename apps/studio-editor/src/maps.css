@@ -39,6 +39,24 @@
 .map-draft-heading { justify-content: space-between; align-items: center; gap: 12px; }
 .map-draft-heading h3 { font-size: 1.45rem; }
 .map-draft-heading p { font-size: 0.9rem; }
+.map-publication {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.map-publication-state { display: grid; gap: 5px; }
+.map-publication-state p, .map-publication-help, .map-publication .map-notice { margin: 0; }
+.map-publication-state strong { margin-right: 6px; }
+.map-publication .map-actions { align-items: center; }
+.map-publication-help, .map-publication .map-notice { flex-basis: 100%; font-size: 0.85rem; }
+.map-publication-help { color: var(--muted); }
 .map-resize { margin-top: 12px; }
 .map-resize fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .map-resize input { width: 100px; }

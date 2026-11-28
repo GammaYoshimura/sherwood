@@ -1,5 +1,5 @@
 import { CHUNK_CELLS, frameRect, gridSize, tileKey } from '@sherwood/shared';
-import type { AssetGrid, MapCell, MapDocument, Point, Tile } from '@sherwood/shared';
+import type { AssetGrid, Jump, MapCell, MapDocument, Point, Tile } from '@sherwood/shared';
 import type Phaser from 'phaser';
 import type { isometricProjection } from './isometric-projection.js';
 
@@ -133,28 +133,43 @@ export function drawIsometricTerrain(
 export function createIsometricAvatar(
   scene: Phaser.Scene, actors: Phaser.GameObjects.Layer, projection: Projection, color: number, name?: string,
 ) {
+  const shadow = scene.add.ellipse(0, -0.5, 14, 6, 0x0d1814, 0.6);
   const figure = scene.make.graphics({}, false);
-  figure.fillStyle(0x0d1814, 0.6).fillEllipse(0, -0.5, 14, 6);
   figure.fillStyle(0x1e222b).fillRect(-4, -7, 9, 7).fillRect(-5, -19, 10, 12);
   figure.fillStyle(0x57707b).fillRect(-5, -14, 10, 9);
   figure.fillStyle(0xb78b5f).fillRect(-3, -18, 7, 5);
   figure.fillStyle(color).fillRect(-5, -20, 11, 4).fillRect(-2, -11, 5, 2);
   figure.fillStyle(0x9eb0a0).fillRect(5, -12, 2, 8);
-  const walker = scene.add.container(0, 0, [figure]).setScale(projection.halfWidth / 24);
+  figure.setY(10);
+  const body = scene.add.container(0, -10, [figure]);
+  const walker = scene.add.container(0, 0, [shadow, body]).setScale(projection.halfWidth / 24);
+  let label: Phaser.GameObjects.Text | undefined;
   if (name) {
-    walker.add(scene.add.text(0, -24, name, {
+    label = scene.add.text(0, -24, name, {
       fontSize: '15px', color: '#fff4d6', stroke: '#122218', strokeThickness: 4,
-    }).setOrigin(0.5, 1));
+    }).setOrigin(0.5, 1);
+    walker.add(label);
   }
   actors.add(walker);
-  return walker;
+  return {
+    walker,
+    jump(kind: Jump['kind'] | undefined, progress: number) {
+      const phase = kind ? Math.max(0, Math.min(1, progress)) : 0;
+      const arc = 4 * phase * (1 - phase);
+      const lift = arc * (kind === 'flip' ? 30 : 23);
+      const turn = Math.max(0, Math.min(1, (phase - 0.12) / 0.76));
+      body.setY(-10 - lift).setAngle(kind === 'flip' ? 360 * turn * turn * (3 - 2 * turn) : 0);
+      shadow.setScale(1 - arc * 0.32).setAlpha(1 - arc * 0.45);
+      label?.setY(-24 - lift);
+    },
+  };
 }
 
 export function drawIsometricMap(
   scene: Phaser.Scene, map: MapDocument, textures: ReadonlyMap<string, ProjectedTexture>, projection: Projection, relief: boolean,
 ) {
   const { actors } = drawIsometricTerrain(scene, map, textures, projection, relief);
-  const walker = createIsometricAvatar(scene, actors, projection, 0xffdb8e);
+  const { walker } = createIsometricAvatar(scene, actors, projection, 0xffdb8e);
   return {
     place(cell?: MapCell) {
       walker.setVisible(Boolean(cell));

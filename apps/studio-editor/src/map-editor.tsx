@@ -17,6 +17,9 @@ import './maps.css';
 
 const mapsPath = '/api/studio/maps';
 const worldMapPath = '/api/studio/world-map';
+const localGame = location.port === '4000' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  ? `${location.protocol}//${location.hostname}:3000/`
+  : undefined;
 const layerLabels: Record<MapLayer, string> = { ground: 'Suelo', detail: 'Decoración inferior', upper: 'Decoración superior', collision: 'Colisiones' };
 const directions = { north: 'Norte', east: 'Este', south: 'Sur', west: 'Oeste' };
 const maxUndo = 60;
@@ -171,7 +174,9 @@ export function MapEditor({ navigation, initialId, initialZoneId, canPublish }: 
   useEffect(() => {
     const controller = new AbortController();
     void studioRequest(worldMapPath, { signal: controller.signal }).then((response) => response.json())
-      .then(({ active: current }: { active: WorldMapRelease | null }) => { if (!controller.signal.aborted) setActive(current); })
+      .then(({ active: current }: { active: WorldMapRelease | null }) => {
+        if (!controller.signal.aborted) setActive((known) => known === undefined ? current : known);
+      })
       .catch((failure: unknown) => { if (!controller.signal.aborted) setError(messageFor(failure)); });
     return () => controller.abort();
   }, []);
@@ -213,7 +218,7 @@ export function MapEditor({ navigation, initialId, initialZoneId, canPublish }: 
   }
 
   return <div className="map-editor">
-    {active !== undefined && <p className="map-notice">
+    {!opened && active !== undefined && <p className="map-notice">
       {active ? <>En juego <strong>{active.name}</strong> · Revisión {active.revision}</> : 'En juego está el claro de prueba.'}
     </p>}
     <div className="map-library">
@@ -258,6 +263,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
   const [history, setHistory] = useState<DraftHistory>({ current: record.map, earlier: [], later: [] });
   const [saved, setSaved] = useState(record);
   const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [layer, setLayer] = useState<MapLayer>('ground');
@@ -288,6 +294,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
   const npcOverlay = useMemo(() => ({ catalog: npcCatalog, ready: Boolean(npcDirectory.items), selected: selectedNpc }),
     [npcCatalog, npcDirectory.items, selectedNpc]);
   const dirty = saved.map !== draft;
+  const isPublished = active?.mapId === saved.id && active.revision === saved.revision;
   const { textures, missing } = useRevisions(draft, texture);
   const target = portal.targetMapId === record.id ? draft : catalog.find((entry) => entry.id === portal.targetMapId);
   const targetX = Math.min(portal.targetX, (target?.width ?? 1) - 1);
@@ -382,19 +389,38 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
     }
   }
 
-  async function save() {
+  async function save(toGame = false) {
     setBusy(true);
+    setPublishing(toGame);
     setError('');
     setStatus('');
+    let persisted = saved;
     try {
-      const response = await studioRequest(`${mapsPath}/${record.id}`, jsonRequest('PUT', { revision: saved.revision, map: draft }));
-      const updated = await response.json() as StudioMap;
-      setHistory((previous) => ({ ...previous, current: updated.map }));
-      setSaved(updated);
-      onSave(updated);
-      setStatus('Borrador guardado.');
-    } catch (failure) { setError(messageFor(failure)); }
-    finally { setBusy(false); }
+      if (dirty) {
+        const response = await studioRequest(`${mapsPath}/${saved.id}`, jsonRequest('PUT', { revision: saved.revision, map: draft }));
+        const updated = await response.json() as StudioMap;
+        persisted = updated;
+        setHistory((previous) => ({ ...previous, current: updated.map }));
+        setSaved(updated);
+        onSave(updated);
+      }
+      if (toGame) {
+        const response = await studioRequest(`${worldMapPath}/${persisted.id}`, jsonRequest('POST', { revision: persisted.revision }));
+        const release = await response.json() as WorldMapRelease;
+        onPublish(release);
+        setStatus(`Revisión ${release.revision} publicada. Entra con tu personaje para cargarla.`);
+      } else {
+        setStatus('Borrador guardado.');
+      }
+    } catch (failure) {
+      const savedBeforeFailure = toGame && (persisted !== saved || !dirty);
+      setError(savedBeforeFailure
+        ? `La revisión ${persisted.revision} está guardada. No se confirmó la publicación. ${messageFor(failure)}`
+        : messageFor(failure));
+    } finally {
+      setPublishing(false);
+      setBusy(false);
+    }
   }
 
   async function download() {
@@ -408,20 +434,6 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (failure) { setError(messageFor(failure)); }
-  }
-
-  async function publish() {
-    if (!window.confirm(`¿Publicar «${saved.map.name}» como mapa de entrada? Los jugadores que entren a partir de ahora se unirán a esta versión.`)) return;
-    setBusy(true);
-    setError('');
-    setStatus('');
-    try {
-      const response = await studioRequest(`${worldMapPath}/${saved.id}`, jsonRequest('POST', { revision: saved.revision }));
-      const release = await response.json() as WorldMapRelease;
-      onPublish(release);
-      setStatus('Mapa publicado. Vuelve a personajes y pulsa Jugar para entrar en esta versión.');
-    } catch (failure) { setError(messageFor(failure)); }
-    finally { setBusy(false); }
   }
 
   const brush = layer === 'collision' ? tool !== 'erase' : tool === 'erase' ? null : tile;
@@ -473,7 +485,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
     <div className="map-draft-heading">
       <div>
         <h3>{saved.map.name}</h3>
-        <p>{draft.width} × {draft.height} · {draft.tileSize} px · Revisión {saved.revision}{dirty ? ' · Cambios pendientes' : ''}</p>
+        <p>{draft.width} × {draft.height} · {draft.tileSize} px</p>
       </div>
       <div className="map-actions">
         <button type="button" className="quiet" disabled={locked} onClick={() => setPreviewing(true)}>Vista de juego</button>
@@ -482,11 +494,25 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
         <button type="button" className="quiet" disabled={locked || !history.earlier.length} onClick={undo}>Deshacer</button>
         <button type="button" className="quiet" disabled={locked || !history.later.length} onClick={redo}>Rehacer</button>
         <button type="button" className="quiet" disabled={locked} onClick={() => { void download(); }}>Descargar JSON guardado</button>
-        <button type="button" disabled={locked || !dirty} onClick={() => { void save(); }}>{busy ? 'Guardando…' : 'Guardar borrador'}</button>
-        {canPublish && <button type="button" className="quiet"
-          disabled={locked || dirty || (active?.mapId === saved.id && active.revision === saved.revision)}
-          onClick={() => { void publish(); }}>Publicar en el juego</button>}
       </div>
+    </div>
+    <div className="map-publication" role="group" aria-label="Publicación del mapa">
+      <div className="map-publication-state">
+        <p><strong>En juego</strong> {active ? `${active.name} · Revisión ${active.revision}`
+          : active === null ? 'Claro inicial' : 'Versión sin confirmar'}</p>
+        <p><strong>Borrador</strong> Revisión {saved.revision}{dirty ? ' · Cambios sin guardar'
+          : isPublished ? ' · Publicado' : active !== undefined ? ' · Pendiente de publicar' : ''}</p>
+      </div>
+      <div className="map-actions">
+        <button type="button" className={canPublish ? 'quiet' : undefined} disabled={locked || !dirty}
+          onClick={() => { void save(); }}>{busy && !publishing ? 'Guardando…' : 'Guardar borrador'}</button>
+        {canPublish && <button type="button" disabled={locked}
+          onClick={() => { void save(true); }}>{publishing ? 'Publicando…' : 'Publicar versión'}</button>}
+        {localGame && <a href={localGame} target="_blank" rel="noopener">Abrir juego</a>}
+      </div>
+      {canPublish && <p className="map-publication-help">La revisión publicada será el mapa de entrada para las nuevas conexiones.</p>}
+      {status && <p className="map-notice" role="status">{status}</p>}
+      {error && <p className="map-notice error" role="alert">{error}</p>}
     </div>
     {previewing && <MapGamePreview map={draft} textures={textures} onClose={() => setPreviewing(false)} />}
     {resizing && <form className="map-panel map-resize" onSubmit={resize}>
@@ -498,8 +524,6 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
         <button type="button" className="quiet" onClick={() => { setResizing(false); setError(''); }}>Cancelar</button>
       </fieldset>
     </form>}
-    {status && <p className="map-notice" role="status">{status}</p>}
-    {error && <p className="map-notice error" role="alert">{error}</p>}
     {missing && <p className="map-notice error" role="alert">No se pudieron cargar todas las revisiones de los tilesets.</p>}
     <fieldset className="map-options" disabled={locked}>
       <label>Capa activa

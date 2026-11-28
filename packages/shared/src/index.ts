@@ -10,10 +10,17 @@ export * from './npcs.js';
 export * from './quests.js';
 export * from './world-maps.js';
 
+export const JUMP_TICKS = 12;
+export interface Jump {
+  kind: 'hop' | 'flip';
+  tick: number;
+}
+
 export interface Player extends Point {
   id: string;
   name: string;
   spriteId: string;
+  jump?: Jump;
 }
 
 export interface Snapshot {
@@ -24,6 +31,7 @@ export interface Snapshot {
 export interface ClientEvents {
   move: (input: KeyboardIntent) => void;
   moveTo: (input: DestinationIntent) => void;
+  jump: () => void;
 }
 
 export interface MovementState extends Point {
@@ -33,7 +41,7 @@ export interface MovementState extends Point {
 }
 
 export interface ServerEvents {
-  worldMap: (releaseId: string | null) => void;
+  worldMap: (releaseId: string | null, revision?: number) => void;
   world: (snapshot: Snapshot) => void;
   movementState: (state: MovementState) => void;
   worldClosed: (reason: 'session' | 'replaced' | 'deleted') => void;
