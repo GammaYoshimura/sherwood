@@ -4,13 +4,13 @@
 
 ## Estado actual
 
-**107 de 530 hitos verificados.** Está completo el [bloque 12 · Editor de objetos y equipo](#bloque-12). El siguiente es el [bloque 13 · Editor de NPC, botín y apariciones](#bloque-13). La cámara del bloque 17 ya funciona en el claro de desarrollo.
+**121 de 530 hitos verificados.** Está completo el [bloque 13 · Editor de NPC, botín y apariciones](#bloque-13). El siguiente es el [bloque 14 · Editor de misiones y diálogos](#bloque-14). La cámara del bloque 17 ya funciona en el claro de desarrollo.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 52/113 | Acceso privado, biblioteca PNG, mapas con vista en Phaser y plantillas de objetos con ficha de jugador. |
+| [2 · Sherwood Studio](#fase-2) | 66/113 | Biblioteca PNG, mapas en Phaser, objetos, fichas de NPC, tablas de botín y apariciones por mapa. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 1/305 | Cámara de seguimiento verificada en el claro multijugador. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
@@ -368,20 +368,22 @@ En desarrollo, abre **Coraza del claro** para ver las bonificaciones y desplazar
 
 **Origen del bloque** — MM-012. **Base de trabajo** — [11](#bloque-11), [12](#bloque-12).
 
-- [ ] **MM-0171** Crear una plantilla de NPC → Nombre, título y sprite reaparecen al abrir la ficha de un vendedor.
-- [ ] **MM-0172** Definir la facción → Amistoso, neutral y hostil tienen reglas visibles en la previsualización.
-- [ ] **MM-0173** Editar recursos y nivel → El formulario conserva nivel, salud, maná y estadísticas y señala valores imposibles.
-- [ ] **MM-0174** Asignar comportamiento → Estático, patrulla y agresivo presentan sus parámetros específicos.
-- [ ] **MM-0175** Dibujar una patrulla → El autor puede ordenar al menos tres puntos y leer sus coordenadas al reabrir el mapa.
-- [ ] **MM-0176** Editar radios de IA → La vista de mapa dibuja los radios de percepción y retorno en la escala correcta.
-- [ ] **MM-0177** Crear una tabla de botín → La nueva tabla tiene un ID seleccionable desde una plantilla hostil.
-- [ ] **MM-0178** Configurar el porcentaje de caída → El control acepta 0,01 % y 100 % y conserva ambos valores sin redondearlos a cero.
-- [ ] **MM-0179** Configurar cantidades de caída → Los límites mínimo y máximo se guardan y un intervalo invertido produce un error.
-- [ ] **MM-0180** Definir cómo se combinan las tiradas → El editor distingue entradas independientes y grupos de elección con una previsualización de muestra.
-- [ ] **MM-0181** Asignar una tabla al NPC → La ficha permite navegar desde el enemigo hasta las plantillas de sus objetos.
-- [ ] **MM-0182** Colocar un punto de aparición → Un clic en una celda válida guarda referencia de NPC, mapa y posición.
-- [ ] **MM-0183** Configurar reaparición → El punto conserva segundos de espera y número máximo de entidades vivas.
-- [ ] **MM-0184** Validar referencias de aparición → Una plantilla retirada deja un diagnóstico con mapa y coordenadas del punto afectado.
+- [x] **MM-0171** Crear una plantilla de NPC → Nombre, título y sprite reaparecen al abrir la ficha de un vendedor.
+- [x] **MM-0172** Definir la facción → Amistoso, neutral y hostil tienen reglas visibles en la previsualización.
+- [x] **MM-0173** Editar recursos y nivel → El formulario conserva nivel, salud, maná y estadísticas y señala valores imposibles.
+- [x] **MM-0174** Asignar comportamiento → Estático, patrulla y agresivo presentan sus parámetros específicos.
+- [x] **MM-0175** Dibujar una patrulla → El autor puede ordenar al menos tres puntos y leer sus coordenadas al reabrir el mapa.
+- [x] **MM-0176** Editar radios de IA → La vista de mapa dibuja los radios de percepción y retorno en la escala correcta.
+- [x] **MM-0177** Crear una tabla de botín → La nueva tabla tiene un ID seleccionable desde una plantilla hostil.
+- [x] **MM-0178** Configurar el porcentaje de caída → El control acepta 0,01 % y 100 % y conserva ambos valores sin redondearlos a cero.
+- [x] **MM-0179** Configurar cantidades de caída → Los límites mínimo y máximo se guardan y un intervalo invertido produce un error.
+- [x] **MM-0180** Definir cómo se combinan las tiradas → El editor distingue entradas independientes y grupos de elección con una previsualización de muestra.
+- [x] **MM-0181** Asignar una tabla al NPC → La ficha permite navegar desde el enemigo hasta las plantillas de sus objetos.
+- [x] **MM-0182** Colocar un punto de aparición → Un clic en una celda válida guarda referencia de NPC, mapa y posición.
+- [x] **MM-0183** Configurar reaparición → El punto conserva segundos de espera y número máximo de entidades vivas.
+- [x] **MM-0184** Validar referencias de aparición → Una plantilla retirada deja un diagnóstico con mapa y coordenadas del punto afectado.
+
+En desarrollo, abre **Claro con NPC** y elige la herramienta **NPC**. Selecciona **Vigía del sendero** para ver sus puntos de patrulla y **Saqueador del brezo** para ver los radios. En **NPC y enemigos → Tablas de botín**, **Alijo del brezo** ofrece una tirada de muestra. Las fichas y el mapa son borradores del Studio. [Prueba de NPC, botín y apariciones](apps/server/test/studio-encounters.integration.mjs)
 
 <a id="bloque-14"></a>
 
