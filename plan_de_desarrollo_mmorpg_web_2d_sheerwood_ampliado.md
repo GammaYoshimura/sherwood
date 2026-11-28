@@ -31,6 +31,8 @@ Las casillas marcadas corresponden a criterios verificados. Cada entrega actuali
 
 Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D original. World of Warcraft es la referencia de género para los arquetipos de clase, la selección de objetivos, la progresión por misiones, el equipo y el juego en grupo. La ambientación, los mapas, la narrativa, el arte y la interfaz tienen identidad propia.
 
+La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
+
 El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0530**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
@@ -333,6 +335,8 @@ En desarrollo, abre **Claro de prueba** desde **Mapas**. Sobre el lienzo puedes 
 **Vista de juego** abre el borrador actual en Phaser, con los cambios pendientes. Pulsa una celda libre o enfoca el mapa y usa las flechas para mover al personaje. En Chromium se comprobó que aparece sobre el suelo y la decoración inferior, se oculta bajo las copas y conserva su posición al pulsar una celda bloqueada.
 
 La misma ventana permite alternar entre **Cenital 2D**, **Isométrica** y **2.5D con relieve**. Las tres vistas comparten el borrador, la posición del personaje y las colisiones. La isométrica proyecta el terreno en rombos. La variante con relieve sitúa la decoración en vertical y la ordena con el personaje según su posición. Sirve para evaluar la perspectiva con los recursos actuales.
+
+El cliente multijugador de desarrollo usa **2.5D con relieve** en el claro de prueba. Las flechas y WASD siguen la orientación de la pantalla. Los clics se convierten a las coordenadas del mundo antes de enviarse al servidor.
 
 Se comprobó el recorrido de edición, guardado y reapertura en Chromium. Las pruebas versionadas cubren [herramientas y prioridades](apps/studio-editor/test/map-tools.test.mjs) y [permisos, persistencia y exportación por revisión](apps/server/test/studio-maps.integration.mjs).
 
