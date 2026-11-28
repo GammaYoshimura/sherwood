@@ -32,6 +32,7 @@ export interface ClientEvents {
   move: (input: KeyboardIntent) => void;
   moveTo: (input: DestinationIntent) => void;
   jump: () => void;
+  usePortal: () => void;
 }
 
 export interface MovementState extends Point {
@@ -42,6 +43,7 @@ export interface MovementState extends Point {
 
 export interface ServerEvents {
   worldMap: (releaseId: string | null, revision?: number) => void;
+  portalDenied: (reason: 'outside' | 'destination') => void;
   world: (snapshot: Snapshot) => void;
   movementState: (state: MovementState) => void;
   worldClosed: (reason: 'session' | 'replaced' | 'deleted') => void;

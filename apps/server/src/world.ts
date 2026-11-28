@@ -1,9 +1,9 @@
-import { destinationIntent, forestGeometry, isWalkable, JUMP_TICKS, keyboardIntent, SIMULATION_HZ, STEP_MS, stepPlayer } from '@sherwood/shared';
+import { destinationIntent, forestGeometry, isWalkable, JUMP_TICKS, keyboardIntent, portalAt, SIMULATION_HZ, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
 import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
 import { playerInterest } from './world-interest.js';
-import type { WorldStage } from './world-maps.js';
+import type { WorldRelease, WorldStage } from './world-maps.js';
 
 const MAX_PLAYERS = 100;
 const MAX_PENDING_INPUTS = 6;
@@ -15,7 +15,7 @@ export interface WorldSocketData {
   sessionId: string;
   expiresAt: number;
   position: MapPosition;
-  stage?: WorldStage;
+  world?: WorldRelease;
 }
 
 export interface MapPosition extends Point { mapId?: string }
@@ -82,7 +82,7 @@ export function attachWorld(
   }
 
   io.on('connection', (socket) => {
-    const { character, sessionId, expiresAt, position, stage } = socket.data;
+    const { character, sessionId, expiresAt, position, world } = socket.data;
     const previous = actors.get(character.id);
     if (!previous && actors.size >= MAX_PLAYERS) {
       socket.disconnect();
@@ -90,6 +90,7 @@ export function attachWorld(
     }
 
     const saved = previous ? location(previous) : recent.get(character.id) ?? position;
+    const stage = (saved.mapId ? world?.stages.get(saved.mapId) : undefined) ?? world?.entry;
     const geometry = stage?.geometry ?? forestGeometry;
     const spawn = saved.mapId === stage?.mapId && isWalkable(saved, geometry) ? saved : geometry.spawn;
     recent.delete(character.id);
@@ -138,6 +139,31 @@ export function attachWorld(
     socket.on('jump', () => {
       if (actor.player.jump) return;
       actor.player.jump = { kind: Math.random() < 0.5 ? 'hop' : 'flip', tick: tick + 1 };
+    });
+    socket.on('usePortal', () => {
+      const portal = actor.stage && portalAt(actor.stage.portals, actor.player);
+      if (!portal) {
+        socket.emit('portalDenied', 'outside');
+        return;
+      }
+      const destination = world?.stages.get(portal.targetMapId);
+      const point = { x: (portal.targetX + 0.5) * WORLD.cell, y: (portal.targetY + 0.5) * WORLD.cell };
+      if (!destination || !isWalkable(point, destination.geometry)) {
+        socket.emit('portalDenied', 'destination');
+        return;
+      }
+      actor.stage = destination;
+      actor.player.x = point.x;
+      actor.player.y = point.y;
+      delete actor.player.jump;
+      actor.keys.length = 0;
+      actor.route = [];
+      actor.nextDestination = undefined;
+      actor.acknowledged = actor.received;
+      actor.rejected = null;
+      socket.emit('worldMap', destination.id, destination.revision);
+      checkpoint(actor);
+      flush();
     });
     socket.on('disconnect', () => {
       if (actors.get(character.id) !== actor) return;

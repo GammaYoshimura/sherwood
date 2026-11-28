@@ -164,6 +164,11 @@ model PublishedWorldMap {
   authorId    String   @db.Uuid
   publishedAt DateTime @default(now())
   active      ActiveWorldMap[]
+  worldId     String?  @db.Uuid
+  world       PublishedWorldMap? @relation("WorldStages", fields: [worldId], references: [id], onDelete: Cascade)
+  stages      PublishedWorldMap[] @relation("WorldStages")
+
+  @@unique([worldId, mapId])
 }
 
 model ActiveWorldMap {

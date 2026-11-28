@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { wallKey } from './maps.js';
-import type { MapDocument } from './maps.js';
+import type { MapDocument, MapPortal } from './maps.js';
 
 export const SIMULATION_HZ = 20;
 export const STEP_MS = 1000 / SIMULATION_HZ;
@@ -30,6 +30,11 @@ export interface Point {
 
 export const SPAWN = { x: WORLD.width / 2, y: WORLD.height / 2 } as const;
 export const STEP_DISTANCE = WORLD.speed / SIMULATION_HZ;
+
+export function portalAt(portals: readonly MapPortal[], position: Point) {
+  const x = Math.floor(position.x / WORLD.cell), y = Math.floor(position.y / WORLD.cell);
+  return portals.find((portal) => portal.x === x && portal.y === y);
+}
 
 interface Obstacle extends Point { width: number; height: number }
 export interface WorldGeometry {

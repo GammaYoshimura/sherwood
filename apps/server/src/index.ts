@@ -63,7 +63,7 @@ io.use(async (socket, next) => {
     socket.data = {
       character: profile,
       position: { x: positionX, y: positionY, mapId: positionMapId ?? undefined },
-      stage: await activeMap(),
+      world: await activeMap(),
       sessionId: session.id,
       expiresAt: session.expiresAt.getTime(),
     };

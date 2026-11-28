@@ -24,6 +24,7 @@ type Gesture = {
 };
 
 const cellSize = 24;
+const wallDirection = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] } as const;
 const zoneColors: Record<MapZone['kind'], string> = { sanctuary: '#61e1a1', pvp: '#ff7a8a', transition: '#70c8ff' };
 
 function pointerCell(event: PointerEvent<HTMLCanvasElement>, map: MapDocument): MapCell {
@@ -171,7 +172,23 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
     drawWalls(map.walls ?? [], '#d9b694', 4);
     if (tool === 'wall' && hoveredCell) {
       const current = dragWall ?? { start: hoveredCell, end: hoveredCell };
-      drawWalls(wallLine(current.start, current.end, wallSide), eraseWall ? '#ff8e82' : '#fff0aa', 6);
+      const color = eraseWall ? '#ff8e82' : '#fff0aa';
+      const edges = wallLine(current.start, current.end, wallSide);
+      drawWalls(edges, color, 6);
+      const [dx, dy] = wallDirection[wallSide];
+      const { x, y } = edges[0]!;
+      const tipX = (x + Number(dy !== 0) * 0.5) * cellSize - dx * 5;
+      const tipY = (y + Number(dx !== 0) * 0.5) * cellSize - dy * 5;
+      context.strokeStyle = color;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(tipX - dx * 8, tipY - dy * 8);
+      context.lineTo(tipX, tipY);
+      context.moveTo(tipX - dx * 4 + dy * 3, tipY - dy * 4 - dx * 3);
+      context.lineTo(tipX, tipY);
+      context.lineTo(tipX - dx * 4 - dy * 3, tipY - dy * 4 + dx * 3);
+      context.stroke();
+      context.lineWidth = 1;
     }
     for (const spawn of map.spawns) drawMarker(context, spawn, 'I', '#d9ffae');
     for (const portal of map.portals) drawMarker(context, portal, 'P', '#a4d6ff');

@@ -1,4 +1,4 @@
-import { APPEARANCES, interpolatePosition, isWalkable, JUMP_TICKS, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
+import { APPEARANCES, interpolatePosition, isWalkable, JUMP_TICKS, portalAt, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
 import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, Player, Point, ServerEvents } from '@sherwood/shared';
 import { createIsometricAvatar, drawIsometricTerrain, isometricMovement } from '@sherwood/world-renderer';
 import Phaser from 'phaser';
@@ -20,6 +20,7 @@ interface WorldFrames {
   current?: TimedSnapshot;
   previous?: TimedSnapshot;
   movement?: MovementState;
+  crossing?: boolean;
 }
 
 export function startWorld(
@@ -35,6 +36,7 @@ export function startWorld(
   });
   let frames: WorldFrames = {};
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
+  const portalHint = document.querySelector<HTMLElement>('#portal-hint')!;
   const retry = document.querySelector<HTMLButtonElement>('#retry-world')!;
   const surface = document.querySelector<HTMLElement>('#world')!;
   let game: Phaser.Game | undefined;
@@ -56,6 +58,7 @@ export function startWorld(
     mount?.remove();
     mount = undefined;
     mapLabel = '';
+    portalHint.hidden = true;
   }
 
   function load(id: string | null, revision?: number) {
@@ -70,7 +73,7 @@ export function startWorld(
       if (controller.signal.aborted) return;
       mount = document.createElement('div');
       surface.append(mount);
-      game = createGame(mount, content, () => frames, socket, characterId, feedback, controller.signal);
+      game = createGame(mount, content, () => frames, socket, characterId, feedback, portalHint, controller.signal);
       mapLabel = revision === undefined ? content.map.name : `${content.map.name} · Revisión ${revision}`;
       status.textContent = mapLabel;
     }).catch((error: unknown) => {
@@ -82,7 +85,14 @@ export function startWorld(
   }
 
   retry.addEventListener('click', () => { if (release) load(release.id, release.revision); }, { signal: controls.signal });
-  socket.on('worldMap', (id, revision) => { if (id !== release?.id) load(id, revision); });
+  socket.on('worldMap', (id, revision) => {
+    frames = {};
+    if (id !== release?.id) load(id, revision);
+  });
+  socket.on('portalDenied', (reason) => {
+    frames.crossing = false;
+    feedback.textContent = reason === 'outside' ? 'Ponte sobre la marca azul para cruzar.' : 'Este portal necesita un destino publicado.';
+  });
 
   socket.on('connect', () => { retriedSession = false; });
   socket.on('connect_error', (error) => {
@@ -142,6 +152,7 @@ function createGame(
   socket: Socket<ServerEvents, ClientEvents>,
   characterId: string,
   feedback: HTMLElement,
+  portalHint: HTMLElement,
   signal: AbortSignal,
 ) {
   return new Phaser.Game({
@@ -152,7 +163,7 @@ function createGame(
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new WorldScene(content, frames, socket, characterId, feedback, signal),
+    scene: new WorldScene(content, frames, socket, characterId, feedback, portalHint, signal),
   });
 }
 
@@ -163,6 +174,7 @@ class WorldScene extends Phaser.Scene {
     private socket: Socket<ServerEvents, ClientEvents>,
     private characterId: string,
     private feedback: HTMLElement,
+    private portalHint: HTMLElement,
     private controls: AbortSignal,
   ) { super(); }
 
@@ -184,6 +196,11 @@ class WorldScene extends Phaser.Scene {
   create() {
     const { map, textures, geometry, projection } = this.content;
     this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
+    for (const portal of map.portals) {
+      const point = projection.center(portal);
+      this.add.ellipse(point.x, point.y, projection.halfWidth * 1.4, projection.halfHeight * 1.4, 0x315b78, 0.75)
+        .setStrokeStyle(2, 0x9edbf5).setDepth(0.4);
+    }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
     camera.setBounds(0, 0, projection.width, projection.height);
@@ -194,14 +211,22 @@ class WorldScene extends Phaser.Scene {
     }) as typeof this.keys;
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
     window.addEventListener('keydown', (event) => {
-      if (event.code !== 'Space' || event.defaultPrevented ||
+      if ((event.code !== 'Space' && event.code !== 'KeyE') || event.defaultPrevented ||
           (event.target instanceof HTMLElement && event.target.closest('button, a, input, select, textarea, [contenteditable]'))) return;
       event.preventDefault();
-      if (!event.repeat && this.socket.connected && this.frames().movement) this.socket.emit('jump');
+      const frames = this.frames();
+      if (event.repeat || !this.socket.connected || !frames.movement || frames.crossing) return;
+      if (event.code === 'Space') this.socket.emit('jump');
+      else {
+        frames.crossing = true;
+        this.feedback.textContent = 'Cruzando portal…';
+        this.socket.emit('usePortal');
+      }
     }, { signal: this.controls });
     this.targetRing = this.add.ellipse(0, 0, 18, 9).setStrokeStyle(2, 0xf6c776).setDepth(0.5).setVisible(false);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (!this.socket.connected || !this.frames().movement || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
+      const frames = this.frames();
+      if (!this.socket.connected || !frames.movement || frames.crossing || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
       const projected = camera.getWorldPoint(pointer.x, pointer.y);
       const cell = projection.unproject(projected);
       const x = cell.x * WORLD.cell, y = cell.y * WORLD.cell;
@@ -217,12 +242,16 @@ class WorldScene extends Phaser.Scene {
     const frames = this.frames();
     const { current, previous, movement } = frames;
     if (this.lastFrames !== frames) {
+      this.cameras.main.stopFollow();
+      for (const marker of this.actors.values()) marker.avatar.walker.destroy();
+      this.actors.clear();
       this.lastFrames = frames;
       this.pending = [];
       this.requested = undefined;
       this.acknowledged = 0;
       this.feedback.textContent = '';
     }
+    this.portalHint.hidden = !movement || Boolean(frames.crossing) || !portalAt(this.content.map.portals, movement);
     if (movement && movement.acknowledged > this.acknowledged) {
       this.acknowledged = movement.acknowledged;
       this.pending = this.pending.filter((input) => input.sequence > this.acknowledged);
@@ -236,7 +265,7 @@ class WorldScene extends Phaser.Scene {
     const horizontal = right.isDown || D.isDown ? 1 : left.isDown || A.isDown ? -1 : 0;
     const vertical = down.isDown || S.isDown ? 1 : up.isDown || W.isDown ? -1 : 0;
     const { x, y } = isometricMovement(horizontal, vertical);
-    const walking = Boolean(x || y) && this.socket.connected && Boolean(movement);
+    const walking = Boolean(x || y) && this.socket.connected && Boolean(movement) && !frames.crossing;
     if (!walking) this.nextInput = time;
     else if (time >= this.nextInput) {
       const input: KeyboardIntent = { x, y, sequence: ++this.sequence };
@@ -248,7 +277,7 @@ class WorldScene extends Phaser.Scene {
       this.nextInput = this.nextInput + STEP_MS >= time ? this.nextInput + STEP_MS : time + STEP_MS;
     }
 
-    const target = walking || this.pending.length ? null : this.requested ?? movement?.destination;
+    const target = walking || frames.crossing || this.pending.length ? null : this.requested ?? movement?.destination;
     this.targetRing.setVisible(Boolean(target));
     if (target) {
       const point = this.toView(target);

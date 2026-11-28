@@ -22,6 +22,7 @@ const localGame = location.port === '4000' && ['localhost', '127.0.0.1', '[::1]'
   : undefined;
 const layerLabels: Record<MapLayer, string> = { ground: 'Suelo', detail: 'Decoración inferior', upper: 'Decoración superior', collision: 'Colisiones' };
 const directions = { north: 'Norte', east: 'Este', south: 'Sur', west: 'Oeste' };
+const wallArrows = { north: '↑', east: '→', south: '↓', west: '←' };
 const maxUndo = 60;
 type AssetChoice = AssetPage['assets'][number];
 type MapPage = { maps: MapSummary[]; hasMore: boolean };
@@ -591,7 +592,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
           <legend>Muros</legend>
           <label>Borde de la celda
             <select value={wallSide} onChange={(event) => setWallSide(event.target.value as MapPortal['facing'])}>
-              {PORTAL_DIRECTIONS.map((side) => <option key={side} value={side}>{directions[side]}</option>)}
+              {PORTAL_DIRECTIONS.map((side) => <option key={side} value={side}>{wallArrows[side]} {directions[side]}</option>)}
             </select>
           </label>
           <label>Altura
@@ -648,6 +649,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
         </div>}
         {tool === 'portal' && <div className="map-panel">
           <h3>Destino del portal</h3>
+          <p>Colócalo en una celda libre. En el juego se cruza con E. Para volver, coloca otro portal en el mapa de destino.</p>
           <label>Mapa de destino
             <select value={portal.targetMapId} onChange={(event) => setPortal({ ...portal, targetMapId: event.target.value, targetX: 0, targetY: 0 })}>
               {catalog.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}

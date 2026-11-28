@@ -15,7 +15,7 @@ const studio = process.env.SHERWOOD_TEST_STUDIO_URL ?? 'http://studio';
 const publishing = '/api/studio/world-map';
 const slot = 'start';
 
-test('publica una revisión jugable, congela sus recursos y separa las salas por versión', { timeout: 15_000 }, async (t) => {
+test('publica versiones jugables y cruza portales entre salas sin duplicar personajes', { timeout: 20_000 }, async (t) => {
   const database = new PrismaClient();
   const previous = await database.activeWorldMap.findUnique({ where: { slot } });
   const tag = randomBytes(6).toString('hex');
@@ -24,7 +24,7 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
   const gameApi = browser(game);
   const staff = browser(studio);
   const sockets = [];
-  let assetId, mapId;
+  let assetId, mapId, destinationId;
   t.after(async () => {
     for (const socket of sockets) socket.disconnect();
     try {
@@ -34,7 +34,7 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
           if (previous) await tx.activeWorldMap.updateMany({ where: ours, data: { releaseId: previous.releaseId } });
           else await tx.activeWorldMap.deleteMany({ where: ours });
           await tx.publishedWorldMap.deleteMany({ where: { mapId } });
-          await tx.studioMap.delete({ where: { id: mapId } });
+          await tx.studioMap.deleteMany({ where: { id: { in: [mapId, destinationId].filter(Boolean) } } });
         });
       }
       if (assetId) {
@@ -154,7 +154,8 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
     assert.deepEqual(content.map, active.id === first.id ? manifest.map : scan);
   }
   assert.deepEqual(await json(gameApi.fetchApi(url)), manifest);
-  const observer = await enter(await character('B'));
+  const watcher = await character('B');
+  const observer = await enter(watcher);
   assert.equal(observer.releaseId, second.id);
   assert.equal(observer.revision, 3);
   assert.deepEqual(observer.world.players.map(({ name }) => name), [`B${tag}`]);
@@ -164,4 +165,69 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
   const updated = await enter(walker);
   assert.equal(updated.releaseId, second.id);
   assert.deepEqual([updated.state.x, updated.state.y], [16, 16]);
+
+  const draftDestination = await json(staff.fetchApi('/api/studio/maps', 'POST',
+    { name: `Destino ${tag}`, width: 3, height: 3, tileSize: 32 }), 201);
+  destinationId = draftDestination.id;
+  const destinationPath = `/api/studio/maps/${destinationId}`;
+  const saveDestination = (revision, map) => json(staff.fetchApi(destinationPath, 'PUT', { revision, map }));
+  const destination = draftDestination.map;
+  scan.portals = [{ x: 0, y: 0, targetMapId: destinationId, targetX: 1, targetY: 1, facing: 'south' }];
+  await save(3, scan);
+  destination.layers.collision[4] = true;
+  await saveDestination(1, destination);
+  assert.match((await json(publish(4), 422)).message, /llegada transitable.*Destino.*\(1, 1\)/);
+  assert.equal((await json(staff.fetchApi(publishing))).active.id, second.id);
+
+  destination.layers.collision[4] = false;
+  destination.portals.push({ x: 1, y: 1, targetMapId: mapId, targetX: 0, targetY: 0, facing: 'north' });
+  await saveDestination(2, destination);
+  const third = await json(publish(4));
+  assert.deepEqual(await json(publish(4)), third);
+  updated.socket.disconnect();
+  observer.socket.disconnect();
+
+  const crossing = await enter(walker);
+  const originWatch = await enter(watcher);
+  const local = await character('C');
+  await database.character.update({ where: { id: local.id }, data: { positionMapId: destinationId, positionX: 16, positionY: 16 } });
+  const destinationWatch = await enter(local);
+  assert.equal(crossing.releaseId, third.id);
+  assert.equal(destinationWatch.revision, 3);
+  const frozen = `/api/world/maps/${destinationWatch.releaseId}`;
+  assert.deepEqual((await json(gameApi.fetchApi(frozen))).map, destination);
+
+  const denied = once(destinationWatch.socket, 'portalDenied');
+  destinationWatch.socket.emit('usePortal');
+  assert.deepEqual(await denied, ['outside']);
+
+  async function counts(socket, expected) {
+    for (let i = 0; i < 20; i += 1) {
+      const [{ players }] = await once(socket, 'world');
+      if (players.filter(({ id }) => id === walker.id).length === expected) return;
+    }
+    assert.fail(`No se observaron ${expected} copias del personaje.`);
+  }
+  await counts(originWatch.socket, 1);
+  await counts(destinationWatch.socket, 0);
+  const arrived = once(crossing.socket, 'worldMap');
+  crossing.socket.emit('usePortal');
+  assert.deepEqual(await arrived, [destinationWatch.releaseId, 3]);
+  await Promise.all([counts(originWatch.socket, 0), counts(destinationWatch.socket, 1)]);
+  for (let i = 0; i < 3; i += 1) {
+    const [atDoor] = await once(crossing.socket, 'movementState');
+    assert.deepEqual([atDoor.x, atDoor.y], [48, 48]);
+  }
+  crossing.socket.disconnect();
+  const inDestination = await enter(walker);
+  assert.equal(inDestination.releaseId, destinationWatch.releaseId);
+  assert.deepEqual([inDestination.state.x, inDestination.state.y], [48, 48]);
+  const back = once(inDestination.socket, 'worldMap');
+  inDestination.socket.emit('usePortal');
+  assert.deepEqual(await back, [third.id, 4]);
+  await Promise.all([counts(originWatch.socket, 1), counts(destinationWatch.socket, 0)]);
+
+  await saveDestination(3, { ...destination, name: `Destino nuevo ${tag}` });
+  assert.notEqual((await json(publish(4))).id, third.id);
+  assert.deepEqual((await json(gameApi.fetchApi(frozen))).map, destination);
 });

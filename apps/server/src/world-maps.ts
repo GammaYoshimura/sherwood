@@ -7,7 +7,7 @@ import {
   assetEdit, characterId, gridSize, mapDocument, mapGeometry, publishWorldMap,
   mapTiles, studioRevisionParam, tileKey, worldMapManifest,
 } from '@sherwood/shared';
-import type { MapDocument, Tile, WorldGeometry, WorldTileset } from '@sherwood/shared';
+import type { MapDocument, Tile, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { PNG } from 'pngjs';
 import { studioAssetRoot } from './studio-assets.js';
@@ -27,9 +27,16 @@ export interface WorldStage {
   mapId: string;
   revision: number;
   geometry: WorldGeometry;
+  portals: MapDocument['portals'];
 }
 
-async function prepareTilesets(database: PrismaClient, map: MapDocument) {
+export interface WorldRelease {
+  entry: WorldStage;
+  stages: ReadonlyMap<string, WorldStage>;
+}
+
+async function prepareTilesets(database: PrismaClient, map: MapDocument, hashes: Map<string, string>):
+Promise<{ tilesets: WorldTileset[] } | { error: string }> {
   const references = new Map<string, Tile>();
   for (const tile of mapTiles(map)) {
     const key = tileKey(tile);
@@ -37,7 +44,6 @@ async function prepareTilesets(database: PrismaClient, map: MapDocument) {
   }
   const needed = [...references.values()];
   const tilesets: WorldTileset[] = [];
-  const hashes = new Map<string, string>();
   for (let offset = 0; offset < needed.length; offset += 128) {
     const batch = needed.slice(offset, offset + 128);
     const records = await database.studioAssetRevision.findMany({
@@ -74,17 +80,69 @@ async function prepareTilesets(database: PrismaClient, map: MapDocument) {
   return { tilesets };
 }
 
+const draftSelect = { id: true, revision: true, name: true, document: true } as const;
+type WorldDraft = Prisma.StudioMapGetPayload<{ select: typeof draftSelect }>;
+const stageSelect = { id: true, mapId: true, revision: true, manifest: true } as const;
+
+async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
+  const maps = new Map<string, { revision: number; manifest: WorldMapManifest }>();
+  const pending = [entry];
+  const scheduled = new Set([entry.id]);
+  const hashes = new Map<string, string>();
+  for (let index = 0; index < pending.length; index += 1) {
+    const draft = pending[index]!;
+    const parsed = mapDocument.safeParse(draft.document);
+    const fail = (message: string) => ({ error: `«${draft.name}» · ${message}` });
+    if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Revisa el borrador del mapa.');
+    const map = parsed.data;
+    if (!map.layers.collision.includes(false)) return fail('El mapa necesita una celda transitable.');
+
+    const positions = new Set<number>();
+    for (const portal of map.portals) {
+      const i = portal.y * map.width + portal.x;
+      if (map.layers.collision[i]) return fail(`El portal en (${portal.x}, ${portal.y}) está sobre una colisión.`);
+      if (positions.has(i)) return fail(`Hay varios portales en (${portal.x}, ${portal.y}).`);
+      positions.add(i);
+      if (scheduled.has(portal.targetMapId)) continue;
+      const destination = await database.studioMap.findUnique({ where: { id: portal.targetMapId }, select: draftSelect });
+      if (!destination) return fail(`El portal en (${portal.x}, ${portal.y}) apunta a un mapa que falta.`);
+      scheduled.add(destination.id);
+      pending.push(destination);
+    }
+
+    const prepared = await prepareTilesets(database, map, hashes);
+    if ('error' in prepared) return fail(prepared.error);
+    maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets } });
+  }
+  for (const { manifest: { map } } of maps.values()) {
+    for (const { x, y, targetMapId, targetX, targetY } of map.portals) {
+      const target = maps.get(targetMapId)!.manifest.map;
+      if (targetX >= target.width || targetY >= target.height || target.layers.collision[targetY * target.width + targetX]) {
+        return { error: `«${map.name}» · El portal en (${x}, ${y}) necesita una llegada transitable en «${target.name}» (${targetX}, ${targetY}).` };
+      }
+    }
+  }
+  return { maps };
+}
+
+function loadStage(row: Prisma.PublishedWorldMapGetPayload<{ select: typeof stageSelect }>): WorldStage {
+  const { map } = worldMapManifest.parse(row.manifest);
+  return { id: row.id, mapId: row.mapId, revision: row.revision, geometry: mapGeometry(map), portals: map.portals };
+}
+
 export function createWorldMaps(database: PrismaClient) {
-  let loaded: WorldStage | undefined;
+  let loaded: WorldRelease | undefined;
   return async () => {
     const active = await database.activeWorldMap.findUnique({ where: { slot }, select: { releaseId: true } });
     if (!active) return undefined;
-    if (loaded?.id === active.releaseId) return loaded;
+    if (loaded?.entry.id === active.releaseId) return loaded;
     const release = await database.publishedWorldMap.findUniqueOrThrow({
-      where: { id: active.releaseId }, select: { id: true, mapId: true, revision: true, manifest: true },
+      where: { id: active.releaseId }, select: { ...stageSelect, stages: { select: stageSelect } },
     });
-    const { map } = worldMapManifest.parse(release.manifest);
-    loaded = { id: release.id, mapId: release.mapId, revision: release.revision, geometry: mapGeometry(map) };
+    const entry = loadStage(release);
+    const stages = new Map([[entry.mapId, entry]]);
+    for (const row of release.stages) stages.set(row.mapId, loadStage(row));
+    loaded = { entry, stages };
     return loaded;
   };
 }
@@ -102,28 +160,40 @@ export function registerWorldMapStudio(
     const input = publishWorldMap.safeParse(request.body);
     if (!id.success || !input.success) return reply.code(400).send({ message: 'Indica un mapa y una revisión válidos.' });
     const { revision } = input.data;
-    const record = await database.studioMap.findUnique({ where: { id: id.data } });
+    const record = await database.studioMap.findUnique({ where: { id: id.data }, select: draftSelect });
     const conflict = () => reply.code(409).send({ message: 'Cambió el borrador o el mapa activo. Reabre el mapa y vuelve a publicar.' });
     if (!record) return reply.code(404).send({ message: 'El borrador del mapa no existe.' });
     if (record.revision !== revision) return conflict();
-    const parsed = mapDocument.safeParse(record.document);
-    if (!parsed.success) {
-      return reply.code(422).send({ message: `«${record.name}»: ${parsed.error.issues[0]?.message ?? 'revisa el mapa.'}` });
-    }
-    const map = parsed.data;
-    if (!map.layers.collision.includes(false)) return reply.code(422).send({ message: 'El mapa necesita una celda transitable.' });
-    const prepared = await prepareTilesets(database, map);
+    const prepared = await prepareWorld(database, record);
     if ('error' in prepared) return reply.code(422).send({ message: prepared.error });
-    const manifest = { map, tilesets: prepared.tilesets };
+    const maps = prepared.maps;
+    const authorId = request.studioAccount!.id;
+    const editions = [...maps].map(([mapId, { revision, manifest }]) => ({
+      mapId, revision, manifest, name: manifest.map.name, authorId,
+    }));
+    const [entry, ...destinations] = editions;
     try {
       const result = await database.$transaction(async (transaction) => {
-        if (!await transaction.studioMap.findUnique({ where: { id: record.id, revision }, select: { id: true } })) return null;
-        const current = await transaction.activeWorldMap.findUnique({ where: { slot }, select: { release: { select: summary } } });
-        if (current?.release.mapId === record.id && current.release.revision === revision) return current.release;
-        const release = await transaction.publishedWorldMap.create({
-          data: { mapId: record.id, revision, name: map.name, manifest, authorId: request.studioAccount!.id },
-          select: summary,
+        for (let i = 0; i < editions.length; i += 128) {
+          const batch = editions.slice(i, i + 128);
+          const latest = await transaction.studioMap.findMany({
+            where: { id: { in: batch.map(({ mapId }) => mapId) } }, select: { id: true, revision: true },
+          });
+          if (latest.length !== batch.length || latest.some(({ id, revision }) => maps.get(id)?.revision !== revision)) return null;
+        }
+        const current = await transaction.activeWorldMap.findUnique({
+          where: { slot }, select: { release: { select: { ...summary, stages: { select: { mapId: true, revision: true } } } } },
         });
+        if (current?.release.mapId === record.id && current.release.revision === revision) {
+          const { stages, ...same } = current.release;
+          if (stages.length === destinations.length && stages.every(({ mapId, revision }) => maps.get(mapId)?.revision === revision)) return same;
+        }
+        const release = await transaction.publishedWorldMap.create({ data: entry!, select: summary });
+        for (let i = 0; i < destinations.length; i += 64) {
+          await transaction.publishedWorldMap.createMany({
+            data: destinations.slice(i, i + 64).map((destination) => ({ ...destination, worldId: release.id })),
+          });
+        }
         await transaction.activeWorldMap.upsert({
           where: { slot }, create: { slot, releaseId: release.id }, update: { releaseId: release.id },
         });
