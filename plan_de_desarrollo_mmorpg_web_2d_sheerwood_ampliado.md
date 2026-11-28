@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-**135 de 530 hitos verificados.** Está completo el [bloque 14 · Editor de misiones y diálogos](#bloque-14). El siguiente es el [bloque 15 · Editor de clases y habilidades](#bloque-15). La cámara del bloque 17 ya funciona en el claro de desarrollo.
+**139 de 530 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada y recorrerlo en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) sigue pendiente.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 80/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, apariciones, misiones y diálogos. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 1/305 | Cámara de seguimiento verificada en el claro multijugador. |
+| [2 · Sherwood Studio](#fase-2) | 81/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 4/305 | Mapa de entrada publicado en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -439,7 +439,7 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 - [ ] **MM-0214** Clasificar cambios de compatibilidad → Una misión activa con un objetivo retirado requiere una regla de migración o conservar la revisión anterior.
 - [ ] **MM-0215** Construir el paquete de contenido → Un directorio de versión contiene JSON y recursos con las huellas del manifiesto.
 - [ ] **MM-0216** Precargar la revisión en el servidor → Una sala de prueba abre el paquete y valida sus índices antes de anunciar disponibilidad.
-- [ ] **MM-0217** Conmutar la versión de forma atómica → Los lectores obtienen íntegramente el manifiesto anterior o el nuevo en un ensayo concurrente.
+- [x] **MM-0217** Conmutar la versión de forma atómica → Los lectores obtienen íntegramente el manifiesto anterior o el nuevo en un ensayo concurrente.
 - [ ] **MM-0218** Notificar el cambio de versión → Cada proceso de juego recibe el aviso de publicación con el identificador correcto.
 - [ ] **MM-0219** Recuperar avisos perdidos → Un proceso que vuelve tras la publicación compara su versión y alcanza la revisión activa.
 - [ ] **MM-0220** Aplicar cambios de colisión en vivo → Una ficha que ocupaba una celda recién bloqueada reaparece en una celda transitable de la misma zona.
@@ -448,6 +448,8 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 - [ ] **MM-0223** Revertir a una revisión conocida → El panel reactiva la versión previa y una sala nueva carga sus referencias completas.
 - [ ] **MM-0224** Registrar publicación y reversión → El historial identifica autor, motivo, versión anterior y versión resultante.
 - [ ] **MM-0225** Probar un fallo a mitad de publicación → Interrumpir la preparación deja disponible la revisión previa y permite reintentar sin mezclar archivos.
+
+En **Mapas**, un administrador puede elegir un borrador guardado y pulsar **Publicar en el juego**. La revisión y las huellas de sus teselas quedan registradas. Las conexiones nuevas entran en esa revisión y los jugadores que ya estaban dentro siguen en la revisión con la que entraron. Esta primera publicación establece el mapa de entrada. [Prueba de publicación de mapas](apps/server/test/world-maps.integration.mjs)
 
 <a id="fase-3"></a>
 
@@ -463,8 +465,8 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 
 **Origen del bloque** — MM-015. **Base de trabajo** — [16](#bloque-16).
 
-- [ ] **MM-0226** Cargar el mapa desde el manifiesto activo → El cliente abre el mapa publicado por Studio usando su ID y versión.
-- [ ] **MM-0227** Comprobar integridad de recursos → Un tileset incompleto produce un error recuperable que identifica el recurso.
+- [x] **MM-0226** Cargar el mapa desde el manifiesto activo → El cliente abre el mapa publicado por Studio usando su ID y versión.
+- [x] **MM-0227** Comprobar integridad de recursos → Un tileset incompleto produce un error recuperable que identifica el recurso.
 - [ ] **MM-0228** Ordenar suelo y decoración baja → Una escena patrón muestra el personaje sobre ambas capas.
 - [ ] **MM-0229** Ordenar entidades por profundidad → Dos personajes que cruzan el mismo árbol cambian de orden al pasar su base.
 - [ ] **MM-0230** Renderizar techos y copas → La copa oculta al personaje al pasar detrás y deja visibles sus pies cuando sale.
@@ -475,9 +477,11 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 - [ ] **MM-0235** Evitar la reentrada inmediata → Aparecer junto a la puerta de destino permite alejarse sin regresar de forma automática.
 - [ ] **MM-0236** Recuperar una transición fallida → Una descarga interrumpida ofrece reintento y el servidor conserva una ubicación conocida.
 - [ ] **MM-0237** Liberar recursos de zona → Alternar diez veces entre taberna y bosque mantiene acotado el número de texturas cargadas.
-- [ ] **MM-0238** Persistir una ubicación segura → Tras un cierre y nuevo acceso la ficha reaparece en el mapa y celda transitable guardados.
+- [x] **MM-0238** Persistir una ubicación segura → Tras un cierre y nuevo acceso la ficha reaparece en el mapa y celda transitable guardados.
 
-El claro de desarrollo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
+En desarrollo, **Claro de prueba** está publicado como mapa de entrada. Al entrar con un personaje se usan el punto de aparición y las colisiones del mapa editado. Al volver al mismo mapa se recupera la ubicación guardada si sigue siendo transitable.
+
+El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
 
 Para los mapas grandes publicados queda cargar el terreno y los recursos por bloques, precargar los vecinos y liberar los que queden lejos. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.
 
