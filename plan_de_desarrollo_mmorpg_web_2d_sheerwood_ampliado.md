@@ -4,13 +4,13 @@
 
 ## Estado actual
 
-**121 de 530 hitos verificados.** Está completo el [bloque 13 · Editor de NPC, botín y apariciones](#bloque-13). El siguiente es el [bloque 14 · Editor de misiones y diálogos](#bloque-14). La cámara del bloque 17 ya funciona en el claro de desarrollo.
+**135 de 530 hitos verificados.** Está completo el [bloque 14 · Editor de misiones y diálogos](#bloque-14). El siguiente es el [bloque 15 · Editor de clases y habilidades](#bloque-15). La cámara del bloque 17 ya funciona en el claro de desarrollo.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 66/113 | Biblioteca PNG, mapas en Phaser, objetos, fichas de NPC, tablas de botín y apariciones por mapa. |
+| [2 · Sherwood Studio](#fase-2) | 80/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, apariciones, misiones y diálogos. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 1/305 | Cámara de seguimiento verificada en el claro multijugador. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
@@ -391,20 +391,22 @@ En desarrollo, abre **Claro con NPC** y elige la herramienta **NPC**. Selecciona
 
 **Origen del bloque** — MM-013. **Base de trabajo** — [13](#bloque-13).
 
-- [ ] **MM-0185** Crear la ficha narrativa → Título, historia y nivel requerido se conservan en un borrador nuevo.
-- [ ] **MM-0186** Asignar NPC inicial y final → Una misión puede empezar en la aldea y terminar con otro personaje del bosque.
-- [ ] **MM-0187** Encadenar misiones → La misión siguiente referencia como requisito el ID estable de la anterior.
-- [ ] **MM-0188** Detectar ciclos de requisitos → Un ciclo de tres misiones bloquea la validación y muestra la cadena implicada.
-- [ ] **MM-0189** Crear un objetivo de derrotar → El autor elige plantilla de enemigo y cantidad positiva.
-- [ ] **MM-0190** Crear un objetivo de recolectar → La ficha identifica objeto, cantidad y política de consumo al entregar.
-- [ ] **MM-0191** Crear un objetivo de conversación → El objetivo guarda el NPC o nodo de diálogo que acredita la conversación.
-- [ ] **MM-0192** Crear un objetivo de exploración → Una zona del editor de mapas queda vinculada al objetivo y se puede localizar desde la ficha.
-- [ ] **MM-0193** Configurar XP y dinero → La vista previa expresa ambas recompensas por separado y conserva su valor al guardar.
-- [ ] **MM-0194** Configurar objetos fijos y a elegir → Una misión de muestra presenta un objeto fijo y dos alternativas excluyentes.
-- [ ] **MM-0195** Crear nodos de diálogo → Una conversación inicial ofrece dos respuestas con destinos distintos.
-- [ ] **MM-0196** Validar enlaces de conversación → Una respuesta sin destino identifica el nodo y bloquea la publicación del borrador.
-- [ ] **MM-0197** Previsualizar con estados simulados → La misma conversación muestra textos para misión disponible, en curso y entregable.
-- [ ] **MM-0198** Mostrar el uso cruzado de una misión → La vista de referencias localiza sus NPC, zonas, objetivos y sucesoras.
+- [x] **MM-0185** Crear la ficha narrativa → Título, historia y nivel requerido se conservan en un borrador nuevo.
+- [x] **MM-0186** Asignar NPC inicial y final → Una misión puede empezar en la aldea y terminar con otro personaje del bosque.
+- [x] **MM-0187** Encadenar misiones → La misión siguiente referencia como requisito el ID estable de la anterior.
+- [x] **MM-0188** Detectar ciclos de requisitos → Un ciclo de tres misiones bloquea la validación y muestra la cadena implicada.
+- [x] **MM-0189** Crear un objetivo de derrotar → El autor elige plantilla de enemigo y cantidad positiva.
+- [x] **MM-0190** Crear un objetivo de recolectar → La ficha identifica objeto, cantidad y política de consumo al entregar.
+- [x] **MM-0191** Crear un objetivo de conversación → El objetivo guarda el NPC o nodo de diálogo que acredita la conversación.
+- [x] **MM-0192** Crear un objetivo de exploración → Una zona del editor de mapas queda vinculada al objetivo y se puede localizar desde la ficha.
+- [x] **MM-0193** Configurar XP y dinero → La vista previa expresa ambas recompensas por separado y conserva su valor al guardar.
+- [x] **MM-0194** Configurar objetos fijos y a elegir → Una misión de muestra presenta un objeto fijo y dos alternativas excluyentes.
+- [x] **MM-0195** Crear nodos de diálogo → Una conversación inicial ofrece dos respuestas con destinos distintos.
+- [x] **MM-0196** Validar enlaces de conversación → Una respuesta sin destino identifica el nodo y bloquea el guardado del borrador.
+- [x] **MM-0197** Previsualizar con estados simulados → La misma conversación muestra textos para misión disponible, en curso y entregable.
+- [x] **MM-0198** Mostrar el uso cruzado de una misión → La vista de referencias localiza sus NPC, zonas, objetivos y sucesoras.
+
+En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador** puedes recorrer dos ramas y cambiar el estado simulado. En **Referencias** puedes localizar **Linde del sendero** en el mapa **Claro con NPC** y abrir la misión que sigue, **El rastro del alijo**. La publicación de contenido queda en el [bloque 16](#bloque-16) y la ejecución de misiones en el [bloque 24](#bloque-24). [Prueba de misiones y diálogos](apps/server/test/studio-quests.integration.mjs)
 
 <a id="bloque-15"></a>
 
