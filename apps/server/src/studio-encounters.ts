@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
-import { assetUpload, characterId, itemList, lootDocument, lootSave, npcDocument, npcSave, questDocument, questSave } from '@sherwood/shared';
-import type { LootDocument, MapDocument, NpcDocument, QuestDocument } from '@sherwood/shared';
+import { assetUpload, characterId, classDocument, classSave, itemList, lootDocument, lootSave, npcDocument, npcSave, questDocument, questSave } from '@sherwood/shared';
+import type { ClassDocument, LootDocument, MapDocument, NpcDocument, QuestDocument } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { questReferenceError } from './studio-quests.js';
 
@@ -13,6 +13,7 @@ const catalogs = [
   { kind: 'npc', path: '/api/studio/npcs', draft: npcDocument, save: npcSave },
   { kind: 'loot', path: '/api/studio/loot-tables', draft: lootDocument, save: lootSave },
   { kind: 'quest', path: '/api/studio/quests', draft: questDocument, save: questSave },
+  { kind: 'class', path: '/api/studio/classes', draft: classDocument, save: classSave },
 ];
 
 export async function npcSpawnError(database: Prisma.TransactionClient, map: MapDocument) {
@@ -39,7 +40,15 @@ export function registerStudioEncounters(
   const missing = (reply: FastifyReply) => reply.code(404).send({ message: 'El borrador no existe.' });
   const conflict = (reply: FastifyReply) => reply.code(409).send({ message: 'Otro editor guardó una revisión. Reabre el borrador para cargarla.' });
 
-  async function referenceError(database: Prisma.TransactionClient, document: NpcDocument | LootDocument | QuestDocument, id?: string) {
+  async function referenceError(database: Prisma.TransactionClient, document: NpcDocument | LootDocument | QuestDocument | ClassDocument, id?: string) {
+    if ('resource' in document) {
+      if (!document.icon) return;
+      const version = await database.studioAssetRevision.findUnique({
+        where: { assetId_revision: document.icon }, select: { snapshot: true },
+      });
+      const icon = assetUpload.safeParse(version?.snapshot);
+      return icon.success && icon.data.category === 'icon' ? undefined : 'Elige un icono de la biblioteca.';
+    }
     if ('story' in document) return questReferenceError(database, document, id);
     if ('entries' in document) {
       const ids = [...new Set(document.entries.map(({ itemId }) => itemId))];
