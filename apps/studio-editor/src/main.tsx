@@ -7,6 +7,7 @@ import { AssetLibrary } from './asset-library.js';
 import type { Navigate } from './asset-library.js';
 import { MapEditor } from './map-editor.js';
 import { ItemEditor } from './item-editor.js';
+import { EncounterEditor } from './encounter-editor.js';
 import './style.css';
 
 function errorMessage(error: unknown) {
@@ -57,7 +58,8 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
   const [section, setSection] = useState(location.hash.slice(1));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const current = workspace.modules.find((module) => module.id === section) ?? workspace.modules[0];
+  const [moduleId, entryId] = section.split('/');
+  const current = workspace.modules.find((module) => module.id === moduleId) ?? workspace.modules[0];
 
   useEffect(() => {
     const update = () => setSection(location.hash.slice(1));
@@ -83,7 +85,7 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
               onClick={(event) => {
                 if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                if (module.id !== current?.id) navigation.current(() => {
+                if (module.id !== current?.id || entryId) navigation.current(() => {
                   history.replaceState(null, '', `#${module.id}`);
                   setSection(module.id);
                 });
@@ -106,7 +108,8 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
             <p>{current.description}</p>
             {current.id === 'assets' ? <AssetLibrary navigation={navigation} />
               : current.id === 'maps' ? <MapEditor navigation={navigation} />
-              : current.id === 'items' ? <ItemEditor navigation={navigation} />
+              : current.id === 'items' ? <ItemEditor key={entryId ?? 'items'} navigation={navigation} initialId={entryId} />
+              : current.id === 'npcs' ? <EncounterEditor navigation={navigation} />
               : <p className="empty">Las herramientas de este módulo se incorporarán en las siguientes entregas.</p>}
           </section>
         )}

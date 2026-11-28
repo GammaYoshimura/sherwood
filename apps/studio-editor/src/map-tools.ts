@@ -23,6 +23,9 @@ export function resizeMap(map: MapDocument, mapId: string, width: number, height
     if (map.spawns.some(({ x, y }) => !contains(x, y))) {
       return { message: 'El borde que quieres recortar contiene un punto de inicio.' };
     }
+    if (map.npcSpawns?.some(({ x, y, patrol }) => !contains(x, y) || patrol.some((point) => !contains(point.x, point.y)))) {
+      return { message: 'El borde que quieres recortar contiene una aparición o una ruta de NPC.' };
+    }
     if (map.zones.some((zone) => !contains(zone.x + zone.width - 1, zone.y + zone.height - 1))) {
       return { message: 'El borde que quieres recortar contiene parte de una zona.' };
     }

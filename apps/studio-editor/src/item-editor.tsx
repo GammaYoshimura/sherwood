@@ -156,7 +156,7 @@ function ItemFields({ item, icons, onChange }: { item: ItemDocument; icons: Icon
   </>;
 }
 
-export function ItemEditor({ navigation }: { navigation: { current: Navigate } }) {
+export function ItemEditor({ navigation, initialId }: { navigation: { current: Navigate }; initialId?: string }) {
   const [listing, setListing] = useState<ItemPage>();
   const [filter, setFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -170,6 +170,10 @@ export function ItemEditor({ navigation }: { navigation: { current: Navigate } }
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const dirty = Boolean(item && JSON.stringify(item) !== JSON.stringify(original?.item ?? changeKind('material')));
+
+  useEffect(() => {
+    if (initialId) void request(`${itemsPath}/${initialId}`);
+  }, [initialId]);
 
   useEffect(() => {
     const controller = new AbortController();

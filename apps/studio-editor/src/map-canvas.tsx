@@ -4,11 +4,13 @@ import { frameRect, gridSize, TILE_LAYERS, tileKey } from '@sherwood/shared';
 import type { MapCell, MapDocument, MapZone, Tile } from '@sherwood/shared';
 import type { TilesetTexture } from '@sherwood/world-renderer';
 import { line, rectangle, sameCell, winningZone } from './map-tools.js';
+import { npcFactionColor } from './npc-placement.js';
+import type { NpcOverlay } from './npc-placement.js';
 
 export const ZONE_LABELS = { sanctuary: 'Santuario', pvp: 'PvP', transition: 'Transición' };
 export const TOOL_LABELS = {
   brush: 'Pincel', fill: 'Relleno', erase: 'Borrador', select: 'Selección', paste: 'Pegar',
-  pan: 'Mover vista', zone: 'Zona', spawn: 'Inicio', portal: 'Portal',
+  pan: 'Mover vista', zone: 'Zona', spawn: 'Inicio', portal: 'Portal', npc: 'NPC',
 };
 export type MapTool = keyof typeof TOOL_LABELS;
 type Area = ReturnType<typeof rectangle>;
@@ -73,7 +75,7 @@ function drawAvatar(context: CanvasRenderingContext2D, point: MapCell) {
   context.fillRect(x + 6, y + 10, 2, 3);
 }
 
-export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool, selection, onDrag, onApply }: {
+export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool, selection, onDrag, onApply, npcs }: {
   map: MapDocument;
   textures: Map<string, TilesetTexture>;
   zoom: number;
@@ -82,6 +84,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
   avatar: boolean;
   tool: MapTool;
   selection: Area | undefined;
+  npcs: NpcOverlay;
   onDrag: (cells: MapCell[]) => void;
   onApply: (start: MapCell, end: MapCell, cells: MapCell[]) => void;
 }) {
@@ -143,12 +146,39 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
     }
     for (const spawn of map.spawns) drawMarker(context, spawn, 'I', '#d9ffae');
     for (const portal of map.portals) drawMarker(context, portal, 'P', '#a4d6ff');
+    const selected = npcs.selected;
+    if (tool === 'npc' && selected) {
+      const originX = (selected.x + 0.5) * cellSize;
+      const originY = (selected.y + 0.5) * cellSize;
+      const behavior = npcs.catalog.get(selected.npcId)?.document.behavior;
+      if (behavior?.kind === 'aggressive') {
+        for (const [radius, color] of [[behavior.perception, '#f7bd80'], [behavior.leash, '#83bde6']] as const) {
+          context.strokeStyle = color;
+          context.beginPath();
+          context.arc(originX, originY, radius * cellSize, 0, Math.PI * 2);
+          context.stroke();
+        }
+      }
+      if (selected.patrol.length) {
+        context.strokeStyle = '#ffdc92';
+        context.beginPath();
+        context.moveTo(originX, originY);
+        for (const point of selected.patrol) context.lineTo((point.x + 0.5) * cellSize, (point.y + 0.5) * cellSize);
+        context.stroke();
+        selected.patrol.forEach((point, index) => drawMarker(context, point, String(index + 1), '#ffdc92'));
+      }
+    }
+    for (const spawn of map.npcSpawns ?? []) {
+      const npc = npcs.catalog.get(spawn.npcId)?.document;
+      const invalid = npcs.ready && (!npc || npc.retired);
+      drawMarker(context, spawn, invalid ? '!' : 'N', invalid ? '#ff796c' : npc ? npcFactionColor[npc.faction] : '#dac7f3');
+    }
     const area = dragArea ?? selection ?? (hoveredCell && rectangle(hoveredCell, hoveredCell));
     if (area) {
       context.strokeStyle = '#fff0bc';
       context.strokeRect(area.x * cellSize + 1.5, area.y * cellSize + 1.5, area.width * cellSize - 3, area.height * cellSize - 3);
     }
-  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection]);
+  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection, tool, npcs]);
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
     if (event.button !== 0 || gesture.current) return;

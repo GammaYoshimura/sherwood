@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { assetEdit, characterId, gridSize, mapCreate, mapListQuery, studioRevisionParam, mapSave, emptyMap, TILE_LAYERS, tileKey } from '@sherwood/shared';
 import type { MapDocument, Tile } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { npcSpawnError } from './studio-encounters.js';
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 type Notice = (request: FastifyRequest, reply: FastifyReply, done: () => void) => void;
@@ -130,7 +131,8 @@ export function registerStudioMaps(
       // Portal edits and crops must validate against the same serial order.
       const result = await database.$transaction(async (transaction) => {
         const invalidPortal = await portalError(transaction, current.id, map);
-        const error = invalidPortal ?? (shrinking ? await croppedDestinationError(transaction, current.id, map) : undefined);
+        const error = invalidPortal ?? await npcSpawnError(transaction, map) ??
+          (shrinking ? await croppedDestinationError(transaction, current.id, map) : undefined);
         if (error) return { error };
 
         const updated = await transaction.studioMap.updateMany({

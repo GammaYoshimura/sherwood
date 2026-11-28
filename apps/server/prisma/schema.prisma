@@ -130,3 +130,26 @@ model StudioItemRevision {
 
   @@id([itemId, revision])
 }
+
+model StudioEncounter {
+  id        String   @id @default(uuid()) @db.Uuid
+  kind      String
+  name      String
+  revision  Int      @default(1)
+  document  Json
+  updatedAt DateTime @updatedAt
+  revisions StudioEncounterRevision[]
+
+  @@index([kind, updatedAt, id])
+}
+
+model StudioEncounterRevision {
+  encounterId String   @db.Uuid
+  encounter   StudioEncounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  revision    Int
+  authorId    String   @db.Uuid
+  changedAt   DateTime @default(now())
+  document    Json
+
+  @@id([encounterId, revision])
+}

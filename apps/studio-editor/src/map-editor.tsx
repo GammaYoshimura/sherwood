@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { MAP_TILE_SIZES, MAX_MAP_SIDE, PORTAL_DIRECTIONS, TILE_LAYERS, ZONE_KINDS, tileKey } from '@sherwood/shared';
-import type { AssetPage, MapCell, MapDocument, MapLayer, MapPortal, MapSummary, MapZone, StudioAsset, StudioMap, Tile } from '@sherwood/shared';
+import type { AssetPage, MapCell, MapDocument, MapLayer, MapNpcSpawn, MapPortal, MapSummary, MapZone, StudioAsset, StudioMap, Tile } from '@sherwood/shared';
 import type { TilesetTexture } from '@sherwood/world-renderer';
 import { studioRequest, StudioError } from './api.js';
 import type { Navigate } from './asset-library.js';
@@ -11,6 +11,8 @@ import { MapGamePreview } from './map-preview.js';
 import { copyArea, fill, indexOf, paint, pasteArea, rectangle, resizeMap, sameCell } from './map-tools.js';
 import type { MapClipboard } from './map-tools.js';
 import { assetsPath, imagePath, useSprite } from './sprite-preview.js';
+import { npcPath, npcRows, useDirectory } from './encounter-data.js';
+import { NpcPlacement } from './npc-placement.js';
 import './maps.css';
 
 const mapsPath = '/api/studio/maps';
@@ -252,7 +254,15 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   const [zoneKind, setZoneKind] = useState<MapZone['kind']>('sanctuary');
   const [priority, setPriority] = useState(0);
   const [portal, setPortal] = useState<Omit<MapPortal, 'x' | 'y'>>({ targetMapId: record.id, targetX: 0, targetY: 0, facing: 'south' });
+  const [npcTemplate, setNpcTemplate] = useState('');
+  const [npcCell, setNpcCell] = useState<MapCell>();
+  const [patrolMode, setPatrolMode] = useState(false);
+  const npcDirectory = useDirectory(npcPath, npcRows);
+  const npcCatalog = useMemo(() => new Map(npcDirectory.items?.map((entry) => [entry.id, entry])), [npcDirectory.items]);
   const draft = history.current;
+  const selectedNpc = draft.npcSpawns?.find((spawn) => npcCell && sameCell(spawn, npcCell));
+  const npcOverlay = useMemo(() => ({ catalog: npcCatalog, ready: Boolean(npcDirectory.items), selected: selectedNpc }),
+    [npcCatalog, npcDirectory.items, selectedNpc]);
   const dirty = saved.map !== draft;
   const { textures, missing } = useRevisions(draft, texture);
   const target = portal.targetMapId === record.id ? draft : catalog.find((entry) => entry.id === portal.targetMapId);
@@ -322,6 +332,32 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
     setResizing(false);
   }
 
+  function updateNpc(value: MapNpcSpawn) {
+    commit((map) => ({ ...map, npcSpawns: (map.npcSpawns ?? []).map((spawn) => sameCell(spawn, value) ? value : spawn) }));
+  }
+
+  function placeNpc(cell: MapCell) {
+    if (patrolMode && selectedNpc) {
+      if (draft.layers.collision[indexOf(draft, cell)]) {
+        setError(`El punto de patrulla (${cell.x}, ${cell.y}) tiene una colisión.`);
+      } else if (selectedNpc.patrol.length < 32) {
+        updateNpc({ ...selectedNpc, patrol: [...selectedNpc.patrol, cell] });
+      }
+      return;
+    }
+    const existing = draft.npcSpawns?.find((spawn) => sameCell(spawn, cell));
+    if (existing) { setNpcCell(cell); setError(''); return; }
+    if (!npcTemplate || npcCatalog.get(npcTemplate)?.document.retired) {
+      setError('Elige una plantilla activa de NPC.');
+    } else if (draft.layers.collision[indexOf(draft, cell)]) {
+      setError(`La celda (${cell.x}, ${cell.y}) tiene una colisión.`);
+    } else if ((draft.npcSpawns?.length ?? 0) < 128) {
+      const spawn = { ...cell, npcId: npcTemplate, respawnSeconds: 30, maxAlive: 1, patrol: [] };
+      commit((map) => ({ ...map, npcSpawns: [...(map.npcSpawns ?? []), spawn] }));
+      setNpcCell(cell);
+    }
+  }
+
   async function save() {
     setBusy(true);
     setError('');
@@ -386,6 +422,9 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
         }));
         break;
       }
+      case 'npc':
+        placeNpc(start);
+        break;
     }
   }
 
@@ -443,7 +482,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
       {(Object.keys(TOOL_LABELS) as MapTool[]).map((id) =>
         <button key={id} type="button" className="quiet" aria-pressed={id === tool}
           disabled={locked || (id === 'paste' && clipboard?.layer !== layer)}
-          onClick={() => { setTool(id); if (id !== 'select') setSelection(undefined); }}>{TOOL_LABELS[id]}</button>)}
+          onClick={() => { setTool(id); if (id !== 'select') setSelection(undefined); if (id !== 'npc') setPatrolMode(false); }}>{TOOL_LABELS[id]}</button>)}
       {tool === 'select' && <button type="button" className="quiet" disabled={locked || !selection} onClick={() => {
         if (!selection) return;
         setClipboard(copyArea(draft, layer, selection));
@@ -454,12 +493,21 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
     <div className="map-layout">
       <div className={locked ? 'map-locked' : undefined}>
         <MapCanvas map={dragPreview ?? draft} textures={textures} zoom={zoom} grid={showGrid} collisions={showCollisions}
-          avatar={showAvatar} tool={tool} selection={selection} onApply={apply} onDrag={(cells) => {
+          avatar={showAvatar} tool={tool} selection={selection} npcs={npcOverlay} onApply={apply} onDrag={(cells) => {
             if (!cells.length || locked || brush === undefined) setDragPreview(undefined);
             else setDragPreview((preview) => paint(preview ?? draft, layer, cells, brush));
           }} />
       </div>
       <aside className="map-inspector" aria-label="Paleta y propiedades">
+        {tool === 'npc' && <NpcPlacement catalog={npcCatalog} spawns={draft.npcSpawns ?? []} selected={selectedNpc}
+          template={npcTemplate} patrol={patrolMode} error={npcDirectory.error} locked={locked}
+          onTemplate={(value) => { setNpcTemplate(value); setPatrolMode(false); }}
+          onSelect={(cell) => { setNpcCell(cell); setPatrolMode(false); }}
+          onPatrol={setPatrolMode} onUpdate={updateNpc} onRemove={() => {
+            if (!selectedNpc) return;
+            commit((map) => ({ ...map, npcSpawns: (map.npcSpawns ?? []).filter((spawn) => !sameCell(spawn, selectedNpc)) }));
+            setNpcCell(undefined); setPatrolMode(false);
+          }} />}
         {tool === 'zone' && <div className="map-panel">
           <h3>Zonas</h3>
           <label>Tipo de zona

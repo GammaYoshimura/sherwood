@@ -14,6 +14,10 @@ const tile = z.object({ assetId: z.uuid(), revision: studioRevision, frame: z.in
 const tileLayer = z.array(tile.nullable()).max(MAX_MAP_SIDE ** 2);
 const zone = cell.extend({ width: size, height: size, kind: z.enum(ZONE_KINDS), priority: z.int().min(0).max(99) });
 const portal = cell.extend({ targetMapId: z.uuid(), targetX: cellIndex, targetY: cellIndex, facing: z.enum(PORTAL_DIRECTIONS) });
+const npcSpawn = cell.extend({
+  npcId: z.uuid(), respawnSeconds: z.int().min(0).max(86400), maxAlive: z.int().min(1).max(100),
+  patrol: z.array(cell).max(32),
+});
 
 export const mapCreate = z.object({
   name: z.string().trim().min(1).max(100),
@@ -27,6 +31,7 @@ export const mapDocument = mapCreate.extend({
   zones: z.array(zone).max(128),
   spawns: z.array(cell).max(128),
   portals: z.array(portal).max(128),
+  npcSpawns: z.array(npcSpawn).max(128).optional(),
 }).superRefine((map, context) => {
   const inBounds = ({ x, y }: z.infer<typeof cell>) => x < map.width && y < map.height;
   for (const [key, values] of Object.entries(map.layers)) {
@@ -47,6 +52,19 @@ export const mapDocument = mapCreate.extend({
       context.addIssue({ code: 'custom', path: ['zones'], message: 'Una zona está fuera del mapa.' });
     }
   }
+  const used = new Set<number>();
+  for (const spawn of map.npcSpawns ?? []) {
+    const index = spawn.y * map.width + spawn.x;
+    if (!inBounds(spawn) || map.layers.collision[index] || used.has(index)) {
+      context.addIssue({ code: 'custom', path: ['npcSpawns'], message: `Aparición de NPC bloqueada, repetida o fuera del mapa en (${spawn.x}, ${spawn.y}).` });
+    }
+    used.add(index);
+    for (const { x, y } of spawn.patrol) {
+      if (!inBounds({ x, y }) || map.layers.collision[y * map.width + x]) {
+        context.addIssue({ code: 'custom', path: ['npcSpawns'], message: `Punto de patrulla bloqueado o fuera del mapa en (${x}, ${y}).` });
+      }
+    }
+  }
 });
 
 export const mapSave = z.object({ revision: studioRevision.max(2147483646), map: mapDocument });
@@ -57,6 +75,7 @@ export type Tile = z.infer<typeof tile>;
 export type MapCell = z.infer<typeof cell>;
 export type MapZone = z.infer<typeof zone>;
 export type MapPortal = z.infer<typeof portal>;
+export type MapNpcSpawn = z.infer<typeof npcSpawn>;
 export type MapLayer = keyof MapDocument['layers'];
 export interface StudioMap { id: string; revision: number; map: MapDocument }
 export interface MapSummary { id: string; revision: number; name: string; width: number; height: number; tileSize: number }

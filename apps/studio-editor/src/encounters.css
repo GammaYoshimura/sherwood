@@ -1,0 +1,17 @@
+.encounter-editor { margin-top: 24px; }
+.encounter-tabs { margin-bottom: 14px; }
+.encounter-tabs [aria-pressed="true"], .map-panel [aria-pressed="true"] { background: #293d2d; border-color: var(--accent); color: var(--accent); }
+.npc-card { display: flex; align-items: center; gap: 12px; padding: 12px; background: #101914; border: 1px solid var(--border); border-radius: 6px; }
+.npc-portrait { flex: none; image-rendering: pixelated; border-radius: 5px; background: #21382a; }
+.npc-card [data-faction="friendly"] { color: #a5dfa9; }
+.npc-card [data-faction="neutral"] { color: #eed599; }
+.npc-card [data-faction="hostile"] { color: #ffad9d; }
+.npc-check { display: flex; align-items: center; }
+.npc-check input { width: auto; accent-color: var(--accent); }
+.npc-reference-list, .npc-patrol { padding-left: 22px; margin: 0; }
+.npc-reference-list a { color: var(--accent); }
+.loot-row { display: grid; align-items: end; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.loot-row > button { justify-self: start; min-height: 34px; }
+.npc-patrol li { margin-bottom: 5px; padding-right: 2px; }
+.npc-patrol-actions { display: inline-flex; gap: 2px; }
+.npc-patrol-actions button { min-height: 28px; padding: 3px 5px; }
