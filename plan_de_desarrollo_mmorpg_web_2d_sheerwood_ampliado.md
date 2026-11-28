@@ -483,6 +483,8 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 
 En desarrollo, **Claro de prueba** está publicado como mapa de entrada. Al entrar con un personaje se usan el punto de aparición y las colisiones del mapa editado. Al volver al mismo mapa se recupera la ubicación guardada si sigue siendo transitable.
 
+En el Studio, la herramienta **Muros** dibuja tramos por el borde de las celdas. Puedes elegir la altura, usar una tesela como material y dejar huecos para puertas. En 2.5D los tramos comparten las esquinas y tapan al personaje cuando pasa por detrás. En el juego bloquean el paso de forma automática. Los tejados y su ocultación quedan pendientes. [Prueba de movimiento y colisiones](apps/server/test/world.test.mjs)
+
 El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
 
 Para los mapas grandes publicados queda cargar el terreno y los recursos por bloques, precargar los vecinos y liberar los que queden lejos. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.

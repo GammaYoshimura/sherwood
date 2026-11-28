@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
-import { MAP_TILE_SIZES, MAX_MAP_SIDE, PORTAL_DIRECTIONS, TILE_LAYERS, ZONE_KINDS, tileKey } from '@sherwood/shared';
-import type { AssetPage, MapCell, MapDocument, MapLayer, MapNpcSpawn, MapPortal, MapSummary, MapZone, StudioAsset, StudioMap, Tile, WorldMapRelease } from '@sherwood/shared';
+import { MAP_TILE_SIZES, MAX_MAP_SIDE, PORTAL_DIRECTIONS, ZONE_KINDS, mapTiles, tileKey } from '@sherwood/shared';
+import type { AssetPage, MapCell, MapDocument, MapLayer, MapNpcSpawn, MapPortal, MapSummary, MapWall, MapZone, StudioAsset, StudioMap, Tile, WorldMapRelease } from '@sherwood/shared';
 import type { TilesetTexture } from '@sherwood/world-renderer';
 import { studioRequest, StudioError } from './api.js';
 import type { Navigate } from './asset-library.js';
 import { MapCanvas, TilesetPalette, TOOL_LABELS, ZONE_LABELS } from './map-canvas.js';
 import type { MapTool } from './map-canvas.js';
 import { MapGamePreview } from './map-preview.js';
-import { copyArea, fill, indexOf, paint, pasteArea, rectangle, resizeMap, sameCell } from './map-tools.js';
+import { copyArea, fill, indexOf, paint, paintWalls, pasteArea, rectangle, resizeMap, sameCell, wallLine } from './map-tools.js';
 import type { MapClipboard } from './map-tools.js';
 import { assetsPath, imagePath, useSprite } from './sprite-preview.js';
 import { npcPath, npcRows, useDirectory } from './encounter-data.js';
@@ -51,9 +51,9 @@ function useRevisions(map: MapDocument, active: TilesetTexture | undefined) {
 
   const references = useMemo(() => {
     const keys = new Set<string>();
-    for (const layer of TILE_LAYERS) for (const tile of map.layers[layer]) if (tile) keys.add(tileKey(tile));
+    for (const tile of mapTiles(map)) keys.add(tileKey(tile));
     return keys;
-  }, [map.layers]);
+  }, [map.layers, map.walls]);
 
   useEffect(() => {
     for (const key of references) {
@@ -275,6 +275,10 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
   const [showGrid, setShowGrid] = useState(true);
   const [showCollisions, setShowCollisions] = useState(true);
   const [showAvatar, setShowAvatar] = useState(false);
+  const [wallSide, setWallSide] = useState<MapPortal['facing']>('north');
+  const [wallHeight, setWallHeight] = useState<MapWall['height']>(2);
+  const [eraseWall, setEraseWall] = useState(false);
+  const [useWallTile, setUseWallTile] = useState(false);
   const [resizing, setResizing] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [selection, setSelection] = useState<ReturnType<typeof rectangle>>();
@@ -460,6 +464,10 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
           commit((map) => ({ ...map, zones: [...map.zones, { ...rectangle(start, end), kind: zoneKind, priority, id }] }));
         }
         break;
+      case 'wall':
+        commit((map) => paintWalls(map, wallLine(start, end, wallSide), eraseWall
+          ? undefined : { height: wallHeight, tile: useWallTile ? tile ?? null : null }));
+        break;
       case 'spawn': {
         const existing = draft.spawns.find((point) => sameCell(start, point));
         if (existing) commit((map) => ({ ...map, spawns: map.spawns.filter((point) => !sameCell(start, point)) }));
@@ -530,10 +538,10 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
       <dl>
         <div><dt>Suelo</dt><dd>Se dibuja plano. Úsalo para hierba, caminos, charcos y marcas del terreno.</dd></div>
         <div><dt>Decoración inferior</dt><dd>Se levanta un poco sobre el suelo. Úsala para arbustos, cajas y piedras.</dd></div>
-        <div><dt>Decoración superior</dt><dd>Se dibuja más alta. Úsala para árboles, muros y postes.</dd></div>
+        <div><dt>Decoración superior</dt><dd>Se dibuja más alta. Úsala para árboles y postes.</dd></div>
+        <div><dt>Muros</dt><dd>Une bordes de la cuadrícula y bloquea el paso. Cambia de borde para formar las esquinas.</dd></div>
         <div><dt>Colisiones</dt><dd>Bloquean el paso. Píntalas aparte en la base de los objetos que deban detener al personaje.</dd></div>
       </dl>
-      <p>En un muro, cada tramo se dibuja como una pieza independiente. Revisa las uniones y esquinas antes de usar esta capa para un edificio.</p>
       <p>Abre <strong>Vista de juego</strong> y elige <strong>2.5D con relieve</strong> para revisar el resultado antes de publicar.</p>
     </details>
     <fieldset className="map-options" disabled={locked}>
@@ -572,12 +580,31 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
     <div className="map-layout">
       <div className={locked ? 'map-locked' : undefined}>
         <MapCanvas map={dragPreview ?? draft} textures={textures} zoom={zoom} grid={showGrid} collisions={showCollisions}
-          avatar={showAvatar} tool={tool} selection={selection} focusZone={focusedZone} npcs={npcOverlay} onApply={apply} onDrag={(cells) => {
+          avatar={showAvatar} tool={tool} selection={selection} focusZone={focusedZone} npcs={npcOverlay}
+          wallSide={wallSide} eraseWall={eraseWall} onApply={apply} onDrag={(cells) => {
             if (!cells.length || locked || brush === undefined) setDragPreview(undefined);
             else setDragPreview((preview) => paint(preview ?? draft, layer, cells, brush));
           }} />
       </div>
       <aside className="map-inspector" aria-label="Paleta y propiedades">
+        {tool === 'wall' && <fieldset className="map-panel map-wall-options" disabled={locked}>
+          <legend>Muros</legend>
+          <label>Borde de la celda
+            <select value={wallSide} onChange={(event) => setWallSide(event.target.value as MapPortal['facing'])}>
+              {PORTAL_DIRECTIONS.map((side) => <option key={side} value={side}>{directions[side]}</option>)}
+            </select>
+          </label>
+          <label>Altura
+            <select value={wallHeight} disabled={eraseWall} onChange={(event) => setWallHeight(Number(event.target.value) as MapWall['height'])}>
+              <option value={1}>Baja</option><option value={2}>Media</option><option value={3}>Alta</option>
+            </select>
+          </label>
+          <label className="map-check"><input type="checkbox" checked={useWallTile} disabled={eraseWall}
+            onChange={(event) => setUseWallTile(event.target.checked)} /> Usar tesela de la paleta</label>
+          <label className="map-check"><input type="checkbox" checked={eraseWall}
+            onChange={(event) => setEraseWall(event.target.checked)} /> Borrar tramos</label>
+          <p>Arrastra a lo largo del borde elegido. Los muros bloquean el paso automáticamente.</p>
+        </fieldset>}
         {tool === 'npc' && <NpcPlacement catalog={npcCatalog} spawns={draft.npcSpawns ?? []} selected={selectedNpc}
           template={npcTemplate} patrol={patrolMode} error={npcDirectory.error} locked={locked}
           onTemplate={(value) => { setNpcTemplate(value); setPatrolMode(false); }}

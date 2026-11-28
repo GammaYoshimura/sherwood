@@ -84,6 +84,7 @@ test('borradores privados, destinos, teselas fijadas y JSON por revisión', { ti
     { x: 5, y: 3, width: 1, height: 1, kind: 'transition', priority: 1 },
   ];
   edited.portals = [{ x: 4, y: 3, targetMapId: destination.id, targetX: 1, targetY: 1, facing: 'west' }];
+  edited.walls = [{ x: 5, y: 4, axis: 'x', height: 2, tile: { assetId: asset.id, revision: 1, frame: 1 } }];
   const save = (map, revision = 1) => staff.fetchApi(path, 'PUT', { revision, map });
   const blocked = await save({ ...edited, spawns: [{ x: 1, y: 0 }] });
   assert.equal(blocked.status, 422);
@@ -94,6 +95,9 @@ test('borradores privados, destinos, teselas fijadas y JSON por revisión', { ti
   const invalidTexture = structuredClone(edited);
   invalidTexture.layers.ground[0].revision = 2;
   assert.equal((await save(invalidTexture)).status, 422);
+  assert.equal((await save({ ...edited, walls: [{ ...edited.walls[0], tile: { assetId: asset.id, revision: 2, frame: 1 } }] })).status, 422);
+  assert.equal((await save({ ...edited, walls: [...edited.walls, edited.walls[0]] })).status, 422);
+  assert.equal((await save({ ...edited, walls: [{ ...edited.walls[0], axis: 'y' }] })).status, 422);
   assert.equal((await staff.fetchApi(path, 'PUT', { revision: 1, map: { ...edited, width: 8 } })).status, 422);
 
   const [firstWrite, secondWrite] = await Promise.all([save(edited), save(edited)]);

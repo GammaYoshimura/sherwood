@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { wallKey } from './maps.js';
 import type { MapDocument } from './maps.js';
 
 export const SIMULATION_HZ = 20;
@@ -43,19 +44,33 @@ export const forestGeometry: WorldGeometry = { ...WORLD, spawn: SPAWN, obstacles
 export function mapGeometry(map: MapDocument): WorldGeometry {
   const { width, height, layers, spawns } = map;
   const { cell, playerRadius } = WORLD;
+  const walls = new Set(map.walls?.map(wallKey));
+  const wallThickness = 4;
   const first = layers.collision.indexOf(false);
   const start = spawns[0] ?? { x: first % width, y: Math.floor(first / width) };
   return {
     width: width * cell, height: height * cell,
     spawn: { x: (start.x + 0.5) * cell, y: (start.y + 0.5) * cell },
     *obstacles(from, to) {
-      const left = Math.max(0, Math.floor((Math.min(from.x, to.x) - playerRadius) / cell));
-      const top = Math.max(0, Math.floor((Math.min(from.y, to.y) - playerRadius) / cell));
-      const right = Math.min(width - 1, Math.floor((Math.max(from.x, to.x) + playerRadius) / cell));
-      const bottom = Math.min(height - 1, Math.floor((Math.max(from.y, to.y) + playerRadius) / cell));
+      const margin = playerRadius + (walls.size ? wallThickness / 2 : 0);
+      const left = Math.max(0, Math.floor((Math.min(from.x, to.x) - margin) / cell));
+      const top = Math.max(0, Math.floor((Math.min(from.y, to.y) - margin) / cell));
+      const right = Math.min(width - 1, Math.floor((Math.max(from.x, to.x) + margin) / cell));
+      const bottom = Math.min(height - 1, Math.floor((Math.max(from.y, to.y) + margin) / cell));
       for (let y = top; y <= bottom; y += 1) {
         for (let x = left; x <= right; x += 1) {
           if (layers.collision[y * width + x]) yield { x: x * cell, y: y * cell, width: cell, height: cell };
+        }
+      }
+      if (!walls.size) return;
+      for (let y = top; y <= bottom + 1; y += 1) {
+        for (let x = left; x <= right + 1; x += 1) {
+          if (walls.has(wallKey({ x, y, axis: 'x' }))) {
+            yield { x: x * cell, y: y * cell - wallThickness / 2, width: cell, height: wallThickness };
+          }
+          if (walls.has(wallKey({ x, y, axis: 'y' }))) {
+            yield { x: x * cell - wallThickness / 2, y: y * cell, width: wallThickness, height: cell };
+          }
         }
       }
     },

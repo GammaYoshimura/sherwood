@@ -66,7 +66,7 @@ test('publica una revisión jugable, congela sus recursos y separa las salas por
   const save = (revision, map) => json(staff.fetchApi(`/api/studio/maps/${mapId}`, 'PUT', { revision, map }));
   const scan = structuredClone(draft.map);
   const spawn = { x: 1, y: 1 };
-  scan.layers.ground.fill({ assetId, revision: asset.revision, frame: 0 });
+  scan.walls = [{ x: 4, y: 3, axis: 'y', height: 2, tile: { assetId, revision: asset.revision, frame: 0 } }];
   scan.layers.collision[spawn.y * scan.width + 2] = true;
   scan.spawns = [spawn];
   await save(1, scan);

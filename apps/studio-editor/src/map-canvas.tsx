@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { frameRect, gridSize, TILE_LAYERS, tileKey } from '@sherwood/shared';
-import type { MapCell, MapDocument, MapZone, Tile } from '@sherwood/shared';
+import type { MapCell, MapDocument, MapPortal, MapWall, MapZone, Tile } from '@sherwood/shared';
 import type { TilesetTexture } from '@sherwood/world-renderer';
-import { line, rectangle, sameCell, winningZone } from './map-tools.js';
+import { line, rectangle, sameCell, wallLine, winningZone } from './map-tools.js';
 import { npcFactionColor } from './npc-placement.js';
 import type { NpcOverlay } from './npc-placement.js';
 
 export const ZONE_LABELS = { sanctuary: 'Santuario', pvp: 'PvP', transition: 'Transición' };
 export const TOOL_LABELS = {
   brush: 'Pincel', fill: 'Relleno', erase: 'Borrador', select: 'Selección', paste: 'Pegar',
-  pan: 'Mover vista', zone: 'Zona', spawn: 'Inicio', portal: 'Portal', npc: 'NPC',
+  pan: 'Mover vista', wall: 'Muros', zone: 'Zona', spawn: 'Inicio', portal: 'Portal', npc: 'NPC',
 };
 export type MapTool = keyof typeof TOOL_LABELS;
 type Area = ReturnType<typeof rectangle>;
@@ -75,7 +75,7 @@ function drawAvatar(context: CanvasRenderingContext2D, point: MapCell) {
   context.fillRect(x + 6, y + 10, 2, 3);
 }
 
-export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool, selection, onDrag, onApply, npcs, focusZone }: {
+export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool, selection, onDrag, onApply, npcs, focusZone, wallSide, eraseWall }: {
   map: MapDocument;
   textures: Map<string, TilesetTexture>;
   zoom: number;
@@ -85,6 +85,8 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
   tool: MapTool;
   selection: Area | undefined;
   focusZone?: MapZone;
+  wallSide: MapPortal['facing'];
+  eraseWall: boolean;
   npcs: NpcOverlay;
   onDrag: (cells: MapCell[]) => void;
   onApply: (start: MapCell, end: MapCell, cells: MapCell[]) => void;
@@ -94,6 +96,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
   const gesture = useRef<Gesture | undefined>(undefined);
   const [hover, setHover] = useState<MapCell>();
   const [dragArea, setDragArea] = useState<Area>();
+  const [dragWall, setDragWall] = useState<{ start: MapCell; end: MapCell }>();
   const width = map.width * cellSize, height = map.height * cellSize;
   const hoveredCell = hover && hover.x < map.width && hover.y < map.height ? hover : undefined;
   const effectiveZone = hoveredCell && winningZone(map.zones, hoveredCell);
@@ -153,6 +156,23 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
       for (let y = cellSize; y < height; y += cellSize) { context.moveTo(0, y + 0.5); context.lineTo(width, y + 0.5); }
       context.stroke();
     }
+    function drawWalls(edges: Iterable<Pick<MapWall, 'x' | 'y' | 'axis'>>, color: string, thickness: number) {
+      if (!context) return;
+      context.strokeStyle = color;
+      context.lineWidth = thickness;
+      context.beginPath();
+      for (const { x, y, axis } of edges) {
+        context.moveTo(x * cellSize, y * cellSize);
+        context.lineTo((x + Number(axis === 'x')) * cellSize, (y + Number(axis === 'y')) * cellSize);
+      }
+      context.stroke();
+      context.lineWidth = 1;
+    }
+    drawWalls(map.walls ?? [], '#d9b694', 4);
+    if (tool === 'wall' && hoveredCell) {
+      const current = dragWall ?? { start: hoveredCell, end: hoveredCell };
+      drawWalls(wallLine(current.start, current.end, wallSide), eraseWall ? '#ff8e82' : '#fff0aa', 6);
+    }
     for (const spawn of map.spawns) drawMarker(context, spawn, 'I', '#d9ffae');
     for (const portal of map.portals) drawMarker(context, portal, 'P', '#a4d6ff');
     const selected = npcs.selected;
@@ -187,7 +207,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
       context.strokeStyle = '#fff0bc';
       context.strokeRect(area.x * cellSize + 1.5, area.y * cellSize + 1.5, area.width * cellSize - 3, area.height * cellSize - 3);
     }
-  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection, tool, npcs, focusZone]);
+  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection, tool, npcs, focusZone, dragWall, wallSide, eraseWall]);
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
     if (event.button !== 0 || gesture.current) return;
@@ -197,6 +217,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
     gesture.current = { start: cell, end: cell, previous: cell, cells: [cell], clientX: event.clientX, clientY: event.clientY };
     if (tool === 'brush' || tool === 'erase') onDrag([cell]);
     if (tool === 'select' || tool === 'zone') setDragArea(rectangle(cell, cell));
+    if (tool === 'wall') setDragWall({ start: cell, end: cell });
   }
 
   function move(event: PointerEvent<HTMLCanvasElement>) {
@@ -217,6 +238,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
       onDrag(cells);
     }
     if (tool === 'select' || tool === 'zone') setDragArea(rectangle(active.start, next));
+    if (tool === 'wall') setDragWall({ start: active.start, end: next });
     active.previous = next;
   }
 
@@ -226,6 +248,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
     if (!canceled) move(event);
     gesture.current = undefined;
     setDragArea(undefined);
+    setDragWall(undefined);
     onDrag([]);
     if (!canceled && tool !== 'pan') onApply(active.start, active.end, active.cells);
   }

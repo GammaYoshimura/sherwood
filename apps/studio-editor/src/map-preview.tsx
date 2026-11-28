@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { APPEARANCES, WORLD } from '@sherwood/shared';
+import { APPEARANCES, isWalkable, mapGeometry, WORLD } from '@sherwood/shared';
 import type { MapCell, MapDocument } from '@sherwood/shared';
 import { createMapLayers, createWorldAvatar, drawIsometricMap, drawTiledMap, isometricProjection } from '@sherwood/world-renderer';
 import type { TilesetTexture } from '@sherwood/world-renderer';
@@ -49,6 +49,7 @@ export function MapGamePreview({ map, textures, onClose }: {
       parent.append(host);
       const { width, height, tileSize } = map;
       const projection = view === 'top' ? undefined : isometricProjection(map);
+      const geometry = mapGeometry(map);
       const isFree = ({ x, y }: MapCell) => x >= 0 && x < width && y >= 0 && y < height && !map.layers.collision[y * width + x];
       game = new engine.Game({
         type: engine.AUTO,
@@ -85,7 +86,9 @@ export function MapGamePreview({ map, textures, onClose }: {
               });
               move.current = (step) => {
                 const cell = lastCell.current;
-                if (cell) place({ x: cell.x + step.x, y: cell.y + step.y });
+                if (!cell) return;
+                const midpoint = { x: (cell.x + 0.5 + step.x * 0.5) * WORLD.cell, y: (cell.y + 0.5 + step.y * 0.5) * WORLD.cell };
+                if (isWalkable(midpoint, geometry)) place({ x: cell.x + step.x, y: cell.y + step.y });
               };
               setLoading(false);
             } catch {

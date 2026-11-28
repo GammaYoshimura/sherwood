@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emptyMap } from '@sherwood/shared';
-import { copyArea, fill, line, paint, pasteArea, rectangle, resizeMap, winningZone } from '../src/map-tools.ts';
+import { copyArea, fill, line, paint, paintWalls, pasteArea, rectangle, resizeMap, wallLine, winningZone } from '../src/map-tools.ts';
 
 const tile = { assetId: '00000000-0000-4000-8000-000000000000', revision: 1, frame: 0 };
 const blank = () => emptyMap({ name: 'Prueba', width: 5, height: 3, tileSize: 32 });
+
+test('los bordes opuestos identifican el mismo muro y el recorte protege sus tramos', () => {
+  const south = wallLine({ x: 4, y: 1 }, { x: 2, y: 2 }, 'south');
+  const north = wallLine({ x: 2, y: 2 }, { x: 4, y: 2 }, 'north');
+  assert.deepEqual(south, north);
+  const corner = wallLine({ x: 4, y: 2 }, { x: 4, y: 2 }, 'east');
+  assert.deepEqual(corner, [{ x: 5, y: 2, axis: 'y' }]);
+  const drawing = paintWalls(paintWalls(blank(), north, { height: 2, tile: null }), corner, { height: 3, tile });
+  assert.equal(drawing.walls.length, 4);
+  assert.equal(paintWalls(drawing, south, { height: 2, tile: null }), drawing);
+  assert.deepEqual(paintWalls(drawing, south).walls, [{ ...corner[0], height: 3, tile }]);
+  assert.match(resizeMap(drawing, tile.assetId, 4, 3).message, /tramo de muro/);
+});
 
 test('el relleno no cruza una separación ni modifica otras capas', () => {
   const divider = line({ x: 2, y: 0 }, { x: 2, y: 2 });

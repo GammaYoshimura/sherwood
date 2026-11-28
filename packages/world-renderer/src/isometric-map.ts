@@ -2,6 +2,7 @@ import { CHUNK_CELLS, frameRect, gridSize, tileKey } from '@sherwood/shared';
 import type { AssetGrid, Jump, MapCell, MapDocument, Point, Tile } from '@sherwood/shared';
 import type Phaser from 'phaser';
 import type { isometricProjection } from './isometric-projection.js';
+import { drawIsometricWalls } from './isometric-walls.js';
 
 type Projection = ReturnType<typeof isometricProjection>;
 type ProjectedTexture = { asset: { width: number; height: number; metadata: { grid: AssetGrid } }; image: HTMLImageElement };
@@ -80,6 +81,19 @@ export function drawIsometricTerrain(
   const actors = scene.add.layer().setDepth(1);
   const chunks = new Map<number, DecorationChunk>();
   const columns = Math.ceil(width / CHUNK_CELLS);
+  function addToChunk({ x, y }: MapCell, bounds: ViewBounds, images: Phaser.GameObjects.Image[]) {
+    const key = Math.floor(Math.min(height - 1, y) / CHUNK_CELLS) * columns + Math.floor(Math.min(width - 1, x) / CHUNK_CELLS);
+    const chunk = chunks.get(key);
+    if (chunk) {
+      chunk.images.push(...images);
+      chunk.left = Math.min(chunk.left, bounds.left);
+      chunk.right = Math.max(chunk.right, bounds.right);
+      chunk.top = Math.min(chunk.top, bounds.top);
+      chunk.bottom = Math.max(chunk.bottom, bounds.bottom);
+    } else {
+      chunks.set(key, { ...bounds, images, visible: true });
+    }
+  }
   if (relief) {
     const standing = (tiles: (Tile | null)[], upper: boolean) => {
       tiles.forEach((tile, index) => {
@@ -95,19 +109,9 @@ export function drawIsometricTerrain(
         const image = scene.add.image(point.x, point.y, frame.key, frame.name).setOrigin(0.5, 0.84)
           .setDisplaySize(size, size).setDepth(point.y * 4 + (upper ? 2 : 0));
         actors.add(image);
-        const key = Math.floor(y / CHUNK_CELLS) * columns + Math.floor(x / CHUNK_CELLS);
         const left = point.x - size / 2, right = point.x + size / 2;
         const top = point.y - size * 0.84, bottom = point.y + size * 0.16;
-        const chunk = chunks.get(key);
-        if (chunk) {
-          chunk.images.push(image);
-          chunk.left = Math.min(chunk.left, left);
-          chunk.right = Math.max(chunk.right, right);
-          chunk.top = Math.min(chunk.top, top);
-          chunk.bottom = Math.max(chunk.bottom, bottom);
-        } else {
-          chunks.set(key, { images: [image], left, right, top, bottom, visible: true });
-        }
+        addToChunk({ x, y }, { left, right, top, bottom }, [image]);
       });
     };
     standing(map.layers.detail, false);
@@ -115,6 +119,7 @@ export function drawIsometricTerrain(
   } else if (map.layers.upper.some(Boolean)) {
     drawFloor(scene, projection, 'iso-upper', (context) => paint(context, map.layers.upper)).setDepth(2);
   }
+  drawIsometricWalls(scene, map.walls ?? [], actors, projection, relief, frameOf, addToChunk);
   return {
     actors,
     cull(view: ViewBounds) {

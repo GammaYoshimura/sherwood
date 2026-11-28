@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
   assetEdit, characterId, gridSize, mapDocument, mapGeometry, publishWorldMap,
-  studioRevisionParam, TILE_LAYERS, tileKey, worldMapManifest,
+  mapTiles, studioRevisionParam, tileKey, worldMapManifest,
 } from '@sherwood/shared';
 import type { MapDocument, Tile, WorldGeometry, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -31,10 +31,9 @@ export interface WorldStage {
 
 async function prepareTilesets(database: PrismaClient, map: MapDocument) {
   const references = new Map<string, Tile>();
-  for (const layer of TILE_LAYERS) {
-    for (const tile of map.layers[layer]) {
-      if (tile && (references.get(tileKey(tile))?.frame ?? -1) < tile.frame) references.set(tileKey(tile), tile);
-    }
+  for (const tile of mapTiles(map)) {
+    const key = tileKey(tile);
+    if ((references.get(key)?.frame ?? -1) < tile.frame) references.set(key, tile);
   }
   const needed = [...references.values()];
   const tilesets: WorldTileset[] = [];

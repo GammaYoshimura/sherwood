@@ -65,6 +65,10 @@
 .map-layer-guide dd, .map-layer-guide p { color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
 .map-layer-guide p { margin: 0; }
 .map-layer-guide p + p { margin-top: 6px; }
+.map-wall-options { margin: 0; }
+.map-wall-options legend { font-weight: 600; }
+.map-wall-options .map-check { display: flex; gap: 6px; align-items: center; }
+.map-wall-options p { margin: 0; }
 .map-resize { margin-top: 12px; }
 .map-resize fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .map-resize input { width: 100px; }

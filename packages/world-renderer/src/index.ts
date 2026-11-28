@@ -69,4 +69,12 @@ export function drawTiledMap(
       layers[layer].add(scene.add.image(x, y, key, name).setOrigin(0).setDisplaySize(tileSize, tileSize));
     }
   }
+  if (map.walls?.length) {
+    const walls = scene.make.graphics({}, false).lineStyle(Math.max(2, tileSize / 8), 0xd3b697);
+    for (const { x, y, axis } of map.walls) {
+      walls.lineBetween(x * tileSize, y * tileSize,
+        (x + Number(axis === 'x')) * tileSize, (y + Number(axis === 'y')) * tileSize);
+    }
+    layers.upper.add(walls);
+  }
 }

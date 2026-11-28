@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { interpolatePosition, isWalkable, SIMULATION_HZ, SPAWN, stepPlayer, TREELINE, WORLD } from '@sherwood/shared';
+import { emptyMap, interpolatePosition, isWalkable, mapGeometry, SIMULATION_HZ, SPAWN, stepPlayer, TREELINE, WORLD } from '@sherwood/shared';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { findPath, followPath } from '../dist/path.js';
@@ -51,6 +51,28 @@ test('una ruta rodea los árboles sin atravesar sus esquinas y termina en el des
   }
   assert.deepEqual(position, target);
   assert.deepEqual(interpolatePosition(start, target, 0.5), { x: 312, y: 200 });
+});
+
+test('un muro bloquea las teclas y la ruta por clic cruza solo por el hueco', () => {
+  const map = emptyMap({ name: 'Patio', width: 6, height: 5, tileSize: 32 });
+  map.walls = [0, 1, 2, 3, 5].map((x) => ({ x, y: 2, axis: 'x', height: 2, tile: null }));
+  const geometry = mapGeometry(map);
+  const start = { x: 48, y: 48 };
+  const target = { x: 48, y: 112 };
+  const manual = { ...start };
+  for (let i = 0; i < SIMULATION_HZ; i += 1) stepPlayer(manual, { x: 0, y: 1 }, geometry);
+  assert.ok(manual.y < 64);
+  const path = findPath(start, target, geometry);
+  assert.ok(path.length > 2);
+  const walker = { ...start };
+  while (path.length) {
+    followPath(walker, path);
+    assert.ok(isWalkable(walker, geometry));
+    if (Math.abs(walker.y - 64) < 14) assert.ok(walker.x >= 140 && walker.x <= 148);
+  }
+  assert.deepEqual(walker, target);
+  map.walls.push({ x: 4, y: 2, axis: 'x', height: 1, tile: null });
+  assert.equal(findPath(start, target, mapGeometry(map)), null);
 });
 
 test('dos clientes observan la ruta, su cancelación y la posición tras reconectar', { timeout: 6000 }, async (t) => {

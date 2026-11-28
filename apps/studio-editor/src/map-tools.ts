@@ -1,5 +1,5 @@
-import { MAX_MAP_SIDE } from '@sherwood/shared';
-import type { MapCell, MapDocument, MapLayer, MapZone, Tile } from '@sherwood/shared';
+import { MAX_MAP_SIDE, wallKey, wallWithin } from '@sherwood/shared';
+import type { MapCell, MapDocument, MapLayer, MapPortal, MapWall, MapZone, Tile } from '@sherwood/shared';
 
 type Value = Tile | boolean | null;
 type Rectangle = Pick<MapZone, 'x' | 'y' | 'width' | 'height'>;
@@ -20,6 +20,9 @@ export function resizeMap(map: MapDocument, mapId: string, width: number, height
   if (width === map.width && height === map.height) return { map };
   const contains = (x: number, y: number) => x < width && y < height;
   if (width < map.width || height < map.height) {
+    if (map.walls?.some((wall) => !wallWithin(wall, width, height))) {
+      return { message: 'El borde que quieres recortar contiene un tramo de muro.' };
+    }
     if (map.spawns.some(({ x, y }) => !contains(x, y))) {
       return { message: 'El borde que quieres recortar contiene un punto de inicio.' };
     }
@@ -71,6 +74,34 @@ export function line(start: MapCell, end: MapCell) {
     if (twice >= dy) { error += dy; x += stepX; }
     if (twice <= dx) { error += dx; y += stepY; }
   }
+}
+
+export function wallLine(start: MapCell, end: MapCell, side: MapPortal['facing']) {
+  const alongX = side === 'north' || side === 'south';
+  const first = Math.min(alongX ? start.x : start.y, alongX ? end.x : end.y);
+  const last = Math.max(alongX ? start.x : start.y, alongX ? end.x : end.y);
+  const axis = alongX ? 'x' as const : 'y' as const;
+  return Array.from({ length: last - first + 1 }, (_, i) => ({
+    axis, x: alongX ? first + i : start.x + Number(side === 'east'),
+    y: alongX ? start.y + Number(side === 'south') : first + i,
+  }));
+}
+
+export function paintWalls(map: MapDocument, edges: ReturnType<typeof wallLine>, style?: Pick<MapWall, 'height' | 'tile'>) {
+  const walls = new Map(map.walls?.map((wall) => [wallKey(wall), wall]));
+  let changed = false;
+  for (const edge of edges) {
+    const key = wallKey(edge);
+    if (!style) {
+      if (walls.delete(key)) changed = true;
+    } else {
+      const current = walls.get(key);
+      if (current?.height === style.height && equal(current.tile, style.tile)) continue;
+      walls.set(key, { ...edge, ...style });
+      changed = true;
+    }
+  }
+  return changed ? { ...map, walls: [...walls.values()] } : map;
 }
 
 function equal(a: Value | undefined, b: Value | undefined) {

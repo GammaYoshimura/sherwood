@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
-import { assetEdit, characterId, gridSize, mapCreate, mapListQuery, studioRevisionParam, mapSave, emptyMap, TILE_LAYERS, tileKey } from '@sherwood/shared';
+import { assetEdit, characterId, gridSize, mapCreate, mapListQuery, studioRevisionParam, mapSave, emptyMap, mapTiles, tileKey } from '@sherwood/shared';
 import type { MapDocument, Tile } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { npcSpawnError } from './studio-encounters.js';
@@ -13,12 +13,9 @@ const tilesetSnapshot = assetEdit.pick({ category: true, metadata: true });
 
 async function tileError(database: PrismaClient, map: MapDocument) {
   const references = new Map<string, Tile>();
-  for (const layer of TILE_LAYERS) {
-    for (const tile of map.layers[layer]) {
-      if (!tile) continue;
-      const key = tileKey(tile);
-      if ((references.get(key)?.frame ?? -1) < tile.frame) references.set(key, tile);
-    }
+  for (const tile of mapTiles(map)) {
+    const key = tileKey(tile);
+    if ((references.get(key)?.frame ?? -1) < tile.frame) references.set(key, tile);
   }
   const tiles = [...references.values()];
   // Bound the number of query parameters when a draft uses many different tilesets.
@@ -122,7 +119,7 @@ export function registerStudioMaps(
     return { id: record.id, revision: record.revision, map: record.document };
   });
 
-  app.put<{ Params: { id: string } }>(`${prefix}/:id`, { ...editing, bodyLimit: 1_500_000 }, async (request, reply) => {
+  app.put<{ Params: { id: string } }>(`${prefix}/:id`, { ...editing, bodyLimit: 3_000_000 }, async (request, reply) => {
     const id = characterId.safeParse(request.params.id);
     const current = id.success ? await database.studioMap.findUnique({ where: { id: id.data }, select: summary }) : null;
     if (!current) return reply.code(404).send({ message: 'El mapa no existe.' });

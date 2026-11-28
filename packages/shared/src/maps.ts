@@ -11,6 +11,11 @@ const cellIndex = z.int().min(0).max(MAX_MAP_SIDE - 1);
 const size = z.int().min(1).max(MAX_MAP_SIDE);
 const cell = z.object({ x: cellIndex, y: cellIndex });
 const tile = z.object({ assetId: z.uuid(), revision: studioRevision, frame: z.int().min(0).max(4095) });
+const vertex = z.int().min(0).max(MAX_MAP_SIDE);
+const wall = z.object({
+  x: vertex, y: vertex, axis: z.enum(['x', 'y']),
+  height: z.union([z.literal(1), z.literal(2), z.literal(3)]), tile: tile.nullable(),
+});
 const tileLayer = z.array(tile.nullable()).max(MAX_MAP_SIDE ** 2);
 const zone = cell.extend({
   width: size, height: size, kind: z.enum(ZONE_KINDS), priority: z.int().min(0).max(99),
@@ -35,12 +40,21 @@ export const mapDocument = mapCreate.extend({
   spawns: z.array(cell).max(128),
   portals: z.array(portal).max(128),
   npcSpawns: z.array(npcSpawn).max(128).optional(),
+  walls: z.array(wall).max(2 * MAX_MAP_SIDE * (MAX_MAP_SIDE + 1)).optional(),
 }).superRefine((map, context) => {
   const inBounds = ({ x, y }: z.infer<typeof cell>) => x < map.width && y < map.height;
   for (const [key, values] of Object.entries(map.layers)) {
     if (values.length !== map.width * map.height) {
       context.addIssue({ code: 'custom', path: ['layers', key], message: 'La capa tiene dimensiones incorrectas.' });
     }
+  }
+  const edges = new Set<string>();
+  for (const segment of map.walls ?? []) {
+    const key = wallKey(segment);
+    if (!wallWithin(segment, map.width, map.height) || edges.has(key)) {
+      context.addIssue({ code: 'custom', path: ['walls'], message: `Tramo de muro repetido o fuera del mapa en (${segment.x}, ${segment.y}).` });
+    }
+    edges.add(key);
   }
   for (const point of map.spawns) {
     if (!inBounds(point) || map.layers.collision[point.y * map.width + point.x]) {
@@ -80,6 +94,7 @@ export const mapListQuery = z.object({ page: z.coerce.number().int().min(1).max(
 
 export type MapDocument = z.infer<typeof mapDocument>;
 export type Tile = z.infer<typeof tile>;
+export type MapWall = z.infer<typeof wall>;
 export type MapCell = z.infer<typeof cell>;
 export type MapZone = z.infer<typeof zone>;
 export type MapPortal = z.infer<typeof portal>;
@@ -99,3 +114,17 @@ export function emptyMap(setup: z.infer<typeof mapCreate>): MapDocument {
 }
 
 export const tileKey = ({ assetId, revision }: Pick<Tile, 'assetId' | 'revision'>) => `${assetId}:${revision}`;
+
+export function wallKey({ x, y, axis }: Pick<MapWall, 'x' | 'y' | 'axis'>) {
+  return `${axis}:${x}:${y}`;
+}
+
+export function wallWithin(wall: Pick<MapWall, 'x' | 'y' | 'axis'>, width: number, height: number) {
+  return wall.x >= 0 && wall.y >= 0 && wall.x + Number(wall.axis === 'x') <= width &&
+    wall.y + Number(wall.axis === 'y') <= height;
+}
+
+export function* mapTiles(map: MapDocument): Iterable<Tile> {
+  for (const layer of TILE_LAYERS) for (const tile of map.layers[layer]) if (tile) yield tile;
+  for (const wall of map.walls ?? []) if (wall.tile) yield wall.tile;
+}
