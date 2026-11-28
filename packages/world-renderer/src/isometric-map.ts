@@ -1,10 +1,10 @@
 import { frameRect, gridSize, tileKey } from '@sherwood/shared';
-import type { MapCell, MapDocument, Point, Tile } from '@sherwood/shared';
+import type { AssetGrid, MapCell, MapDocument, Point, Tile } from '@sherwood/shared';
 import type Phaser from 'phaser';
-import type { TilesetTexture } from './index.js';
 import type { isometricProjection } from './isometric-projection.js';
 
 type Projection = ReturnType<typeof isometricProjection>;
+type ProjectedTexture = { asset: { width: number; height: number; metadata: { grid: AssetGrid } }; image: HTMLImageElement };
 
 function drawFloor(
   scene: Phaser.Scene, projection: Projection, key: string,
@@ -22,8 +22,8 @@ function drawFloor(
   return scene.add.image(0, 0, key).setOrigin(0);
 }
 
-export function drawIsometricMap(
-  scene: Phaser.Scene, map: MapDocument, textures: ReadonlyMap<string, TilesetTexture>, projection: Projection, relief: boolean,
+export function drawIsometricTerrain(
+  scene: Phaser.Scene, map: MapDocument, textures: ReadonlyMap<string, ProjectedTexture>, projection: Projection, relief: boolean,
 ) {
   const { width, height } = map;
   const unit = projection.halfWidth;
@@ -97,16 +97,34 @@ export function drawIsometricMap(
   } else if (map.layers.upper.some(Boolean)) {
     drawFloor(scene, projection, 'iso-upper', (context) => paint(context, map.layers.upper)).setDepth(2);
   }
+  return actors;
+}
 
+export function createIsometricAvatar(
+  scene: Phaser.Scene, actors: Phaser.GameObjects.Layer, projection: Projection, color: number, name?: string,
+) {
   const figure = scene.make.graphics({}, false);
   figure.fillStyle(0x0d1814, 0.6).fillEllipse(0, -0.5, 14, 6);
   figure.fillStyle(0x1e222b).fillRect(-4, -7, 9, 7).fillRect(-5, -19, 10, 12);
   figure.fillStyle(0x57707b).fillRect(-5, -14, 10, 9);
   figure.fillStyle(0xb78b5f).fillRect(-3, -18, 7, 5);
-  figure.fillStyle(0xffdb8e).fillRect(-5, -20, 11, 4).fillRect(-2, -11, 5, 2);
+  figure.fillStyle(color).fillRect(-5, -20, 11, 4).fillRect(-2, -11, 5, 2);
   figure.fillStyle(0x9eb0a0).fillRect(5, -12, 2, 8);
-  const walker = scene.add.container(0, 0, [figure]).setScale(unit / 24);
+  const walker = scene.add.container(0, 0, [figure]).setScale(projection.halfWidth / 24);
+  if (name) {
+    walker.add(scene.add.text(0, -24, name, {
+      fontSize: '15px', color: '#fff4d6', stroke: '#122218', strokeThickness: 4,
+    }).setOrigin(0.5, 1));
+  }
   actors.add(walker);
+  return walker;
+}
+
+export function drawIsometricMap(
+  scene: Phaser.Scene, map: MapDocument, textures: ReadonlyMap<string, ProjectedTexture>, projection: Projection, relief: boolean,
+) {
+  const actors = drawIsometricTerrain(scene, map, textures, projection, relief);
+  const walker = createIsometricAvatar(scene, actors, projection, 0xffdb8e);
   return {
     place(cell?: MapCell) {
       walker.setVisible(Boolean(cell));

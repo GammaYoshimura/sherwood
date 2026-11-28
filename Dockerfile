@@ -12,6 +12,7 @@ COPY packages/world-renderer/package.json packages/world-renderer/package.json
 RUN PRISMA_SKIP_POSTINSTALL_GENERATE=1 pnpm install --frozen-lockfile
 COPY apps apps
 COPY packages packages
+COPY assets/examples/studio-claro.png assets/examples/studio-claro.png
 RUN pnpm --workspace-concurrency=1 -r run build
 
 FROM build AS server

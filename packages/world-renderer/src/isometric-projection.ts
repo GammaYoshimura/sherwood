@@ -1,4 +1,4 @@
-import type { MapCell, MapDocument, Point } from '@sherwood/shared';
+import type { MapCell, MapDocument, Movement, Point } from '@sherwood/shared';
 
 export function isometricProjection(map: Pick<MapDocument, 'width' | 'height' | 'tileSize'>) {
   const span = map.width + map.height;
@@ -11,13 +11,22 @@ export function isometricProjection(map: Pick<MapDocument, 'width' | 'height' | 
     y: origin.y + (x + y) * halfHeight,
   });
   const center = ({ x, y }: MapCell) => project(x + 0.5, y + 0.5);
-  const cellAt = ({ x, y }: Point): MapCell => {
+  const unproject = ({ x, y }: Point): Point => {
     const horizontal = (x - origin.x) / halfWidth;
     const vertical = (y - origin.y) / halfHeight;
-    return { x: Math.floor((vertical + horizontal) / 2), y: Math.floor((vertical - horizontal) / 2) };
+    return { x: (vertical + horizontal) / 2, y: (vertical - horizontal) / 2 };
+  };
+  const cellAt = (point: Point): MapCell => {
+    const { x, y } = unproject(point);
+    return { x: Math.floor(x), y: Math.floor(y) };
   };
   return {
     width: (span + 2) * halfWidth, height: Math.ceil(span * halfHeight + 3 * halfWidth),
-    origin, halfWidth, halfHeight, project, center, cellAt,
+    origin, halfWidth, halfHeight, project, center, unproject, cellAt,
   };
+}
+
+export function isometricMovement(screenX: number, screenY: number): Movement {
+  const direction = (value: number) => value === 0 ? 0 : value > 0 ? 1 : -1;
+  return { x: direction(screenY + screenX), y: direction(screenY - screenX) };
 }
