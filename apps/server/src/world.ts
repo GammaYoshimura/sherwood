@@ -1,8 +1,9 @@
-import { destinationIntent, isWalkable, keyboardIntent, SIMULATION_HZ, SPAWN, STEP_MS, stepPlayer } from '@sherwood/shared';
+import { destinationIntent, forestGeometry, isWalkable, keyboardIntent, SIMULATION_HZ, STEP_MS, stepPlayer } from '@sherwood/shared';
 import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
 import { playerInterest } from './world-interest.js';
+import type { WorldStage } from './world-maps.js';
 
 const MAX_PLAYERS = 100;
 const MAX_PENDING_INPUTS = 6;
@@ -13,8 +14,11 @@ export interface WorldSocketData {
   character: CharacterProfile;
   sessionId: string;
   expiresAt: number;
-  position: Point;
+  position: MapPosition;
+  stage?: WorldStage;
 }
+
+export interface MapPosition extends Point { mapId?: string }
 
 interface Actor {
   player: Player;
@@ -26,14 +30,16 @@ interface Actor {
   nextDestination?: DestinationIntent;
   route: Point[];
   rejected: number | null;
-  checkpoint: Point;
+  checkpoint: MapPosition;
+  stage?: WorldStage;
 }
 
 function advance(actor: Actor) {
+  const geometry = actor.stage?.geometry ?? forestGeometry;
   if (actor.nextDestination) {
     const { sequence, x, y } = actor.nextDestination;
     actor.nextDestination = undefined;
-    const route = findPath(actor.player, { x, y });
+    const route = findPath(actor.player, { x, y }, geometry);
     actor.route = route ?? [];
     actor.rejected = route ? null : sequence;
     actor.acknowledged = sequence;
@@ -44,7 +50,7 @@ function advance(actor: Actor) {
       if (input.x || input.y) {
         actor.route = [];
         actor.rejected = null;
-        stepPlayer(actor.player, input);
+        stepPlayer(actor.player, input, geometry);
         return;
       }
     }
@@ -54,38 +60,45 @@ function advance(actor: Actor) {
 
 export function attachWorld(
   io: Server<ClientEvents, ServerEvents, Record<string, never>, WorldSocketData>,
-  remember: (id: string, position: Point) => void,
+  remember: (id: string, position: MapPosition) => void,
   flush: () => void,
 ): () => void {
   const actors = new Map<string, Actor>();
   // Keep the latest disconnect available if a reconnect races the database write.
-  const recent = new Map<string, Point>();
+  const recent = new Map<string, MapPosition>();
   let tick = 0;
 
+  function location(actor: Actor): MapPosition {
+    const { x, y } = actor.player;
+    return actor.stage ? { x, y, mapId: actor.stage.mapId } : { x, y };
+  }
+
   function checkpoint(actor: Actor) {
-    const { id, x, y } = actor.player;
-    if (actor.checkpoint.x === x && actor.checkpoint.y === y) return;
-    actor.checkpoint = { x, y };
-    remember(id, actor.checkpoint);
+    const current = location(actor);
+    const { checkpoint } = actor;
+    if (checkpoint.x === current.x && checkpoint.y === current.y && checkpoint.mapId === current.mapId) return;
+    actor.checkpoint = current;
+    remember(actor.player.id, current);
   }
 
   io.on('connection', (socket) => {
-    const { character, sessionId, expiresAt, position } = socket.data;
+    const { character, sessionId, expiresAt, position, stage } = socket.data;
     const previous = actors.get(character.id);
     if (!previous && actors.size >= MAX_PLAYERS) {
       socket.disconnect();
       return;
     }
 
-    const saved = recent.get(character.id) ?? position;
-    const spawn = isWalkable(saved) ? saved : SPAWN;
+    const saved = previous ? location(previous) : recent.get(character.id) ?? position;
+    const geometry = stage?.geometry ?? forestGeometry;
+    const spawn = saved.mapId === stage?.mapId && isWalkable(saved, geometry) ? saved : geometry.spawn;
     recent.delete(character.id);
     const actor: Actor = {
-      player: previous?.player ?? {
+      player: {
         id: character.id,
         name: character.name,
         spriteId: character.spriteId,
-        ...spawn,
+        x: spawn.x, y: spawn.y,
       },
       socketId: socket.id,
       expiresAt,
@@ -95,9 +108,11 @@ export function attachWorld(
       route: [],
       rejected: null,
       checkpoint: previous?.checkpoint ?? position,
+      stage,
     };
     actors.set(character.id, actor);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
+    socket.emit('worldMap', stage?.id ?? null);
     if (previous) {
       const oldSocket = io.sockets.sockets.get(previous.socketId);
       oldSocket?.emit('worldClosed', 'replaced');
@@ -122,8 +137,7 @@ export function attachWorld(
     socket.on('disconnect', () => {
       if (actors.get(character.id) !== actor) return;
       actors.delete(character.id);
-      const { x, y } = actor.player;
-      recent.set(character.id, { x, y });
+      recent.set(character.id, location(actor));
       if (recent.size > MAX_RECENT_POSITIONS) recent.delete(recent.keys().next().value!);
       checkpoint(actor);
       flush();
@@ -140,7 +154,7 @@ export function attachWorld(
     }
     if (actors.size === 0) return;
 
-    const players: Player[] = [];
+    const rooms = new Map<string | undefined, Player[]>();
     for (const actor of actors.values()) {
       const socket = io.sockets.sockets.get(actor.socketId);
       if (actor.expiresAt <= wallClock) {
@@ -149,21 +163,26 @@ export function attachWorld(
         continue;
       }
       advance(actor);
-      players.push(actor.player);
+      const room = actor.stage?.id;
+      const players = rooms.get(room);
+      if (players) players.push(actor.player);
+      else rooms.set(room, [actor.player]);
     }
-    const nearby = playerInterest(players);
-    for (const player of players) {
-      const actor = actors.get(player.id)!;
-      const socket = io.sockets.sockets.get(actor.socketId);
-      if (!socket) continue;
-      socket.volatile.emit('world', { tick, players: nearby(player) });
-      socket.emit('movementState', {
-        x: player.x,
-        y: player.y,
-        acknowledged: actor.acknowledged,
-        destination: actor.route.at(-1) ?? null,
-        rejected: actor.rejected,
-      });
+    for (const players of rooms.values()) {
+      const nearby = playerInterest(players);
+      for (const player of players) {
+        const actor = actors.get(player.id)!;
+        const socket = io.sockets.sockets.get(actor.socketId);
+        if (!socket) continue;
+        socket.volatile.emit('world', { tick, players: nearby(player) });
+        socket.emit('movementState', {
+          x: player.x,
+          y: player.y,
+          acknowledged: actor.acknowledged,
+          destination: actor.route.at(-1) ?? null,
+          rejected: actor.rejected,
+        });
+      }
     }
   }, STEP_MS);
 

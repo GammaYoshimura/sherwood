@@ -7,6 +7,7 @@ import { registerStudioAssets } from './studio-assets.js';
 import { registerStudioMaps } from './studio-maps.js';
 import { registerStudioItems } from './studio-items.js';
 import { registerStudioEncounters } from './studio-encounters.js';
+import { registerWorldMapStudio } from './world-maps.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -38,4 +39,5 @@ export function registerStudio(app: FastifyInstance, database: PrismaClient, aut
   registerStudioMaps(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('draft'));
   registerStudioItems(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('draft'));
   registerStudioEncounters(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('draft'));
+  registerWorldMapStudio(app, database, auth.protectOrigin, requireCapability('read'), requireCapability('publish'));
 }

@@ -38,6 +38,7 @@ model Character {
   spriteId  String
   positionX Float    @default(480)
   positionY Float    @default(288)
+  positionMapId String? @db.Uuid
   createdAt DateTime @default(now())
 
   @@index([userId])
@@ -152,4 +153,21 @@ model StudioEncounterRevision {
   document    Json
 
   @@id([encounterId, revision])
+}
+
+model PublishedWorldMap {
+  id          String   @id @default(uuid()) @db.Uuid
+  mapId       String   @db.Uuid
+  revision    Int
+  name        String
+  manifest    Json
+  authorId    String   @db.Uuid
+  publishedAt DateTime @default(now())
+  active      ActiveWorldMap[]
+}
+
+model ActiveWorldMap {
+  slot      String @id
+  releaseId String @db.Uuid
+  release   PublishedWorldMap @relation(fields: [releaseId], references: [id])
 }

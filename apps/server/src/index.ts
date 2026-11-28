@@ -10,10 +10,12 @@ import { createPositionStore } from './positions.js';
 import { registerStudio } from './studio.js';
 import { attachWorld } from './world.js';
 import type { WorldSocketData } from './world.js';
+import { createWorldMaps, registerWorldMapContent } from './world-maps.js';
 
 const app = Fastify({ logger: true, trustProxy: (_address, hop) => hop === 0, bodyLimit: 16 * 1024 });
 const database = new PrismaClient();
 const positions = createPositionStore(database);
+const activeMap = createWorldMaps(database);
 const redis = createClient({
   url: process.env.REDIS_URL,
   disableOfflineQueue: true,
@@ -34,6 +36,7 @@ const auth = await registerAuth(app, database, redis, (sessionId) => {
   sockets.disconnectSockets();
 });
 registerStudio(app, database, auth);
+registerWorldMapContent(app, database);
 registerCharacters(app, database, auth, (id) => {
   const sockets = io.in(`character:${id}`);
   sockets.emit('worldClosed', 'deleted');
@@ -53,13 +56,14 @@ io.use(async (socket, next) => {
     if (!id.success) return next(new Error('character'));
     const character = await database.character.findUnique({
       where: { id: id.data, userId: session.user.id },
-      select: { ...characterFields, positionX: true, positionY: true },
+      select: { ...characterFields, positionX: true, positionY: true, positionMapId: true },
     });
     if (!character) return next(new Error('character'));
-    const { positionX, positionY, ...profile } = character;
+    const { positionX, positionY, positionMapId, ...profile } = character;
     socket.data = {
       character: profile,
-      position: { x: positionX, y: positionY },
+      position: { x: positionX, y: positionY, mapId: positionMapId ?? undefined },
+      stage: await activeMap(),
       sessionId: session.id,
       expiresAt: session.expiresAt.getTime(),
     };

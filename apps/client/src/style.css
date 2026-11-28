@@ -54,6 +54,7 @@ small, .controls, #connection { color: var(--muted); }
 .game-zoom button:disabled { cursor: default; }
 .game-zoom output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 #world { aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #5b775b; background: #0b1510; }
+#world > div { width: 100%; height: 100%; }
 #world canvas { display: block; image-rendering: pixelated; }
 kbd { border: 1px solid #617968; border-radius: 4px; padding: 1px 5px; }
 dialog { padding: 24px; width: min(440px, calc(100% - 32px)); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: 10px; }

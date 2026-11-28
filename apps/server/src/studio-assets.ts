@@ -11,6 +11,7 @@ const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const pageSize = 24;
 const listing = { id: true, name: true, category: true, width: true, height: true, bytes: true, revision: true } as const;
 const detail = { ...listing, metadata: true } as const;
+export const studioAssetRoot = resolve(process.env.STUDIO_ASSET_DIR ?? 'studio-assets');
 
 function defaultMetadata(width: number, height: number): AssetMetadata {
   return {
@@ -43,7 +44,7 @@ type Notice = (request: FastifyRequest, reply: FastifyReply, done: () => void) =
 export function registerStudioAssets(
   app: FastifyInstance, database: PrismaClient, protectOrigin: Notice, read: Guard, draft: Guard,
 ) {
-  const root = resolve(process.env.STUDIO_ASSET_DIR ?? 'studio-assets');
+  const root = studioAssetRoot;
   const prefix = '/api/studio/assets';
   const reading = { onRequest: [protectOrigin, read] };
   const editing = { onRequest: [protectOrigin, draft] };

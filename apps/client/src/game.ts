@@ -1,15 +1,14 @@
-import { APPEARANCES, interpolatePosition, isWalkable, SPAWN, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
+import { APPEARANCES, interpolatePosition, isWalkable, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
 import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, Player, Point, ServerEvents } from '@sherwood/shared';
 import { createIsometricAvatar, drawIsometricTerrain, isometricMovement } from '@sherwood/world-renderer';
 import Phaser from 'phaser';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import forestImage from '../../../assets/examples/studio-claro.png';
-import { forestMap, forestProjection, forestSheet, forestTilesetKey } from './forest-map.js';
 import { enableCameraZoom } from './camera-zoom.js';
+import { loadWorldContent } from './world-content.js';
+import type { WorldContent } from './world-content.js';
 
 const viewport = { width: 960, height: 540 };
-const toView = ({ x, y }: Point) => forestProjection.project(x / WORLD.cell, y / WORLD.cell);
 
 interface TimedSnapshot {
   players: Map<string, Player>;
@@ -35,12 +34,54 @@ export function startWorld(
   });
   let frames: WorldFrames = {};
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
+  const retry = document.querySelector<HTMLButtonElement>('#retry-world')!;
+  const surface = document.querySelector<HTMLElement>('#world')!;
   let game: Phaser.Game | undefined;
+  let mount: HTMLDivElement | undefined;
+  let release: string | null | undefined;
+  let loading: AbortController | undefined;
+  let mapName = '';
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
-  status.textContent = 'Entrando al claro…';
+  status.textContent = 'Entrando al mundo…';
   feedback.textContent = '';
+  retry.hidden = true;
+
+  function teardown() {
+    loading?.abort();
+    game?.destroy(true);
+    game = undefined;
+    mount?.remove();
+    mount = undefined;
+    mapName = '';
+  }
+
+  function load(releaseId: string | null) {
+    teardown();
+    release = releaseId;
+    const controller = new AbortController();
+    loading = controller;
+    retry.hidden = true;
+    feedback.textContent = '';
+    status.textContent = 'Cargando el mapa…';
+    void loadWorldContent(releaseId, controller.signal).then((content) => {
+      if (controller.signal.aborted) return;
+      mount = document.createElement('div');
+      surface.append(mount);
+      game = createGame(mount, content, () => frames, socket, characterId, feedback, controller.signal);
+      mapName = content.map.name;
+      status.textContent = mapName;
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      status.textContent = 'Mapa no disponible';
+      feedback.textContent = error instanceof Error ? error.message : 'No se pudo cargar el mapa.';
+      retry.hidden = false;
+    });
+  }
+
+  retry.addEventListener('click', () => { if (release !== undefined) load(release); }, { signal: controls.signal });
+  socket.on('worldMap', (releaseId) => { if (releaseId !== release) load(releaseId); });
 
   socket.on('connect', () => { retriedSession = false; });
   socket.on('connect_error', (error) => {
@@ -70,8 +111,11 @@ export function startWorld(
       players: new Map(world.players.map((player) => [player.id, player])),
       receivedAt: performance.now(),
     };
-    status.textContent = world.players.length === 1 ? '1 jugador en la zona' : `${world.players.length} jugadores en la zona`;
-    game ??= createGame(() => frames, socket, characterId, feedback, controls.signal);
+    if (mapName) {
+      const people = world.players.length === 1 ? '1 jugador en la zona' : `${world.players.length} jugadores en la zona`;
+      const message = `${mapName} · ${people}`;
+      if (status.textContent !== message) status.textContent = message;
+    }
   });
   socket.connect();
 
@@ -80,7 +124,8 @@ export function startWorld(
     controls.abort();
     socket.removeAllListeners();
     socket.disconnect();
-    game?.destroy(true);
+    teardown();
+    retry.hidden = true;
   };
 }
 
@@ -89,6 +134,8 @@ const colors = new Map<string, number>(Object.entries(APPEARANCES).map(([id, app
 }));
 
 function createGame(
+  parent: HTMLElement,
+  content: WorldContent,
   frames: () => WorldFrames,
   socket: Socket<ServerEvents, ClientEvents>,
   characterId: string,
@@ -97,18 +144,19 @@ function createGame(
 ) {
   return new Phaser.Game({
     type: Phaser.AUTO,
-    parent: 'world',
+    parent,
     ...viewport,
     backgroundColor: '#0b1510',
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new Forest(frames, socket, characterId, feedback, signal),
+    scene: new WorldScene(content, frames, socket, characterId, feedback, signal),
   });
 }
 
-class Forest extends Phaser.Scene {
+class WorldScene extends Phaser.Scene {
   constructor(
+    private content: WorldContent,
     private frames: () => WorldFrames,
     private socket: Socket<ServerEvents, ClientEvents>,
     private characterId: string,
@@ -127,17 +175,16 @@ class Forest extends Phaser.Scene {
   private sequence = 0;
   private nextInput = 0;
 
-  preload() {
-    this.load.image(forestTilesetKey, forestImage);
+  private toView({ x, y }: Point) {
+    return this.content.projection.project(x / WORLD.cell, y / WORLD.cell);
   }
 
   create() {
-    const image = this.textures.exists(forestTilesetKey) ? this.textures.get(forestTilesetKey).getSourceImage() : undefined;
-    const textures = image instanceof HTMLImageElement ? new Map([[forestTilesetKey, { asset: forestSheet, image }]]) : new Map();
-    this.terrain = drawIsometricTerrain(this, forestMap(), textures, forestProjection, true);
+    const { map, textures, geometry, projection } = this.content;
+    this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
     const camera = this.cameras.main;
-    const center = toView(this.frames().current?.players.get(this.characterId) ?? SPAWN);
-    camera.setBounds(0, 0, forestProjection.width, forestProjection.height);
+    const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
+    camera.setBounds(0, 0, projection.width, projection.height);
     enableCameraZoom(this, this.controls);
     camera.centerOn(center.x, center.y);
     this.keys = this.input.keyboard!.addKeys({
@@ -148,9 +195,9 @@ class Forest extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.socket.connected || !this.frames().movement || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
       const projected = camera.getWorldPoint(pointer.x, pointer.y);
-      const cell = forestProjection.unproject(projected);
+      const cell = projection.unproject(projected);
       const x = cell.x * WORLD.cell, y = cell.y * WORLD.cell;
-      if (x < 0 || y < 0 || x > WORLD.width || y > WORLD.height) return;
+      if (x < 0 || y < 0 || x > geometry.width || y > geometry.height) return;
       this.feedback.textContent = '';
       this.pending = [];
       this.requested = { x, y, sequence: ++this.sequence };
@@ -196,7 +243,7 @@ class Forest extends Phaser.Scene {
     const target = walking || this.pending.length ? null : this.requested ?? movement?.destination;
     this.targetRing.setVisible(Boolean(target));
     if (target) {
-      const point = toView(target);
+      const point = this.toView(target);
       this.targetRing.setPosition(point.x, point.y);
     }
 
@@ -218,7 +265,7 @@ class Forest extends Phaser.Scene {
       const firstAppearance = !marker;
       if (!marker) {
         marker = {
-          sprite: createIsometricAvatar(this, this.terrain.actors, forestProjection, colors.get(spriteId) ?? 0x94d3cf, name),
+          sprite: createIsometricAvatar(this, this.terrain.actors, this.content.projection, colors.get(spriteId) ?? 0x94d3cf, name),
           position: { x, y },
         };
         this.actors.set(id, marker);
@@ -227,12 +274,12 @@ class Forest extends Phaser.Scene {
       let position = interpolatePosition(previous?.players.get(id) ?? player, player, fraction);
       if (isLocal && movement) {
         const predicted = { x: movement.x, y: movement.y };
-        for (const input of this.pending) stepPlayer(predicted, input);
+        for (const input of this.pending) stepPlayer(predicted, input, this.content.geometry);
         const eased = interpolatePosition(marker.position, predicted, 1 - Math.exp(-delta / 28));
-        position = isWalkable(eased) ? eased : predicted;
+        position = isWalkable(eased, this.content.geometry) ? eased : predicted;
       }
       marker.position = position;
-      const point = toView(position);
+      const point = this.toView(position);
       const depth = point.y * 4 + (isLocal ? 1.1 : 1);
       marker.sprite.setPosition(point.x, point.y);
       if (marker.sprite.depth !== depth) marker.sprite.setDepth(depth);

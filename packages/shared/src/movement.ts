@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MapDocument } from './maps.js';
 
 export const SIMULATION_HZ = 20;
 export const STEP_MS = 1000 / SIMULATION_HZ;
@@ -29,22 +30,58 @@ export interface Point {
 export const SPAWN = { x: WORLD.width / 2, y: WORLD.height / 2 } as const;
 export const STEP_DISTANCE = WORLD.speed / SIMULATION_HZ;
 
-export function isWalkable({ x, y }: Point): boolean {
-  const radius = WORLD.playerRadius;
-  return x >= radius && x <= WORLD.width - radius && y >= radius && y <= WORLD.height - radius &&
-    !TREELINE.some((tree) => x + radius > tree.x && x - radius < tree.x + tree.width &&
-      y + radius > tree.y && y - radius < tree.y + tree.height);
+interface Obstacle extends Point { width: number; height: number }
+export interface WorldGeometry {
+  width: number;
+  height: number;
+  spawn: Point;
+  obstacles: (from: Point, to: Point) => Iterable<Obstacle>;
 }
 
-export function stepPlayer(player: Point, input: Movement): void {
+export const forestGeometry: WorldGeometry = { ...WORLD, spawn: SPAWN, obstacles: () => TREELINE };
+
+export function mapGeometry(map: MapDocument): WorldGeometry {
+  const { width, height, layers, spawns } = map;
+  const { cell, playerRadius } = WORLD;
+  const first = layers.collision.indexOf(false);
+  const start = spawns[0] ?? { x: first % width, y: Math.floor(first / width) };
+  return {
+    width: width * cell, height: height * cell,
+    spawn: { x: (start.x + 0.5) * cell, y: (start.y + 0.5) * cell },
+    *obstacles(from, to) {
+      const left = Math.max(0, Math.floor((Math.min(from.x, to.x) - playerRadius) / cell));
+      const top = Math.max(0, Math.floor((Math.min(from.y, to.y) - playerRadius) / cell));
+      const right = Math.min(width - 1, Math.floor((Math.max(from.x, to.x) + playerRadius) / cell));
+      const bottom = Math.min(height - 1, Math.floor((Math.max(from.y, to.y) + playerRadius) / cell));
+      for (let y = top; y <= bottom; y += 1) {
+        for (let x = left; x <= right; x += 1) {
+          if (layers.collision[y * width + x]) yield { x: x * cell, y: y * cell, width: cell, height: cell };
+        }
+      }
+    },
+  };
+}
+
+export function isWalkable(point: Point, geometry = forestGeometry): boolean {
+  const { x, y } = point;
+  const radius = WORLD.playerRadius;
+  if (!(x >= radius && x <= geometry.width - radius && y >= radius && y <= geometry.height - radius)) return false;
+  for (const obstacle of geometry.obstacles(point, point)) {
+    if (x + radius > obstacle.x && x - radius < obstacle.x + obstacle.width &&
+        y + radius > obstacle.y && y - radius < obstacle.y + obstacle.height) return false;
+  }
+  return true;
+}
+
+export function stepPlayer(player: Point, input: Movement, geometry = forestGeometry): void {
   const magnitude = Math.hypot(input.x, input.y);
   if (magnitude === 0) return;
 
   const stride = STEP_DISTANCE / magnitude;
   const nextX = player.x + input.x * stride;
   const nextY = player.y + input.y * stride;
-  if (isWalkable({ x: nextX, y: player.y })) player.x = nextX;
-  if (isWalkable({ x: player.x, y: nextY })) player.y = nextY;
+  if (isWalkable({ x: nextX, y: player.y }, geometry)) player.x = nextX;
+  if (isWalkable({ x: player.x, y: nextY }, geometry)) player.y = nextY;
 }
 
 export function interpolatePosition(from: Point, to: Point, fraction: number): Point {

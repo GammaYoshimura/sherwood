@@ -1,6 +1,5 @@
 import { emptyMap, tileKey, TREELINE, WORLD } from '@sherwood/shared';
 import type { MapDocument } from '@sherwood/shared';
-import { isometricProjection } from '@sherwood/world-renderer';
 
 const size = {
   width: WORLD.width / WORLD.cell,
@@ -16,7 +15,6 @@ export const forestSheet = {
   width: 128, height: 64,
   metadata: { grid: { width: 32, height: 32, margin: 0, spacing: 0 } },
 };
-export const forestProjection = isometricProjection(size);
 
 export function forestMap(): MapDocument {
   const map = emptyMap({ name: 'Claro', ...size });

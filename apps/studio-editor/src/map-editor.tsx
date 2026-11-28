@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { MAP_TILE_SIZES, MAX_MAP_SIDE, PORTAL_DIRECTIONS, TILE_LAYERS, ZONE_KINDS, tileKey } from '@sherwood/shared';
-import type { AssetPage, MapCell, MapDocument, MapLayer, MapNpcSpawn, MapPortal, MapSummary, MapZone, StudioAsset, StudioMap, Tile } from '@sherwood/shared';
+import type { AssetPage, MapCell, MapDocument, MapLayer, MapNpcSpawn, MapPortal, MapSummary, MapZone, StudioAsset, StudioMap, Tile, WorldMapRelease } from '@sherwood/shared';
 import type { TilesetTexture } from '@sherwood/world-renderer';
 import { studioRequest, StudioError } from './api.js';
 import type { Navigate } from './asset-library.js';
@@ -16,6 +16,7 @@ import { NpcPlacement } from './npc-placement.js';
 import './maps.css';
 
 const mapsPath = '/api/studio/maps';
+const worldMapPath = '/api/studio/world-map';
 const layerLabels: Record<MapLayer, string> = { ground: 'Suelo', detail: 'Decoración inferior', upper: 'Decoración superior', collision: 'Colisiones' };
 const directions = { north: 'Norte', east: 'Este', south: 'Sur', west: 'Oeste' };
 const maxUndo = 60;
@@ -142,8 +143,8 @@ function PaletteSheet({ id, onTexture, onTile }: { id: string; onTexture: (textu
   return <TilesetPalette texture={texture} frame={frame} onPick={setFrame} />;
 }
 
-export function MapEditor({ navigation, initialId, initialZoneId }: {
-  navigation: RefObject<Navigate>; initialId?: string; initialZoneId?: string;
+export function MapEditor({ navigation, initialId, initialZoneId, canPublish }: {
+  navigation: RefObject<Navigate>; initialId?: string; initialZoneId?: string; canPublish: boolean;
 }) {
   const [catalog, setCatalog] = useState<MapSummary[]>([]);
   const [opened, setOpened] = useState<StudioMap>();
@@ -152,6 +153,7 @@ export function MapEditor({ navigation, initialId, initialZoneId }: {
   const [busy, setBusy] = useState(false);
   const [listing, setListing] = useState(true);
   const [error, setError] = useState('');
+  const [active, setActive] = useState<WorldMapRelease | null>();
 
   useEffect(() => {
     if (initialId) void open(initialId);
@@ -163,6 +165,14 @@ export function MapEditor({ navigation, initialId, initialZoneId }: {
       if (!controller.signal.aborted) setCatalog(maps);
     }).catch((failure: unknown) => { if (!controller.signal.aborted) setError(messageFor(failure)); })
       .finally(() => { if (!controller.signal.aborted) setListing(false); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void studioRequest(worldMapPath, { signal: controller.signal }).then((response) => response.json())
+      .then(({ active: current }: { active: WorldMapRelease | null }) => { if (!controller.signal.aborted) setActive(current); })
+      .catch((failure: unknown) => { if (!controller.signal.aborted) setError(messageFor(failure)); });
     return () => controller.abort();
   }, []);
 
@@ -203,6 +213,9 @@ export function MapEditor({ navigation, initialId, initialZoneId }: {
   }
 
   return <div className="map-editor">
+    {active !== undefined && <p className="map-notice">
+      {active ? <>En juego <strong>{active.name}</strong> · Revisión {active.revision}</> : 'En juego está el claro de prueba.'}
+    </p>}
     <div className="map-library">
       <label>Borradores de mapas
         <select disabled={busy || listing} value={opened?.id ?? ''}
@@ -232,14 +245,15 @@ export function MapEditor({ navigation, initialId, initialZoneId }: {
     </form>}
     {error && <p className="error" role="alert">{error}</p>}
     {opened && <MapDraft key={openKey} record={opened} catalog={catalog} navigation={navigation} onSave={updateCatalog} switching={busy}
+      canPublish={canPublish} active={active} onPublish={setActive}
       initialZoneId={opened.id === initialId ? initialZoneId : undefined} />}
     {!opened && !creating && !listing && !catalog.length && <p className="empty">Crea el primer mapa para abrir el lienzo.</p>}
   </div>;
 }
 
-function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneId }: {
+function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneId, canPublish, active, onPublish }: {
   record: StudioMap; catalog: MapSummary[]; navigation: RefObject<Navigate>; onSave: (map: StudioMap) => void; switching: boolean;
-  initialZoneId?: string;
+  initialZoneId?: string; canPublish: boolean; active?: WorldMapRelease | null; onPublish: (release: WorldMapRelease) => void;
 }) {
   const [history, setHistory] = useState<DraftHistory>({ current: record.map, earlier: [], later: [] });
   const [saved, setSaved] = useState(record);
@@ -396,6 +410,20 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
     } catch (failure) { setError(messageFor(failure)); }
   }
 
+  async function publish() {
+    if (!window.confirm(`¿Publicar «${saved.map.name}» como mapa de entrada? Los jugadores que entren a partir de ahora se unirán a esta versión.`)) return;
+    setBusy(true);
+    setError('');
+    setStatus('');
+    try {
+      const response = await studioRequest(`${worldMapPath}/${saved.id}`, jsonRequest('POST', { revision: saved.revision }));
+      const release = await response.json() as WorldMapRelease;
+      onPublish(release);
+      setStatus('Mapa publicado. Vuelve a personajes y pulsa Jugar para entrar en esta versión.');
+    } catch (failure) { setError(messageFor(failure)); }
+    finally { setBusy(false); }
+  }
+
   const brush = layer === 'collision' ? tool !== 'erase' : tool === 'erase' ? null : tile;
 
   function apply(start: MapCell, end: MapCell, cells: MapCell[]) {
@@ -455,6 +483,9 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
         <button type="button" className="quiet" disabled={locked || !history.later.length} onClick={redo}>Rehacer</button>
         <button type="button" className="quiet" disabled={locked} onClick={() => { void download(); }}>Descargar JSON guardado</button>
         <button type="button" disabled={locked || !dirty} onClick={() => { void save(); }}>{busy ? 'Guardando…' : 'Guardar borrador'}</button>
+        {canPublish && <button type="button" className="quiet"
+          disabled={locked || dirty || (active?.mapId === saved.id && active.revision === saved.revision)}
+          onClick={() => { void publish(); }}>Publicar en el juego</button>}
       </div>
     </div>
     {previewing && <MapGamePreview map={draft} textures={textures} onClose={() => setPreviewing(false)} />}

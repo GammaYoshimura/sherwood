@@ -8,6 +8,7 @@ export * from './maps.js';
 export * from './items.js';
 export * from './npcs.js';
 export * from './quests.js';
+export * from './world-maps.js';
 
 export interface Player extends Point {
   id: string;
@@ -32,6 +33,7 @@ export interface MovementState extends Point {
 }
 
 export interface ServerEvents {
+  worldMap: (releaseId: string | null) => void;
   world: (snapshot: Snapshot) => void;
   movementState: (state: MovementState) => void;
   worldClosed: (reason: 'session' | 'replaced' | 'deleted') => void;

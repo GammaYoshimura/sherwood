@@ -108,7 +108,8 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
             <h2 id="module-heading">{current.title}</h2>
             <p>{current.description}</p>
             {current.id === 'assets' ? <AssetLibrary navigation={navigation} />
-              : current.id === 'maps' ? <MapEditor key={section} navigation={navigation} initialId={entryId} initialZoneId={detailId} />
+              : current.id === 'maps' ? <MapEditor key={section} navigation={navigation} initialId={entryId} initialZoneId={detailId}
+                canPublish={workspace.account.capabilities.includes('publish')} />
               : current.id === 'items' ? <ItemEditor key={entryId ?? 'items'} navigation={navigation} initialId={entryId} />
               : current.id === 'npcs' ? <EncounterEditor key={entryId ?? 'npcs'} navigation={navigation} initialId={entryId} />
               : current.id === 'quests' ? <QuestEditor key={entryId ?? 'quests'} navigation={navigation} initialId={entryId} />

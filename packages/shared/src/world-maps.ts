@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import { assetEdit, MAX_PNG_EDGE } from './assets.js';
+import { mapDocument } from './maps.js';
+import { studioRevision } from './studio.js';
+
+const worldTileset = z.object({
+  assetId: z.uuid(), revision: studioRevision,
+  name: assetEdit.shape.name,
+  width: z.int().positive().max(MAX_PNG_EDGE), height: z.int().positive().max(MAX_PNG_EDGE),
+  metadata: assetEdit.shape.metadata.pick({ grid: true }),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+export const worldMapManifest = z.object({ map: mapDocument, tilesets: z.array(worldTileset) });
+export const publishWorldMap = z.object({ revision: studioRevision });
+export type WorldMapManifest = z.infer<typeof worldMapManifest>;
+export type WorldTileset = z.infer<typeof worldTileset>;
+export interface WorldMapRelease {
+  id: string;
+  mapId: string;
+  revision: number;
+  name: string;
+  publishedAt: string;
+}
