@@ -2,6 +2,9 @@ import { frameRect, gridSize, TILE_LAYERS, tileKey } from '@sherwood/shared';
 import type { MapDocument, StudioAsset } from '@sherwood/shared';
 import type Phaser from 'phaser';
 
+export { isometricProjection } from './isometric-projection.js';
+export { drawIsometricMap } from './isometric-map.js';
+
 export interface TilesetTexture {
   asset: StudioAsset;
   image: HTMLImageElement;

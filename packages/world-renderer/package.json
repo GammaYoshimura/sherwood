@@ -4,7 +4,7 @@
   "type": "module",
   "exports": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "scripts": { "build": "tsc", "typecheck": "tsc --noEmit" },
+  "scripts": { "build": "tsc", "typecheck": "tsc --noEmit", "test": "node --test test/*.test.mjs" },
   "dependencies": { "@sherwood/shared": "workspace:*" },
   "peerDependencies": { "phaser": "3.90.0" },
   "devDependencies": { "typescript": "5.9.3" }

@@ -93,14 +93,19 @@
 .map-game-preview::backdrop { background: #050c08c7; }
 .map-game-preview header { display: flex; gap: 12px; justify-content: space-between; align-items: start; }
 .map-game-preview h3 { margin: 0; }
+.map-view-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.map-view-options button { min-height: 36px; }
+.map-view-options [aria-pressed="true"] { color: var(--accent); background: #293d2d; border-color: #9db882; }
+.map-view-description { margin-top: 6px; font-size: 0.88rem; }
 .map-game-surface {
-  height: min(62vh, 620px);
+  height: min(59vh, 610px);
   margin: 12px 0;
   overflow: hidden;
   background: #0b1510;
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+.map-game-host { width: 100%; height: 100%; }
 .map-game-surface canvas { display: block; image-rendering: pixelated; cursor: crosshair; }
 
 @media (max-width: 960px) {
