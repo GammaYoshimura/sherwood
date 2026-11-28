@@ -75,7 +75,7 @@ function drawAvatar(context: CanvasRenderingContext2D, point: MapCell) {
   context.fillRect(x + 6, y + 10, 2, 3);
 }
 
-export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool, selection, onDrag, onApply, npcs }: {
+export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool, selection, onDrag, onApply, npcs, focusZone }: {
   map: MapDocument;
   textures: Map<string, TilesetTexture>;
   zoom: number;
@@ -84,6 +84,7 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
   avatar: boolean;
   tool: MapTool;
   selection: Area | undefined;
+  focusZone?: MapZone;
   npcs: NpcOverlay;
   onDrag: (cells: MapCell[]) => void;
   onApply: (start: MapCell, end: MapCell, cells: MapCell[]) => void;
@@ -96,6 +97,14 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
   const width = map.width * cellSize, height = map.height * cellSize;
   const hoveredCell = hover && hover.x < map.width && hover.y < map.height ? hover : undefined;
   const effectiveZone = hoveredCell && winningZone(map.zones, hoveredCell);
+
+  useEffect(() => {
+    const view = viewport.current;
+    if (!view || !focusZone) return;
+    const scale = cellSize * zoom / 100;
+    view.scrollTo((focusZone.x + focusZone.width / 2) * scale - view.clientWidth / 2,
+      (focusZone.y + focusZone.height / 2) * scale - view.clientHeight / 2);
+  }, [focusZone?.id, focusZone?.x, focusZone?.y, focusZone?.width, focusZone?.height, zoom]);
 
   useEffect(() => {
     const context = canvas.current?.getContext('2d');
@@ -173,12 +182,12 @@ export function MapCanvas({ map, textures, zoom, grid, collisions, avatar, tool,
       const invalid = npcs.ready && (!npc || npc.retired);
       drawMarker(context, spawn, invalid ? '!' : 'N', invalid ? '#ff796c' : npc ? npcFactionColor[npc.faction] : '#dac7f3');
     }
-    const area = dragArea ?? selection ?? (hoveredCell && rectangle(hoveredCell, hoveredCell));
+    const area = dragArea ?? selection ?? focusZone ?? (hoveredCell && rectangle(hoveredCell, hoveredCell));
     if (area) {
       context.strokeStyle = '#fff0bc';
       context.strokeRect(area.x * cellSize + 1.5, area.y * cellSize + 1.5, area.width * cellSize - 3, area.height * cellSize - 3);
     }
-  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection, tool, npcs]);
+  }, [map, textures, width, height, grid, collisions, avatar, hoveredCell, dragArea, selection, tool, npcs, focusZone]);
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
     if (event.button !== 0 || gesture.current) return;

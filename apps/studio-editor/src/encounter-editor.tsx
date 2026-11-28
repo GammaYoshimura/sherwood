@@ -23,12 +23,13 @@ const factionRules = {
 };
 const options = (values: Record<string, string>) => Object.entries(values).map(([key, name]) => <option key={key} value={key}>{name}</option>);
 
-type EditContent<T> = (value: T, set: (value: T) => void) => ReactNode;
+type EditContent<T> = (value: T, set: (value: T) => void, id?: string) => ReactNode;
 type Parse<T> = (value: unknown) => { success: true; data: T } | { success: false; error: { issues: { message: string }[] } };
 
-function CatalogEditor<T extends NpcDocument | LootDocument>({ path, make, parse, render, navigation, label, describe }: {
+export function CatalogEditor<T extends { name: string }>({ path, make, parse, render, navigation, label, describe, initialId, onSaved }: {
   path: string; make: () => T; parse: Parse<T>; render: EditContent<T>; navigation: { current: Navigate };
   label: string; describe: (document: T) => string;
+  initialId?: string; onSaved?: () => void;
 }) {
   const [draft, setDraft] = useState<T>();
   const [current, setCurrent] = useState<EncounterDraft<T>>();
@@ -39,6 +40,9 @@ function CatalogEditor<T extends NpcDocument | LootDocument>({ path, make, parse
   const [filter, setFilter] = useState('');
   const catalog = useDirectory(path, encounterRows<T>, refresh);
   const dirty = Boolean(draft && JSON.stringify(draft) !== JSON.stringify(current?.document ?? make()));
+  useEffect(() => {
+    if (initialId) void request(`${path}/${initialId}`);
+  }, [initialId, path]);
   useEffect(() => {
     const guard: Navigate = (action) => {
       if (!busy && (!dirty || window.confirm('¿Descartar los cambios sin guardar?'))) action();
@@ -57,7 +61,9 @@ function CatalogEditor<T extends NpcDocument | LootDocument>({ path, make, parse
     try {
       const record = await (await studioRequest(endpoint, init)).json() as EncounterDraft<T>;
       setCurrent(record); setDraft(record.document);
-      if (init) { setRefresh((value) => value + 1); setStatus('Borrador guardado.'); }
+      if (init) {
+        setRefresh((value) => value + 1); setStatus('Borrador guardado.'); onSaved?.();
+      }
     } catch (failure) { setError(encounterError(failure)); }
     finally { setBusy(false); }
   }
@@ -96,14 +102,14 @@ function CatalogEditor<T extends NpcDocument | LootDocument>({ path, make, parse
           <button type="submit" disabled={busy || (Boolean(current) && !dirty)}>Guardar borrador</button>
         </header>
         <fieldset key={current ? `${current.id}:${current.revision}` : 'new'} disabled={busy}>
-          {render(draft, (value) => { setDraft(value); setStatus(''); })}
+          {render(draft, (value) => { setDraft(value); setStatus(''); }, current?.id)}
         </fieldset>
       </form> : <p className="empty">Selecciona un borrador o crea uno nuevo.</p>}
     </div>
   </>;
 }
 
-function NumberField({ label, value, min, max, step = 1, onChange }: {
+export function NumberField({ label, value, min, max, step = 1, onChange }: {
   label: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void;
 }) {
   return <label>{label}<input type="number" required value={value} min={min} max={max} step={step}
@@ -255,7 +261,7 @@ function LootFields({ draft, set, items }: { draft: LootDocument; set: (value: L
   </>;
 }
 
-export function EncounterEditor({ navigation }: { navigation: { current: Navigate } }) {
+export function EncounterEditor({ navigation, initialId }: { navigation: { current: Navigate }; initialId?: string }) {
   const [panel, setPanel] = useState<'npc' | 'loot'>('npc');
   const [version, setVersion] = useState(0);
   const loot = useDirectory(lootPath, lootRows, version);
@@ -269,7 +275,7 @@ export function EncounterEditor({ navigation }: { navigation: { current: Navigat
     </div>
     {(loot.error || items.error) && <p className="error" role="alert">{loot.error || items.error}</p>}
     {panel === 'npc' ? <CatalogEditor<NpcDocument> key="npcs" path={npcPath} make={npcNew} parse={(value) => npcDocument.safeParse(value)}
-      navigation={navigation} label="Nueva plantilla de NPC"
+      navigation={navigation} label="Nueva plantilla de NPC" initialId={initialId}
       describe={(doc) => doc.retired ? 'Retirado' : `${NPC_FACTIONS[doc.faction]} · Nivel ${doc.level}`}
       render={(draft, set) => <NpcFields draft={draft} set={set} loot={loot.items ?? []} items={items.items ?? []}
         navigate={(action) => navigation.current(action)} />} />

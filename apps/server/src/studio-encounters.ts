@@ -1,7 +1,9 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
-import { assetUpload, characterId, itemList, lootDocument, lootSave, npcDocument, npcSave } from '@sherwood/shared';
-import type { LootDocument, MapDocument, NpcDocument } from '@sherwood/shared';
+import { Prisma } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { assetUpload, characterId, itemList, lootDocument, lootSave, npcDocument, npcSave, questDocument, questSave } from '@sherwood/shared';
+import type { LootDocument, MapDocument, NpcDocument, QuestDocument } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { questReferenceError } from './studio-quests.js';
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 type Notice = (request: FastifyRequest, reply: FastifyReply, done: () => void) => void;
@@ -10,6 +12,7 @@ const selection = { id: true, revision: true, document: true } as const;
 const catalogs = [
   { kind: 'npc', path: '/api/studio/npcs', draft: npcDocument, save: npcSave },
   { kind: 'loot', path: '/api/studio/loot-tables', draft: lootDocument, save: lootSave },
+  { kind: 'quest', path: '/api/studio/quests', draft: questDocument, save: questSave },
 ];
 
 export async function npcSpawnError(database: Prisma.TransactionClient, map: MapDocument) {
@@ -36,7 +39,8 @@ export function registerStudioEncounters(
   const missing = (reply: FastifyReply) => reply.code(404).send({ message: 'El borrador no existe.' });
   const conflict = (reply: FastifyReply) => reply.code(409).send({ message: 'Otro editor guardó una revisión. Reabre el borrador para cargarla.' });
 
-  async function referenceError(document: NpcDocument | LootDocument) {
+  async function referenceError(database: Prisma.TransactionClient, document: NpcDocument | LootDocument | QuestDocument, id?: string) {
+    if ('story' in document) return questReferenceError(database, document, id);
     if ('entries' in document) {
       const ids = [...new Set(document.entries.map(({ itemId }) => itemId))];
       const count = await database.studioItem.count({ where: { id: { in: ids } } });
@@ -57,6 +61,7 @@ export function registerStudioEncounters(
 
   for (const catalog of catalogs) {
     const { kind, path } = catalog;
+    const isolation = kind === 'quest' ? { isolationLevel: Prisma.TransactionIsolationLevel.Serializable } : undefined;
     app.get(path, reading, async (request, reply) => {
       const query = itemList.safeParse(request.query);
       if (!query.success) return reply.code(400).send({ message: 'Revisa la búsqueda.' });
@@ -80,14 +85,22 @@ export function registerStudioEncounters(
       const parsed = catalog.draft.safeParse(request.body);
       if (!parsed.success) return reply.code(422).send({ message: parsed.error.issues[0]?.message ?? 'Revisa el borrador.' });
       const document = parsed.data;
-      const error = await referenceError(document);
-      if (error) return reply.code(422).send({ message: error });
-      return reply.code(201).send(await database.studioEncounter.create({
-        data: {
-          kind, name: document.name, document,
-          revisions: { create: { revision: 1, authorId: request.studioAccount!.id, document } },
-        }, select: selection,
-      }));
+      try {
+        const saved = await database.$transaction(async (transaction) => {
+          const error = await referenceError(transaction, document);
+          if (error) return { error };
+          return transaction.studioEncounter.create({
+            data: {
+              kind, name: document.name, document,
+              revisions: { create: { revision: 1, authorId: request.studioAccount!.id, document } },
+            }, select: selection,
+          });
+        }, isolation);
+        return 'error' in saved ? reply.code(422).send({ message: saved.error }) : reply.code(201).send(saved);
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return conflict(reply);
+        throw error;
+      }
     });
 
     app.put<Params>(`${path}/:id`, editing, async (request, reply) => {
@@ -98,19 +111,25 @@ export function registerStudioEncounters(
       if (!parsed.success) return reply.code(422).send({ message: parsed.error.issues[0]?.message ?? 'Revisa el borrador.' });
       const { revision, document } = parsed.data;
       if (revision !== current.revision) return conflict(reply);
-      const error = await referenceError(document);
-      if (error) return reply.code(422).send({ message: error });
-      const saved = await database.$transaction(async (transaction) => {
-        const result = await transaction.studioEncounter.updateMany({
-          where: { id: current.id, revision }, data: { name: document.name, document, revision: revision + 1 },
-        });
-        if (!result.count) return false;
-        await transaction.studioEncounterRevision.create({
-          data: { encounterId: current.id, revision: revision + 1, authorId: request.studioAccount!.id, document },
-        });
-        return true;
-      });
-      return saved ? { id: current.id, revision: revision + 1, document } : conflict(reply);
+      try {
+        const saved = await database.$transaction(async (transaction) => {
+          const error = await referenceError(transaction, document, current.id);
+          if (error) return { error };
+          const result = await transaction.studioEncounter.updateMany({
+            where: { id: current.id, revision }, data: { name: document.name, document, revision: revision + 1 },
+          });
+          if (!result.count) return null;
+          await transaction.studioEncounterRevision.create({
+            data: { encounterId: current.id, revision: revision + 1, authorId: request.studioAccount!.id, document },
+          });
+          return { id: current.id, revision: revision + 1, document };
+        }, isolation);
+        if (!saved) return conflict(reply);
+        return 'error' in saved ? reply.code(422).send({ message: saved.error }) : saved;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return conflict(reply);
+        throw error;
+      }
     });
   }
 }

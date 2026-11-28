@@ -12,7 +12,10 @@ const size = z.int().min(1).max(MAX_MAP_SIDE);
 const cell = z.object({ x: cellIndex, y: cellIndex });
 const tile = z.object({ assetId: z.uuid(), revision: studioRevision, frame: z.int().min(0).max(4095) });
 const tileLayer = z.array(tile.nullable()).max(MAX_MAP_SIDE ** 2);
-const zone = cell.extend({ width: size, height: size, kind: z.enum(ZONE_KINDS), priority: z.int().min(0).max(99) });
+const zone = cell.extend({
+  width: size, height: size, kind: z.enum(ZONE_KINDS), priority: z.int().min(0).max(99),
+  id: z.uuid().optional(), name: z.string().trim().max(100).optional(),
+});
 const portal = cell.extend({ targetMapId: z.uuid(), targetX: cellIndex, targetY: cellIndex, facing: z.enum(PORTAL_DIRECTIONS) });
 const npcSpawn = cell.extend({
   npcId: z.uuid(), respawnSeconds: z.int().min(0).max(86400), maxAlive: z.int().min(1).max(100),
@@ -47,9 +50,14 @@ export const mapDocument = mapCreate.extend({
   for (const entry of map.portals) {
     if (!inBounds(entry)) context.addIssue({ code: 'custom', path: ['portals'], message: 'Un portal está fuera del mapa.' });
   }
+  const zoneIds = new Set<string>();
   for (const area of map.zones) {
     if (area.x + area.width > map.width || area.y + area.height > map.height) {
       context.addIssue({ code: 'custom', path: ['zones'], message: 'Una zona está fuera del mapa.' });
+    }
+    if (area.id) {
+      if (zoneIds.has(area.id)) context.addIssue({ code: 'custom', path: ['zones'], message: 'Hay identificadores de zona repetidos.' });
+      zoneIds.add(area.id);
     }
   }
   const used = new Set<number>();
@@ -79,6 +87,7 @@ export type MapNpcSpawn = z.infer<typeof npcSpawn>;
 export type MapLayer = keyof MapDocument['layers'];
 export interface StudioMap { id: string; revision: number; map: MapDocument }
 export interface MapSummary { id: string; revision: number; name: string; width: number; height: number; tileSize: number }
+export interface MapZoneSummary { id: string; name: string; zones: (MapZone & { id: string })[] }
 
 export function emptyMap(setup: z.infer<typeof mapCreate>): MapDocument {
   const cells = setup.width * setup.height;

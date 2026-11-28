@@ -142,7 +142,9 @@ function PaletteSheet({ id, onTexture, onTile }: { id: string; onTexture: (textu
   return <TilesetPalette texture={texture} frame={frame} onPick={setFrame} />;
 }
 
-export function MapEditor({ navigation }: { navigation: RefObject<Navigate> }) {
+export function MapEditor({ navigation, initialId, initialZoneId }: {
+  navigation: RefObject<Navigate>; initialId?: string; initialZoneId?: string;
+}) {
   const [catalog, setCatalog] = useState<MapSummary[]>([]);
   const [opened, setOpened] = useState<StudioMap>();
   const [openKey, setOpenKey] = useState(0);
@@ -150,6 +152,10 @@ export function MapEditor({ navigation }: { navigation: RefObject<Navigate> }) {
   const [busy, setBusy] = useState(false);
   const [listing, setListing] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (initialId) void open(initialId);
+  }, [initialId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -225,13 +231,15 @@ export function MapEditor({ navigation }: { navigation: RefObject<Navigate> }) {
       </fieldset>
     </form>}
     {error && <p className="error" role="alert">{error}</p>}
-    {opened && <MapDraft key={openKey} record={opened} catalog={catalog} navigation={navigation} onSave={updateCatalog} switching={busy} />}
+    {opened && <MapDraft key={openKey} record={opened} catalog={catalog} navigation={navigation} onSave={updateCatalog} switching={busy}
+      initialZoneId={opened.id === initialId ? initialZoneId : undefined} />}
     {!opened && !creating && !listing && !catalog.length && <p className="empty">Crea el primer mapa para abrir el lienzo.</p>}
   </div>;
 }
 
-function MapDraft({ record, catalog, navigation, onSave, switching }: {
+function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneId }: {
   record: StudioMap; catalog: MapSummary[]; navigation: RefObject<Navigate>; onSave: (map: StudioMap) => void; switching: boolean;
+  initialZoneId?: string;
 }) {
   const [history, setHistory] = useState<DraftHistory>({ current: record.map, earlier: [], later: [] });
   const [saved, setSaved] = useState(record);
@@ -239,7 +247,8 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [layer, setLayer] = useState<MapLayer>('ground');
-  const [tool, setTool] = useState<MapTool>('brush');
+  const [tool, setTool] = useState<MapTool>(initialZoneId ? 'zone' : 'brush');
+  const [locatedZone, setLocatedZone] = useState(initialZoneId);
   const [tile, setTile] = useState<Tile>();
   const [texture, setTexture] = useState<TilesetTexture>();
   const [zoom, setZoom] = useState(100);
@@ -260,6 +269,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
   const npcDirectory = useDirectory(npcPath, npcRows);
   const npcCatalog = useMemo(() => new Map(npcDirectory.items?.map((entry) => [entry.id, entry])), [npcDirectory.items]);
   const draft = history.current;
+  const focusedZone = tool === 'zone' && locatedZone ? draft.zones.find(({ id }) => id === locatedZone) : undefined;
   const selectedNpc = draft.npcSpawns?.find((spawn) => npcCell && sameCell(spawn, npcCell));
   const npcOverlay = useMemo(() => ({ catalog: npcCatalog, ready: Boolean(npcDirectory.items), selected: selectedNpc }),
     [npcCatalog, npcDirectory.items, selectedNpc]);
@@ -405,7 +415,10 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
         if (clipboard?.layer === layer) commit((map) => pasteArea(map, start, clipboard));
         break;
       case 'zone':
-        if (draft.zones.length < 128) commit((map) => ({ ...map, zones: [...map.zones, { ...rectangle(start, end), kind: zoneKind, priority }] }));
+        if (draft.zones.length < 128) {
+          const id = crypto.randomUUID();
+          commit((map) => ({ ...map, zones: [...map.zones, { ...rectangle(start, end), kind: zoneKind, priority, id }] }));
+        }
         break;
       case 'spawn': {
         const existing = draft.spawns.find((point) => sameCell(start, point));
@@ -493,7 +506,7 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
     <div className="map-layout">
       <div className={locked ? 'map-locked' : undefined}>
         <MapCanvas map={dragPreview ?? draft} textures={textures} zoom={zoom} grid={showGrid} collisions={showCollisions}
-          avatar={showAvatar} tool={tool} selection={selection} npcs={npcOverlay} onApply={apply} onDrag={(cells) => {
+          avatar={showAvatar} tool={tool} selection={selection} focusZone={focusedZone} npcs={npcOverlay} onApply={apply} onDrag={(cells) => {
             if (!cells.length || locked || brush === undefined) setDragPreview(undefined);
             else setDragPreview((preview) => paint(preview ?? draft, layer, cells, brush));
           }} />
@@ -518,10 +531,26 @@ function MapDraft({ record, catalog, navigation, onSave, switching }: {
           <label>Prioridad<input type="number" value={priority} min={0} max={99}
             onChange={(event) => setPriority(Math.min(99, Math.max(0, Number(event.target.value) || 0)))} /></label>
           <p>Arrastra sobre el lienzo para dibujar una zona. En un solapamiento gana la prioridad más alta.</p>
-          {draft.zones.map((zone, index) => <div className="map-entry" key={index}>
+          {draft.zones.map((zone, index) => <div className="map-zone-row" key={zone.id ?? index}
+            data-located={Boolean(zone.id && zone.id === focusedZone?.id)}>
             <span>{ZONE_LABELS[zone.kind]} · {zone.x}, {zone.y} · P{zone.priority}</span>
-            <button type="button" className="quiet" disabled={locked} aria-label={`Quitar zona ${index + 1}`}
-              onClick={() => commit((map) => ({ ...map, zones: map.zones.filter((_, position) => position !== index) }))}>Quitar</button>
+            {zone.id ? <label>Nombre de zona<input value={zone.name ?? ''} maxLength={100} disabled={locked}
+              onChange={(event) => {
+                const name = event.target.value;
+                commit((map) => ({ ...map, zones: map.zones.map((entry, position) => position === index ? { ...entry, name } : entry) }));
+              }} /></label> : null}
+            <div className="map-entry">
+              <button type="button" className="quiet" disabled={locked} onClick={() => {
+                if (zone.id) setLocatedZone(zone.id);
+                else {
+                  const id = crypto.randomUUID();
+                  commit((map) => ({ ...map, zones: map.zones.map((entry, position) => position === index ? { ...entry, id } : entry) }));
+                  setLocatedZone(id);
+                }
+              }}>{zone.id ? 'Localizar' : 'Habilitar para misiones'}</button>
+              <button type="button" className="quiet" disabled={locked} aria-label={`Quitar zona ${index + 1}`}
+                onClick={() => commit((map) => ({ ...map, zones: map.zones.filter((_, position) => position !== index) }))}>Quitar</button>
+            </div>
           </div>)}
         </div>}
         {tool === 'portal' && <div className="map-panel">

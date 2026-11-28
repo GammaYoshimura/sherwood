@@ -8,6 +8,7 @@ import type { Navigate } from './asset-library.js';
 import { MapEditor } from './map-editor.js';
 import { ItemEditor } from './item-editor.js';
 import { EncounterEditor } from './encounter-editor.js';
+import { QuestEditor } from './quest-editor.js';
 import './style.css';
 
 function errorMessage(error: unknown) {
@@ -58,7 +59,7 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
   const [section, setSection] = useState(location.hash.slice(1));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [moduleId, entryId] = section.split('/');
+  const [moduleId, entryId, detailId] = section.split('/');
   const current = workspace.modules.find((module) => module.id === moduleId) ?? workspace.modules[0];
 
   useEffect(() => {
@@ -107,9 +108,10 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
             <h2 id="module-heading">{current.title}</h2>
             <p>{current.description}</p>
             {current.id === 'assets' ? <AssetLibrary navigation={navigation} />
-              : current.id === 'maps' ? <MapEditor navigation={navigation} />
+              : current.id === 'maps' ? <MapEditor key={section} navigation={navigation} initialId={entryId} initialZoneId={detailId} />
               : current.id === 'items' ? <ItemEditor key={entryId ?? 'items'} navigation={navigation} initialId={entryId} />
-              : current.id === 'npcs' ? <EncounterEditor navigation={navigation} />
+              : current.id === 'npcs' ? <EncounterEditor key={entryId ?? 'npcs'} navigation={navigation} initialId={entryId} />
+              : current.id === 'quests' ? <QuestEditor key={entryId ?? 'quests'} navigation={navigation} initialId={entryId} />
               : <p className="empty">Las herramientas de este módulo se incorporarán en las siguientes entregas.</p>}
           </section>
         )}

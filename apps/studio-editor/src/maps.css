@@ -80,6 +80,8 @@
 .map-destination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .map-entry { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.8rem; }
 .map-entry button { min-height: 30px; padding: 4px 8px; }
+.map-zone-row { display: grid; gap: 5px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.82rem; }
+.map-zone-row[data-located="true"] { border-color: #fff0bc; }
 .map-notice { margin-top: 12px; }
 .map-game-preview {
   width: min(940px, calc(100% - 24px));

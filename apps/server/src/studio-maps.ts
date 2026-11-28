@@ -4,6 +4,7 @@ import { assetEdit, characterId, gridSize, mapCreate, mapListQuery, studioRevisi
 import type { MapDocument, Tile } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { npcSpawnError } from './studio-encounters.js';
+import { questZoneRemovalError, zoneSummary } from './studio-quests.js';
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 type Notice = (request: FastifyRequest, reply: FastifyReply, done: () => void) => void;
@@ -88,6 +89,18 @@ export function registerStudioMaps(
     return { maps: maps.slice(0, size), hasMore: maps.length > size };
   });
 
+  app.get('/api/studio/quest-zones', reading, async (request, reply) => {
+    const parsed = mapListQuery.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ message: 'Revisa la página de zonas.' });
+    const size = 30;
+    const maps = await database.studioMap.findMany({
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      skip: (parsed.data.page - 1) * size, take: size + 1,
+      select: { id: true, name: true, document: true },
+    });
+    return { maps: maps.slice(0, size).map(zoneSummary).filter(({ zones }) => zones.length), hasMore: maps.length > size };
+  });
+
   app.post(prefix, editing, async (request, reply) => {
     const settings = mapCreate.safeParse(request.body);
     if (!settings.success) return reply.code(400).send({ message: 'Revisa el nombre, las dimensiones y el tamaño de la baldosa.' });
@@ -131,7 +144,7 @@ export function registerStudioMaps(
       // Portal edits and crops must validate against the same serial order.
       const result = await database.$transaction(async (transaction) => {
         const invalidPortal = await portalError(transaction, current.id, map);
-        const error = invalidPortal ?? await npcSpawnError(transaction, map) ??
+        const error = invalidPortal ?? await npcSpawnError(transaction, map) ?? await questZoneRemovalError(transaction, current.id, map) ??
           (shrinking ? await croppedDestinationError(transaction, current.id, map) : undefined);
         if (error) return { error };
 

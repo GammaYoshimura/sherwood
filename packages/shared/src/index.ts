@@ -7,6 +7,7 @@ export * from './assets.js';
 export * from './maps.js';
 export * from './items.js';
 export * from './npcs.js';
+export * from './quests.js';
 
 export interface Player extends Point {
   id: string;
