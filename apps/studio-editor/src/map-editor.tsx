@@ -525,6 +525,17 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
       </fieldset>
     </form>}
     {missing && <p className="map-notice error" role="alert">No se pudieron cargar todas las revisiones de los tilesets.</p>}
+    <details className="map-layer-guide">
+      <summary>Guía rápida de las capas 2.5D</summary>
+      <dl>
+        <div><dt>Suelo</dt><dd>Se dibuja plano. Úsalo para hierba, caminos, charcos y marcas del terreno.</dd></div>
+        <div><dt>Decoración inferior</dt><dd>Se levanta un poco sobre el suelo. Úsala para arbustos, cajas y piedras.</dd></div>
+        <div><dt>Decoración superior</dt><dd>Se dibuja más alta. Úsala para árboles, muros y postes.</dd></div>
+        <div><dt>Colisiones</dt><dd>Bloquean el paso. Píntalas aparte en la base de los objetos que deban detener al personaje.</dd></div>
+      </dl>
+      <p>En un muro, cada tramo se dibuja como una pieza independiente. Revisa las uniones y esquinas antes de usar esta capa para un edificio.</p>
+      <p>Abre <strong>Vista de juego</strong> y elige <strong>2.5D con relieve</strong> para revisar el resultado antes de publicar.</p>
+    </details>
     <fieldset className="map-options" disabled={locked}>
       <label>Capa activa
         <select value={layer} onChange={(event) => {
