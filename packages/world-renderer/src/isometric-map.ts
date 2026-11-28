@@ -1,10 +1,12 @@
-import { frameRect, gridSize, tileKey } from '@sherwood/shared';
+import { CHUNK_CELLS, frameRect, gridSize, tileKey } from '@sherwood/shared';
 import type { AssetGrid, MapCell, MapDocument, Point, Tile } from '@sherwood/shared';
 import type Phaser from 'phaser';
 import type { isometricProjection } from './isometric-projection.js';
 
 type Projection = ReturnType<typeof isometricProjection>;
 type ProjectedTexture = { asset: { width: number; height: number; metadata: { grid: AssetGrid } }; image: HTMLImageElement };
+type ViewBounds = Pick<Phaser.Geom.Rectangle, 'top' | 'right' | 'bottom' | 'left'>;
+type DecorationChunk = ViewBounds & { images: Phaser.GameObjects.Image[]; visible: boolean };
 
 function drawFloor(
   scene: Phaser.Scene, projection: Projection, key: string,
@@ -76,13 +78,16 @@ export function drawIsometricTerrain(
   });
 
   const actors = scene.add.layer().setDepth(1);
+  const chunks = new Map<number, DecorationChunk>();
+  const columns = Math.ceil(width / CHUNK_CELLS);
   if (relief) {
     const standing = (tiles: (Tile | null)[], upper: boolean) => {
       tiles.forEach((tile, index) => {
         if (!tile) return;
         const frame = frameOf(tile);
         if (!frame) return;
-        const point = projection.center({ x: index % width, y: Math.floor(index / width) });
+        const x = index % width, y = Math.floor(index / width);
+        const point = projection.center({ x, y });
         const sheet = scene.textures.exists(frame.key) ? scene.textures.get(frame.key) : scene.textures.addImage(frame.key, frame.image);
         if (!sheet) return;
         if (!sheet.has(frame.name)) sheet.add(frame.name, 0, frame.rect.x, frame.rect.y, frame.rect.width, frame.rect.height);
@@ -90,6 +95,19 @@ export function drawIsometricTerrain(
         const image = scene.add.image(point.x, point.y, frame.key, frame.name).setOrigin(0.5, 0.84)
           .setDisplaySize(size, size).setDepth(point.y * 4 + (upper ? 2 : 0));
         actors.add(image);
+        const key = Math.floor(y / CHUNK_CELLS) * columns + Math.floor(x / CHUNK_CELLS);
+        const left = point.x - size / 2, right = point.x + size / 2;
+        const top = point.y - size * 0.84, bottom = point.y + size * 0.16;
+        const chunk = chunks.get(key);
+        if (chunk) {
+          chunk.images.push(image);
+          chunk.left = Math.min(chunk.left, left);
+          chunk.right = Math.max(chunk.right, right);
+          chunk.top = Math.min(chunk.top, top);
+          chunk.bottom = Math.max(chunk.bottom, bottom);
+        } else {
+          chunks.set(key, { images: [image], left, right, top, bottom, visible: true });
+        }
       });
     };
     standing(map.layers.detail, false);
@@ -97,7 +115,19 @@ export function drawIsometricTerrain(
   } else if (map.layers.upper.some(Boolean)) {
     drawFloor(scene, projection, 'iso-upper', (context) => paint(context, map.layers.upper)).setDepth(2);
   }
-  return actors;
+  return {
+    actors,
+    cull(view: ViewBounds) {
+      const margin = 2 * unit;
+      for (const chunk of chunks.values()) {
+        const visible = chunk.right >= view.left - margin && chunk.left <= view.right + margin &&
+          chunk.bottom >= view.top - margin && chunk.top <= view.bottom + margin;
+        if (visible === chunk.visible) continue;
+        chunk.visible = visible;
+        for (const image of chunk.images) image.setVisible(visible);
+      }
+    },
+  };
 }
 
 export function createIsometricAvatar(
@@ -123,7 +153,7 @@ export function createIsometricAvatar(
 export function drawIsometricMap(
   scene: Phaser.Scene, map: MapDocument, textures: ReadonlyMap<string, ProjectedTexture>, projection: Projection, relief: boolean,
 ) {
-  const actors = drawIsometricTerrain(scene, map, textures, projection, relief);
+  const { actors } = drawIsometricTerrain(scene, map, textures, projection, relief);
   const walker = createIsometricAvatar(scene, actors, projection, 0xffdb8e);
   return {
     place(cell?: MapCell) {

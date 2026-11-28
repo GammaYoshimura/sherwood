@@ -47,9 +47,14 @@
           <button type="button" id="back" class="quiet">Volver a personajes</button>
           <p id="playing" class="playing"></p>
           <p id="connection" role="status"></p>
+          <div class="game-zoom" role="group" aria-label="Zoom de cámara">
+            <button type="button" id="zoom-out" class="quiet" aria-label="Alejar cámara" disabled>−</button>
+            <output id="zoom-value">160 %</output>
+            <button type="button" id="zoom-in" class="quiet" aria-label="Acercar cámara" disabled>+</button>
+          </div>
         </div>
         <div id="world" aria-label="Mapa de juego"></div>
-        <p class="controls">Haz clic en el mapa o muévete con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> y las flechas.</p>
+        <p class="controls">Muévete con clic, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas. Usa la rueda para cambiar el zoom.</p>
         <p id="movement-feedback" class="feedback" role="status"></p>
       </section>
       <dialog id="delete-confirmation">

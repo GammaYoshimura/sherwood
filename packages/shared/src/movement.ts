@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const SIMULATION_HZ = 20;
 export const STEP_MS = 1000 / SIMULATION_HZ;
 export const WORLD = { width: 960, height: 576, cell: 32, playerRadius: 12, speed: 150 };
+export const CHUNK_CELLS = 8;
 export const TREELINE = [
   { x: 288, y: 128, width: 96, height: 96 },
   { x: 640, y: 96, width: 128, height: 96 },

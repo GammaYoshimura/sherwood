@@ -49,7 +49,11 @@ small, .controls, #connection { color: var(--muted); }
 .gamebar p { margin: 0; }
 .playing { font-weight: 650; overflow-wrap: anywhere; }
 #connection { margin-left: auto; }
-#world { aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #5b775b; background: #0b1510; }
+.game-zoom { display: flex; align-items: center; gap: 7px; }
+.game-zoom button { width: 36px; min-height: 36px; padding: 2px; font-size: 1.1rem; }
+.game-zoom button:disabled { cursor: default; }
+.game-zoom output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+#world { aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #5b775b; background: #0b1510; }
 #world canvas { display: block; image-rendering: pixelated; }
 kbd { border: 1px solid #617968; border-radius: 4px; padding: 1px 5px; }
 dialog { padding: 24px; width: min(440px, calc(100% - 32px)); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: 10px; }

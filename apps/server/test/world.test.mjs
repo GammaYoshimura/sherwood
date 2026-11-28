@@ -106,6 +106,42 @@ test('dos clientes observan la ruta, su cancelación y la posición tras reconec
   assert.deepEqual((await reconnected)[0], { ...cancelled, acknowledged: 0 });
 });
 
+test('el servidor incorpora y retira a los jugadores al cruzar el área de proximidad', { timeout: 6000 }, async (t) => {
+  const http = createServer();
+  const server = new Server(http, { transports: ['websocket'] });
+  server.use((socket, next) => {
+    const id = socket.handshake.auth.id;
+    socket.data = {
+      character: { id, name: id, spriteId: 'amber', classId: 'warrior' },
+      sessionId: socket.id,
+      expiresAt: Date.now() + 5000,
+      position: { x: id === 'caminante' ? 100 : 895, y: SPAWN.y },
+    };
+    next();
+  });
+  const stop = attachWorld(server, () => {}, () => {});
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const url = `http://127.0.0.1:${http.address().port}`;
+  const options = { transports: ['websocket'], reconnection: false, forceNew: true };
+  const walker = connect(url, { ...options, auth: { id: 'caminante' } });
+  const watcher = connect(url, { ...options, auth: { id: 'vigía' } });
+  t.after(async () => { walker.disconnect(); watcher.disconnect(); stop(); await server.close(); });
+  await Promise.all([once(walker, 'connect'), once(watcher, 'connect')]);
+
+  const initial = await observe(watcher, 'world', ({ players }) => players.some(({ id }) => id === 'vigía'));
+  assert.deepEqual(initial.players.map(({ id }) => id), ['vigía']);
+  walker.emit('moveTo', { x: 160, y: SPAWN.y, sequence: 1 });
+  const joined = await observe(watcher, 'world', ({ players }) => players.some(({ id }) => id === 'caminante'));
+  assert.ok(joined.players.find(({ id }) => id === 'caminante').x >= 127);
+  await observe(walker, 'movementState', ({ x, destination }) => x === 160 && !destination);
+
+  walker.emit('moveTo', { x: 100, y: SPAWN.y, sequence: 2 });
+  await observe(watcher, 'world', ({ players }) => players.every(({ id }) => id !== 'caminante'));
+  const own = await observe(walker, 'movementState', ({ x, acknowledged }) => x < 127 && acknowledged === 2);
+  assert.equal(own.y, SPAWN.y);
+});
+
 function observe(socket, event, matches) {
   return new Promise((resolve, reject) => {
     const listener = (message) => {

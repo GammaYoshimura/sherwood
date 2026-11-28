@@ -2,6 +2,7 @@ import { destinationIntent, isWalkable, keyboardIntent, SIMULATION_HZ, SPAWN, ST
 import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
+import { playerInterest } from './world-interest.js';
 
 const MAX_PLAYERS = 100;
 const MAX_PENDING_INPUTS = 6;
@@ -150,10 +151,13 @@ export function attachWorld(
       advance(actor);
       players.push(actor.player);
     }
-    io.volatile.emit('world', { tick, players });
+    const nearby = playerInterest(players);
     for (const player of players) {
       const actor = actors.get(player.id)!;
-      io.sockets.sockets.get(actor.socketId)?.emit('movementState', {
+      const socket = io.sockets.sockets.get(actor.socketId);
+      if (!socket) continue;
+      socket.volatile.emit('world', { tick, players: nearby(player) });
+      socket.emit('movementState', {
         x: player.x,
         y: player.y,
         acknowledged: actor.acknowledged,
