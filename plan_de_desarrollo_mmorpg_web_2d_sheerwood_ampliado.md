@@ -332,6 +332,8 @@ En desarrollo, abre **Claro de prueba** desde **Mapas**. Sobre el lienzo puedes 
 
 **Vista de juego** abre el borrador actual en Phaser, con los cambios pendientes. Pulsa una celda libre o enfoca el mapa y usa las flechas para mover al personaje. En Chromium se comprobó que aparece sobre el suelo y la decoración inferior, se oculta bajo las copas y conserva su posición al pulsar una celda bloqueada.
 
+La misma ventana permite alternar entre **Cenital 2D**, **Isométrica** y **2.5D con relieve**. Las tres vistas comparten el borrador, la posición del personaje y las colisiones. La isométrica proyecta el terreno en rombos. La variante con relieve sitúa la decoración en vertical y la ordena con el personaje según su posición. Sirve para evaluar la perspectiva con los recursos actuales.
+
 Se comprobó el recorrido de edición, guardado y reapertura en Chromium. Las pruebas versionadas cubren [herramientas y prioridades](apps/studio-editor/test/map-tools.test.mjs) y [permisos, persistencia y exportación por revisión](apps/server/test/studio-maps.integration.mjs).
 
 <a id="bloque-12"></a>
