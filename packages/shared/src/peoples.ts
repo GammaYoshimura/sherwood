@@ -6,9 +6,13 @@ const identity = {
   name, description: z.string().trim().max(4000), available: z.boolean(),
   icon: z.object({ assetId: z.uuid(), revision: studioRevision }).nullable(),
 };
-export const factionDocument = z.object({ ...identity });
+export const factionDocument = z.object({ ...identity,
+  relations: z.array(z.object({ factionId: z.uuid(), attitude: z.enum(['friendly', 'neutral', 'hostile']) })).max(100)
+    .refine((rows) => new Set(rows.map((row) => row.factionId)).size === rows.length, 'Hay relaciones repetidas.').optional(),
+});
 export const raceDocument = z.object({ ...identity, factionId: z.uuid().nullable(),
   classIds: z.array(z.uuid()).max(100).refine((ids) => new Set(ids).size === ids.length, 'Hay clases repetidas.'),
+  start: z.object({ mapId: z.uuid(), x: z.int().min(0).max(63), y: z.int().min(0).max(63) }).nullable().optional(),
 });
 export const factionSave = z.object({ revision: studioRevision.max(2147483646), document: factionDocument });
 export const raceSave = z.object({ revision: studioRevision.max(2147483646), document: raceDocument });

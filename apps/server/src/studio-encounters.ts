@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
-import { assetUpload, characterId, classDocument, classSave, factionDocument, factionSave, itemList, lootDocument, lootSave, npcDocument, npcSave, questDocument, questSave, raceDocument, raceSave, skillDocument, skillSave } from '@sherwood/shared';
+import { assetUpload, characterId, classDocument, classSave, factionDocument, factionSave, isWalkable, itemList, lootDocument, lootSave, mapDocument, mapGeometry, npcDocument, npcSave, questDocument, questSave, raceDocument, raceSave, skillDocument, skillSave, WORLD } from '@sherwood/shared';
 import type { ClassDocument, FactionDocument, LootDocument, MapDocument, NpcDocument, QuestDocument, RaceDocument, SkillDocument } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { questReferenceError } from './studio-quests.js';
@@ -54,6 +54,24 @@ export function registerStudioEncounters(
         if (document.factionId && !await database.studioEncounter.findFirst({ where: { id: document.factionId, kind: 'faction' } })) return 'La facción seleccionada no existe.';
         const count = await database.studioEncounter.count({ where: { kind: 'class', id: { in: document.classIds } } });
         if (count !== document.classIds.length) return 'Una clase seleccionada no existe.';
+        if (document.start) {
+          const { mapId, x, y } = document.start;
+          const record = await database.studioMap.findUnique({ where: { id: mapId }, select: { name: true, document: true } });
+          const map = mapDocument.safeParse(record?.document);
+          if (!map.success || x >= map.data.width || y >= map.data.height ||
+            !isWalkable({ x: (x + 0.5) * WORLD.cell, y: (y + 0.5) * WORLD.cell }, mapGeometry(map.data))) {
+            return `El inicio en «${record?.name ?? 'mapa inexistente'}» (${x}, ${y}) no es transitable.`;
+          }
+        }
+      } else if (document.relations?.length) {
+        for (const relation of document.relations) {
+          if (relation.factionId === id) return 'Una facción no puede establecer una relación consigo misma.';
+          const other = await database.studioEncounter.findFirst({ where: { id: relation.factionId, kind: 'faction' }, select: { name: true, document: true } });
+          const parsed = factionDocument.safeParse(other?.document);
+          if (!parsed.success) return 'Una facción relacionada no existe.';
+          const reciprocal = parsed.data.relations?.find((entry) => entry.factionId === id);
+          if (reciprocal && reciprocal.attitude !== relation.attitude) return `La relación con «${other!.name}» contradice la relación guardada en esa facción.`;
+        }
       }
       return;
     }
@@ -87,7 +105,7 @@ export function registerStudioEncounters(
 
   for (const catalog of catalogs) {
     const { kind, path } = catalog;
-    const isolation = kind === 'quest' ? { isolationLevel: Prisma.TransactionIsolationLevel.Serializable } : undefined;
+    const isolation = ['quest', 'faction', 'race'].includes(kind) ? { isolationLevel: Prisma.TransactionIsolationLevel.Serializable } : undefined;
     app.get(path, reading, async (request, reply) => {
       const query = itemList.safeParse(request.query);
       if (!query.success) return reply.code(400).send({ message: 'Revisa la búsqueda.' });
