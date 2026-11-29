@@ -9,6 +9,7 @@ export * from './items.js';
 export * from './npcs.js';
 export * from './quests.js';
 export * from './classes.js';
+export * from './skills.js';
 export * from './world-maps.js';
 
 export const JUMP_TICKS = 12;
