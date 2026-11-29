@@ -45,22 +45,24 @@
         </div>
       </section>
       <section id="game" aria-label="Juego" hidden>
-        <div class="gamebar">
-          <button type="button" id="back" class="quiet">Volver a personajes</button>
-          <p id="playing" class="playing"></p>
-          <p id="connection" role="status"></p>
+        <div class="debug-panel" aria-label="Información de depuración">
+          <span class="debug-tag">DEBUG</span><span id="playing"></span><span id="connection" role="status"></span>
           <div class="game-zoom" role="group" aria-label="Zoom de cámara">
             <button type="button" id="zoom-out" class="quiet" aria-label="Alejar cámara" disabled>−</button>
             <output id="zoom-value">160 %</output>
             <button type="button" id="zoom-in" class="quiet" aria-label="Acercar cámara" disabled>+</button>
           </div>
         </div>
-        <section class="vitals" aria-label="Estado del personaje">
-          <div class="vital"><div class="vital-label"><span>Salud</span><output id="health-value">100 / 100</output></div><div class="meter health-meter" role="progressbar" aria-label="Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-fill"></span></div></div>
-          <div class="vital"><div class="vital-label"><span id="resource-label">Maná</span><output id="resource-value">100 / 100</output></div><div class="meter resource-meter" role="progressbar" aria-label="Maná" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="resource-fill"></span></div></div>
-        </section>
         <div class="world-frame">
           <div id="world" aria-label="Mapa de juego"></div>
+          <section class="player-hud" aria-label="Estado del personaje">
+            <div id="player-portrait" aria-label="Retrato del personaje"><span id="portrait-initials">??</span></div>
+            <div class="vitals">
+              <div class="vital"><div class="vital-label"><span>Salud</span><output id="health-value">100 / 100</output></div><div class="meter health-meter" role="progressbar" aria-label="Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-fill"></span></div></div>
+              <div class="vital"><div class="vital-label"><span id="resource-label">Maná</span><output id="resource-value">100 / 100</output></div><div class="meter resource-meter" role="progressbar" aria-label="Maná" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="resource-fill"></span></div></div>
+            </div>
+          </section>
+          <div class="action-bar" aria-label="Barra de acciones"><button type="button" disabled title="Habilidad pendiente"><kbd>1</kbd><span>✦</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>2</kbd><span>◈</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>3</kbd><span>✹</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>4</kbd><span>❖</span></button></div>
           <aside class="minimap-panel" aria-label="Minimapa">
             <div class="minimap-heading"><span>Mapa local</span><button id="minimap-toggle" type="button" class="quiet" aria-expanded="true" aria-controls="minimap-content" aria-label="Ocultar minimapa">−</button></div>
             <div id="minimap-content">
@@ -69,7 +71,7 @@
             </div>
           </aside>
         </div>
-        <p class="controls">Muévete con clic, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas. Salta con <kbd>Espacio</kbd>. Sobre un portal, cruza con <kbd>E</kbd>. Cambia el zoom con la rueda.</p>
+        <p class="controls">WASD moverse · Espacio saltar · E portal · rueda zoom</p>
         <p id="portal-hint" class="feedback" role="status" hidden>Pulsa E para cruzar el portal.</p>
         <p id="movement-feedback" class="feedback" role="status"></p>
         <button type="button" id="retry-world" class="quiet" hidden>Volver a cargar el mapa</button>
