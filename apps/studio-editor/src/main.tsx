@@ -10,6 +10,7 @@ import { ItemEditor } from './item-editor.js';
 import { EncounterEditor } from './encounter-editor.js';
 import { QuestEditor } from './quest-editor.js';
 import { ClassEditor } from './class-editor.js';
+import { PeoplesEditor } from './peoples-editor.js';
 import './style.css';
 
 function errorMessage(error: unknown) {
@@ -115,6 +116,7 @@ function Editor({ workspace, onLogout }: { workspace: Workspace; onLogout: () =>
               : current.id === 'npcs' ? <EncounterEditor key={entryId ?? 'npcs'} navigation={navigation} initialId={entryId} />
               : current.id === 'quests' ? <QuestEditor key={entryId ?? 'quests'} navigation={navigation} initialId={entryId} />
               : current.id === 'classes' ? <ClassEditor key={entryId ?? 'classes'} navigation={navigation} initialId={entryId} />
+              : current.id === 'peoples' ? <PeoplesEditor navigation={navigation} />
               : <p className="empty">Las herramientas de este módulo se incorporarán en las siguientes entregas.</p>}
           </section>
         )}

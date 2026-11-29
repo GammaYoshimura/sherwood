@@ -24,6 +24,7 @@ export const STUDIO_MODULES = [
   { id: 'items', title: 'Objetos', description: 'Equipo, consumibles y materiales.' },
   { id: 'quests', title: 'Misiones', description: 'Objetivos, diálogos y recompensas.' },
   { id: 'classes', title: 'Clases y habilidades', description: 'Arquetipos, progresión y acciones de combate.' },
+  { id: 'peoples', title: 'Facciones y razas', description: 'Identidades, alianzas y clases disponibles.' },
 ] as const;
 
 export type StudioModule = (typeof STUDIO_MODULES)[number];
