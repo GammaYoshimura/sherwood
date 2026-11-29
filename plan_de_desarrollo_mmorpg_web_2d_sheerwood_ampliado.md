@@ -1,10 +1,10 @@
 # Sherwood · Plan de desarrollo del MMORPG web 2D
 
-**530 micromilestones verificables · 38 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
+**590 micromilestones verificables · 42 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
 
 ## Estado actual
 
-**151 de 530 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
+**151 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
@@ -12,6 +12,8 @@
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
 | [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 8/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
+
+Los 60 hitos de la ampliación de facciones y razas están pendientes y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -27,13 +29,15 @@ Las casillas marcadas corresponden a criterios verificados. Cada entrega actuali
 | [5 · Contenido y preparación de producción](#fase-5) | 0432–0503 | Los cuatro mapas, la infraestructura y los procedimientos de recuperación están probados. |
 | [6 · Beta, lanzamiento y operación](#fase-6) | 0504–0530 | La versión abre al público y la guardia completa la primera semana de seguimiento. |
 
+| [Ampliación · Facciones y razas](#ampliacion-facciones-razas) | 0531–0590 | El equipo define facciones y razas, sus zonas iniciales y relaciones, y el jugador crea y desarrolla su personaje con ellas. |
+
 ## Alcance y decisiones de partida
 
 Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D original. World of Warcraft es la referencia de género para los arquetipos de clase, la selección de objetivos, la progresión por misiones, el equipo y el juego en grupo. La ambientación, los mapas, la narrativa, el arte y la interfaz tienen identidad propia.
 
 La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
 
-El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0530**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
+El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0590**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
 
@@ -953,3 +957,97 @@ Para los mapas grandes publicados queda cargar el terreno y los recursos por blo
 - [ ] **MM-0528** Ensayar el primer parche de contenido → Staff versiona un ajuste de misión en preproducción, valida progreso previo y comprueba su reversión.
 - [ ] **MM-0529** Programar mantenimiento periódico → El calendario asigna responsables a restauraciones de prueba, revisión de capacidad, parches y moderación.
 - [ ] **MM-0530** Cerrar la entrega 1.0 → La ficha final enlaza la versión instalada, evidencia de aceptación, manual operativo y pendientes con responsable.
+
+<a id="ampliacion-facciones-razas"></a>
+
+## Ampliación · Facciones, razas y clases
+
+Estos bloques amplían el alcance de la versión 1.0. Sus identificadores continúan la numeración existente para preservar referencias. Los bloques se ejecutan cuando sus dependencias están disponibles, antes de la validación de beta. Las facciones, razas, reglas sociales y zonas concretas se decidirán al diseñar el mundo.
+
+<a id="bloque-39"></a>
+
+### 39 · Modelo de facciones y razas
+
+**Base de trabajo** — bloques 02, 03, 04.
+
+- [ ] **MM-0531** Definir la identidad de facción → Cada facción tiene ID estable, nombre, descripción, emblema y estado de disponibilidad.
+- [ ] **MM-0532** Definir la identidad de raza → Cada raza tiene ID estable, nombre, descripción, icono y estado de disponibilidad.
+- [ ] **MM-0533** Asignar raza a facción → Una raza selecciona una facción existente y el contrato conserva ambos identificadores.
+- [ ] **MM-0534** Definir relaciones entre facciones → Una matriz expresa relaciones amistosas, neutrales u hostiles entre dos facciones.
+- [ ] **MM-0535** Validar relaciones entre facciones → Una relación incompleta o contradictoria produce un error que identifica ambas facciones.
+- [ ] **MM-0536** Definir relaciones con NPC → Un NPC usa una facción identificable y una relación consultable para cada facción de jugador.
+- [ ] **MM-0537** Conservar identidades al renombrar → Renombrar una raza o facción mantiene intactas las referencias por ID.
+- [ ] **MM-0538** Definir disponibilidad de razas → Una raza oculta deja de ofrecerse para personajes nuevos y conserva sus fichas existentes.
+- [ ] **MM-0539** Definir combinaciones permitidas → La matriz por raza lista las clases seleccionables mediante identificadores estables.
+- [ ] **MM-0540** Validar referencias de clases → Eliminar o retirar una clase usada por una raza produce un diagnóstico con su nombre.
+- [ ] **MM-0541** Describir rasgos raciales → Una raza conserva nombre, descripción y referencias a sus rasgos configurables.
+- [ ] **MM-0542** Definir apariencia por raza → Cada raza referencia sus apariencias y recursos visuales disponibles.
+- [ ] **MM-0543** Definir zona inicial racial → Una raza referencia un mapa publicado y un punto de aparición identificable.
+- [ ] **MM-0544** Validar el punto inicial → Un inicio bloqueado, fuera del mapa o inexistente identifica raza, mapa y coordenadas.
+- [ ] **MM-0545** Definir reglas de compatibilidad → Una revisión incompatible de raza o facción exige migración o conservación de la anterior.
+
+<a id="bloque-40"></a>
+
+### 40 · Herramientas de facciones y razas en Studio
+
+**Base de trabajo** — bloques 09, 10, 11, 15, 39.
+
+- [ ] **MM-0546** Crear catálogo de facciones → Un GM crea, busca y reabre una facción como borrador versionado.
+- [ ] **MM-0547** Editar ficha de facción → Nombre, descripción y emblema se conservan tras guardar y reabrir.
+- [ ] **MM-0548** Configurar relaciones → El editor muestra una matriz editable y valida cada relación antes de guardar.
+- [ ] **MM-0549** Crear catálogo de razas → Un GM crea, busca y reabre una raza como borrador versionado.
+- [ ] **MM-0550** Vincular facción a raza → La ficha ofrece facciones existentes y conserva la elegida tras reabrir.
+- [ ] **MM-0551** Seleccionar clases por raza → El autor activa y desactiva clases y ve las combinaciones resultantes.
+- [ ] **MM-0552** Configurar apariencias raciales → El autor selecciona las apariencias disponibles y previsualiza sus recursos.
+- [ ] **MM-0553** Asignar rasgos a una raza → Una lista permite seleccionar rasgos existentes y consultar sus descripciones.
+- [ ] **MM-0554** Elegir mapa inicial → La ficha selecciona un mapa existente y muestra sus puntos de aparición.
+- [ ] **MM-0555** Seleccionar punto inicial → El autor localiza el punto de una raza sobre el mapa y guarda su referencia.
+- [ ] **MM-0556** Mostrar dependencias de raza → La ficha enlaza facción, clases, apariencias, rasgos y mapa inicial.
+- [ ] **MM-0557** Mostrar dependencias de facción → La ficha enumera razas, NPC y contenido que usan esa facción.
+- [ ] **MM-0558** Previsualizar selección de personaje → El equipo recorre facción, raza, apariencia y clase con los borradores cargados.
+- [ ] **MM-0559** Validar una publicación racial → Una combinación sin clase o un inicio no válido bloquea la publicación con detalle.
+- [ ] **MM-0560** Versionar y revertir contenido → Publicar y revertir conserva las referencias completas de facciones y razas.
+
+<a id="bloque-41"></a>
+
+### 41 · Creación de personaje y mundo
+
+**Base de trabajo** — bloques 06, 07, 16, 17, 39, 40.
+
+- [ ] **MM-0561** Mostrar facciones disponibles → La creación presenta nombre, emblema y descripción de cada facción habilitada.
+- [ ] **MM-0562** Filtrar razas por facción → Elegir facción actualiza la lista y evita seleccionar razas ajenas.
+- [ ] **MM-0563** Mostrar ficha racial → Elegir raza presenta descripción, rasgos, apariencias y lugar de origen.
+- [ ] **MM-0564** Filtrar clases por raza → El formulario presenta exclusivamente las clases permitidas para la raza elegida.
+- [ ] **MM-0565** Seleccionar apariencia racial → La vista previa cambia de apariencia sin perder la selección de raza.
+- [ ] **MM-0566** Validar combinaciones en servidor → Una petición manipulada con raza o clase no permitida recibe rechazo y no crea ficha.
+- [ ] **MM-0567** Guardar facción y raza → La ficha persistida conserva sus identificadores y versión de contenido.
+- [ ] **MM-0568** Mantener personajes anteriores → La migración asigna un origen definido a personajes previos y conserva su progreso.
+- [ ] **MM-0569** Crear personaje en su origen → Un personaje nuevo aparece en el mapa y punto inicial de su raza.
+- [ ] **MM-0570** Recuperar ubicación posterior → Tras desplazarse y volver a entrar, el personaje recupera la ubicación guardada.
+- [ ] **MM-0571** Resolver origen no disponible → Un inicio retirado devuelve un error recuperable sin crear una ficha incompleta.
+- [ ] **MM-0572** Mostrar identidad de otros personajes → La ficha visible de otro jugador presenta raza y facción según la configuración.
+- [ ] **MM-0573** Aplicar actitud de NPC → Un NPC responde con la relación correspondiente a la facción del personaje.
+- [ ] **MM-0574** Aplicar restricciones de contenido → Una misión o entrada restringida muestra el motivo cuando el personaje no cumple el requisito.
+- [ ] **MM-0575** Probar dos orígenes completos → Dos personajes de razas distintas aparecen en sus zonas y conservan selección y posición tras reconectar.
+
+<a id="bloque-42"></a>
+
+### 42 · Reglas sociales, pruebas y entrega
+
+**Base de trabajo** — bloques 18, 19, 24, 25, 26, 37, 39, 40, 41.
+
+- [ ] **MM-0576** Definir reglas de agrupación → La configuración decide si personajes de facciones distintas pueden formar grupo.
+- [ ] **MM-0577** Validar invitaciones de grupo → Una invitación prohibida informa el motivo a quien la envía.
+- [ ] **MM-0578** Definir comunicación entre facciones → La configuración determina los canales y destinatarios accesibles por facción.
+- [ ] **MM-0579** Aplicar reglas de comercio → Una transacción entre facciones respeta la política y conserva saldos ante rechazo.
+- [ ] **MM-0580** Definir política PvP → Las reglas por zona y relación determinan cuándo se permite atacar a otro jugador.
+- [ ] **MM-0581** Validar ataques en servidor → Un ataque prohibido entre facciones no aplica daño ni consume recursos.
+- [ ] **MM-0582** Mostrar actitud y objetivos → La interfaz identifica la relación con texto o icono además del color.
+- [ ] **MM-0583** Restringir misiones por identidad → Una misión puede requerir facción o raza y explica un requisito no cumplido.
+- [ ] **MM-0584** Aplicar reputación inicial → El personaje recibe los valores iniciales definidos para su facción y raza.
+- [ ] **MM-0585** Guardar cambios de reputación → Una recompensa modifica reputación una sola vez y persiste tras reconectar.
+- [ ] **MM-0586** Comprobar rasgos raciales → Un rasgo configurado aplica su efecto permitido con validación autoritativa.
+- [ ] **MM-0587** Cubrir cambios de contenido activo → Publicar una revisión conserva o migra la identidad y progreso de personajes existentes.
+- [ ] **MM-0588** Probar reversión de contenido → Revertir una versión conserva la lectura de fichas y ubicaciones de prueba.
+- [ ] **MM-0589** Probar permisos de autoría → GM edita borradores y ADMIN publica conforme a los permisos del Studio.
+- [ ] **MM-0590** Validar recorrido de facciones → Dos jugadores de facciones distintas completan creación, inicio, interacción y reconexión en la candidata.
