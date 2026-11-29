@@ -4,7 +4,7 @@ import { createIsometricAvatar, drawIsometricTerrain, isometricMovement } from '
 import Phaser from 'phaser';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import { enableCameraZoom } from './camera-zoom.js';
+import { enableCameraZoom, initialZoom } from './camera-zoom.js';
 import { createMinimap } from './minimap.js';
 import { loadWorldContent } from './world-content.js';
 import type { WorldContent } from './world-content.js';
@@ -38,6 +38,7 @@ export function startWorld(
   let frames: WorldFrames = {};
   // Sequence numbers belong to the connection, not to an individual map scene.
   const sequence = { value: 0 };
+  const zoomState = { index: initialZoom };
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
   const portalHint = document.querySelector<HTMLElement>('#portal-hint')!;
   const retry = document.querySelector<HTMLButtonElement>('#retry-world')!;
@@ -91,7 +92,7 @@ export function startWorld(
       if (controller.signal.aborted) return;
       mount = document.createElement('div');
       surface.append(mount);
-      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, sequence, controller.signal);
+      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, sequence, zoomState, controller.signal);
       mapLabel = revision === undefined ? content.map.name : `${content.map.name} · Revisión ${revision}`;
       status.textContent = mapLabel;
     }).catch((error: unknown) => {
@@ -173,6 +174,7 @@ function createGame(
   feedback: HTMLElement,
   portalHint: HTMLElement,
   sequence: { value: number },
+  zoomState: { index: number },
   signal: AbortSignal,
 ) {
   return new Phaser.Game({
@@ -183,7 +185,7 @@ function createGame(
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, sequence, signal),
+    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, sequence, zoomState, signal),
   });
 }
 
@@ -197,6 +199,7 @@ class WorldScene extends Phaser.Scene {
     private feedback: HTMLElement,
     private portalHint: HTMLElement,
     private sequence: { value: number },
+    private zoomState: { index: number },
     private controls: AbortSignal,
   ) { super(); }
 
@@ -253,7 +256,7 @@ class WorldScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
     camera.setBounds(0, 0, projection.width, projection.height);
-    enableCameraZoom(this, this.controls);
+    enableCameraZoom(this, this.controls, this.zoomState);
     camera.centerOn(center.x, center.y);
     this.keys = this.input.keyboard!.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',

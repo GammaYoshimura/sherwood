@@ -1,26 +1,25 @@
 import type Phaser from 'phaser';
 
 const zoomLevels = [0.75, 0.9, 1.1, 1.35, 1.6, 1.9, 2.2, 2.5] as const;
-const initialZoom = 4;
+export const initialZoom = 4;
 
-export function enableCameraZoom(scene: Phaser.Scene, signal: AbortSignal) {
+export function enableCameraZoom(scene: Phaser.Scene, signal: AbortSignal, zoomState: { index: number }) {
   const camera = scene.cameras.main;
   const out = document.querySelector<HTMLButtonElement>('#zoom-out')!;
   const input = document.querySelector<HTMLButtonElement>('#zoom-in')!;
   const output = document.querySelector<HTMLOutputElement>('#zoom-value')!;
-  let index = initialZoom;
   let nextWheel = 0;
   const sync = () => {
-    const zoom = zoomLevels[index]!;
+    const zoom = zoomLevels[zoomState.index]!;
     camera.setZoom(zoom);
     output.value = `${Math.round(zoom * 100)} %`;
-    out.disabled = index === 0;
-    input.disabled = index === zoomLevels.length - 1;
+    out.disabled = zoomState.index === 0;
+    input.disabled = zoomState.index === zoomLevels.length - 1;
   };
   const change = (direction: number) => {
-    const next = Math.max(0, Math.min(zoomLevels.length - 1, index + direction));
-    if (next === index || signal.aborted) return;
-    index = next;
+    const next = Math.max(0, Math.min(zoomLevels.length - 1, zoomState.index + direction));
+    if (next === zoomState.index || signal.aborted) return;
+    zoomState.index = next;
     sync();
   };
   if (signal.aborted) return;

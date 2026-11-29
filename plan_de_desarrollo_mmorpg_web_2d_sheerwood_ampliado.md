@@ -838,7 +838,7 @@ El cliente incluye un primer minimapa plegable del mapa publicado: muestra terre
 - [ ] **MM-0450** Mezclar música y efectos → Dos deslizadores independientes conservan sus valores después de recargar.
 - [ ] **MM-0451** Sonorizar acciones → Espada, hechizo, pasos y confirmación de interfaz emiten el efecto correspondiente una vez por evento.
 - [ ] **MM-0452** Suavizar transiciones musicales → Cruzar una puerta repetidamente termina con una sola pista activa.
-- [ ] **MM-0453** Dibujar el minimapa → La esquina superior derecha muestra el mapa con el norte y la orientación documentados.
+- [x] **MM-0453** Dibujar el minimapa → La esquina superior derecha muestra el mapa con el norte y la orientación documentados.
 - [ ] **MM-0454** Representar puntos de interés → Mercader, portal y misión aparecen con símbolos distintos definidos por el contenido.
 - [ ] **MM-0455** Convertir coordenadas del minimapa → Los marcadores coinciden con tres celdas de referencia y con la posición del jugador.
 - [ ] **MM-0456** Ofrecer controles reasignables → Una tecla alternativa de movimiento y otra de acción funcionan y persisten tras reiniciar.
