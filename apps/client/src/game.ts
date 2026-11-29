@@ -56,6 +56,11 @@ export function startWorld(
   status.textContent = 'Entrando al mundo…';
   feedback.textContent = '';
   retry.hidden = true;
+  // A mouse click on a HUD control should return keyboard controls to the game.
+  // Keyboard activation keeps focus so the buttons remain accessible.
+  document.querySelector<HTMLElement>('#game')!.addEventListener('click', (event) => {
+    if (event.detail > 0 && event.target instanceof Element) event.target.closest('button')?.blur();
+  }, { signal: controls.signal });
   minimapToggle.addEventListener('click', () => {
     minimapContent.hidden = !minimapContent.hidden;
     minimapToggle.setAttribute('aria-expanded', String(!minimapContent.hidden));
@@ -256,7 +261,8 @@ class WorldScene extends Phaser.Scene {
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
     window.addEventListener('keydown', (event) => {
       if ((event.code !== 'Space' && event.code !== 'KeyE') || event.defaultPrevented ||
-          (event.target instanceof HTMLElement && event.target.closest('button, a, input, select, textarea, [contenteditable]'))) return;
+          (event.target instanceof HTMLElement && (event.target.closest('input, select, textarea, [contenteditable]') ||
+            (event.code === 'Space' && event.target.closest('button, a'))))) return;
       event.preventDefault();
       const frames = this.frames();
       if (event.repeat || !this.socket.connected || !frames.movement || frames.crossing) return;
