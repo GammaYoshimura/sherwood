@@ -4,13 +4,13 @@
 
 ## Estado actual
 
-**147 de 530 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
+**151 de 530 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
-| [2 · Sherwood Studio](#fase-2) | 85/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
+| [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 8/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
@@ -420,10 +420,10 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 - [x] **MM-0200** Editar atributos iniciales → La vista previa calcula la ficha de nivel uno con los valores del borrador.
 - [x] **MM-0201** Configurar crecimiento por nivel → El editor muestra los atributos previstos para niveles 1, 5 y 10.
 - [x] **MM-0202** Editar la curva de experiencia → Una tabla de diez niveles identifica el XP acumulado y valida que los umbrales crezcan.
-- [ ] **MM-0203** Crear una habilidad dirigida → Una ficha conserva tipo de objetivo, alcance y coste con sus unidades.
-- [ ] **MM-0204** Configurar lanzamiento y recuperación → Tiempo de lanzamiento, reutilización propia y GCD se mantienen separados al guardar.
-- [ ] **MM-0205** Seleccionar un efecto admitido → El formulario acepta daño físico, mágico, curación o estado temporal con campos específicos.
-- [ ] **MM-0206** Definir una política de acumulación → El efecto conserva límite de acumulaciones y regla de renovación de duración.
+- [x] **MM-0203** Crear una habilidad dirigida → Una ficha conserva tipo de objetivo, alcance y coste con sus unidades.
+- [x] **MM-0204** Configurar lanzamiento y recuperación → Tiempo de lanzamiento, reutilización propia y GCD se mantienen separados al guardar.
+- [x] **MM-0205** Seleccionar un efecto admitido → El formulario acepta daño físico, mágico, curación o estado temporal con campos específicos.
+- [x] **MM-0206** Definir una política de acumulación → El efecto conserva límite de acumulaciones y regla de renovación de duración.
 - [ ] **MM-0207** Asignar recursos visuales y sonoros → La previsualización enlaza icono, animación y referencia de audio de muestra.
 - [ ] **MM-0208** Vincular desbloqueos por nivel → La clase lista cada habilidad en su nivel de aprendizaje.
 - [ ] **MM-0209** Validar combinaciones de clase → Una habilidad cuyo coste supera el recurso posible de la clase genera un diagnóstico.
