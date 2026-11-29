@@ -990,6 +990,8 @@ Estos bloques amplían el alcance de la versión 1.0. Sus identificadores contin
 
 ### 40 · Herramientas de facciones y razas en Studio
 
+En desarrollo, las fichas permiten definir relaciones amistosas, neutrales u hostiles y elegir mapa y coordenadas de inicio para una raza. El servidor rechaza relaciones recíprocas contradictorias y posiciones bloqueadas. Quedan pendientes la validación de la matriz completa, la publicación del origen y su uso al crear personajes.
+
 **Base de trabajo** — bloques 09, 10, 11, 15, 39.
 
 - [ ] **MM-0546** Crear catálogo de facciones → Un GM crea, busca y reabre una facción como borrador versionado.
