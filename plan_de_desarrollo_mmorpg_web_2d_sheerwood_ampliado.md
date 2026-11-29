@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**151 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
+**155 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
@@ -13,7 +13,7 @@
 | [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 8/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
 
-Los 60 hitos de la ampliación de facciones y razas están pendientes y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
+La ampliación de facciones y razas tiene 4 de 60 hitos verificados y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -970,15 +970,15 @@ Estos bloques amplían el alcance de la versión 1.0. Sus identificadores contin
 
 **Base de trabajo** — bloques 02, 03, 04.
 
-- [ ] **MM-0531** Definir la identidad de facción → Cada facción tiene ID estable, nombre, descripción, emblema y estado de disponibilidad.
-- [ ] **MM-0532** Definir la identidad de raza → Cada raza tiene ID estable, nombre, descripción, icono y estado de disponibilidad.
-- [ ] **MM-0533** Asignar raza a facción → Una raza selecciona una facción existente y el contrato conserva ambos identificadores.
+- [x] **MM-0531** Definir la identidad de facción → Cada facción tiene ID estable, nombre, descripción, emblema y estado de disponibilidad.
+- [x] **MM-0532** Definir la identidad de raza → Cada raza tiene ID estable, nombre, descripción, icono y estado de disponibilidad.
+- [x] **MM-0533** Asignar raza a facción → Una raza selecciona una facción existente y el contrato conserva ambos identificadores.
 - [ ] **MM-0534** Definir relaciones entre facciones → Una matriz expresa relaciones amistosas, neutrales u hostiles entre dos facciones.
 - [ ] **MM-0535** Validar relaciones entre facciones → Una relación incompleta o contradictoria produce un error que identifica ambas facciones.
 - [ ] **MM-0536** Definir relaciones con NPC → Un NPC usa una facción identificable y una relación consultable para cada facción de jugador.
 - [ ] **MM-0537** Conservar identidades al renombrar → Renombrar una raza o facción mantiene intactas las referencias por ID.
 - [ ] **MM-0538** Definir disponibilidad de razas → Una raza oculta deja de ofrecerse para personajes nuevos y conserva sus fichas existentes.
-- [ ] **MM-0539** Definir combinaciones permitidas → La matriz por raza lista las clases seleccionables mediante identificadores estables.
+- [x] **MM-0539** Definir combinaciones permitidas → La matriz por raza lista las clases seleccionables mediante identificadores estables.
 - [ ] **MM-0540** Validar referencias de clases → Eliminar o retirar una clase usada por una raza produce un diagnóstico con su nombre.
 - [ ] **MM-0541** Describir rasgos raciales → Una raza conserva nombre, descripción y referencias a sus rasgos configurables.
 - [ ] **MM-0542** Definir apariencia por raza → Cada raza referencia sus apariencias y recursos visuales disponibles.
