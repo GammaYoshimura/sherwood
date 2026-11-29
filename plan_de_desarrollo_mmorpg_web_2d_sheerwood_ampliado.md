@@ -4,7 +4,7 @@
 
 ## Estado actual
 
-**155 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
+**157 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
@@ -13,7 +13,7 @@
 | [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
 | [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 8/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
 
-La ampliación de facciones y razas tiene 4 de 60 hitos verificados y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
+La ampliación de facciones y razas tiene 6 de 60 hitos verificados y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
 
 Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
 
@@ -1014,6 +1014,8 @@ En desarrollo, las fichas permiten definir relaciones amistosas, neutrales u hos
 
 ### 41 · Creación de personaje y mundo
 
+Al publicar un mapa, se incluyen los orígenes disponibles cuya raza tiene facción, clases y punto inicial válido en un mapa de esa versión. El cliente ofrece esas combinaciones y el servidor valida la selección y guarda la posición inicial. Los personajes anteriores conservan sus datos. La ficha visual completa, las apariencias por raza y la gestión de versiones de identidad siguen pendientes. [Prueba de creación con origen](apps/server/test/character-origins.integration.mjs)
+
 **Base de trabajo** — bloques 06, 07, 16, 17, 39, 40.
 
 - [ ] **MM-0561** Mostrar facciones disponibles → La creación presenta nombre, emblema y descripción de cada facción habilitada.
@@ -1021,10 +1023,10 @@ En desarrollo, las fichas permiten definir relaciones amistosas, neutrales u hos
 - [ ] **MM-0563** Mostrar ficha racial → Elegir raza presenta descripción, rasgos, apariencias y lugar de origen.
 - [ ] **MM-0564** Filtrar clases por raza → El formulario presenta exclusivamente las clases permitidas para la raza elegida.
 - [ ] **MM-0565** Seleccionar apariencia racial → La vista previa cambia de apariencia sin perder la selección de raza.
-- [ ] **MM-0566** Validar combinaciones en servidor → Una petición manipulada con raza o clase no permitida recibe rechazo y no crea ficha.
+- [x] **MM-0566** Validar combinaciones en servidor → Una petición manipulada con raza o clase no permitida recibe rechazo y no crea ficha.
 - [ ] **MM-0567** Guardar facción y raza → La ficha persistida conserva sus identificadores y versión de contenido.
 - [ ] **MM-0568** Mantener personajes anteriores → La migración asigna un origen definido a personajes previos y conserva su progreso.
-- [ ] **MM-0569** Crear personaje en su origen → Un personaje nuevo aparece en el mapa y punto inicial de su raza.
+- [x] **MM-0569** Crear personaje en su origen → Un personaje nuevo aparece en el mapa y punto inicial de su raza.
 - [ ] **MM-0570** Recuperar ubicación posterior → Tras desplazarse y volver a entrar, el personaje recupera la ubicación guardada.
 - [ ] **MM-0571** Resolver origen no disponible → Un inicio retirado devuelve un error recuperable sin crear una ficha incompleta.
 - [ ] **MM-0572** Mostrar identidad de otros personajes → La ficha visible de otro jugador presenta raza y facción según la configuración.
