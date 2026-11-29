@@ -5,6 +5,7 @@ import Phaser from 'phaser';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import { enableCameraZoom } from './camera-zoom.js';
+import { createMinimap } from './minimap.js';
 import { loadWorldContent } from './world-content.js';
 import type { WorldContent } from './world-content.js';
 
@@ -41,6 +42,9 @@ export function startWorld(
   const portalHint = document.querySelector<HTMLElement>('#portal-hint')!;
   const retry = document.querySelector<HTMLButtonElement>('#retry-world')!;
   const surface = document.querySelector<HTMLElement>('#world')!;
+  const minimap = document.querySelector<HTMLCanvasElement>('#minimap')!;
+  const minimapContent = document.querySelector<HTMLElement>('#minimap-content')!;
+  const minimapToggle = document.querySelector<HTMLButtonElement>('#minimap-toggle')!;
   let game: Phaser.Game | undefined;
   let mount: HTMLDivElement | undefined;
   let release: { id: string | null; revision?: number; destinations?: Record<string, string> } | undefined;
@@ -52,6 +56,12 @@ export function startWorld(
   status.textContent = 'Entrando al mundo…';
   feedback.textContent = '';
   retry.hidden = true;
+  minimapToggle.addEventListener('click', () => {
+    minimapContent.hidden = !minimapContent.hidden;
+    minimapToggle.setAttribute('aria-expanded', String(!minimapContent.hidden));
+    minimapToggle.setAttribute('aria-label', minimapContent.hidden ? 'Mostrar minimapa' : 'Ocultar minimapa');
+    minimapToggle.textContent = minimapContent.hidden ? '+' : '−';
+  }, { signal: controls.signal });
 
   function teardown() {
     loading?.abort();
@@ -61,6 +71,7 @@ export function startWorld(
     mount = undefined;
     mapLabel = '';
     portalHint.hidden = true;
+    minimap.getContext('2d')?.clearRect(0, 0, minimap.width, minimap.height);
   }
 
   function load(id: string | null, revision?: number, destinations?: Record<string, string>) {
@@ -194,6 +205,8 @@ class WorldScene extends Phaser.Scene {
   private acknowledged = 0;
   private lastFrames?: WorldFrames;
   private nextInput = 0;
+  private drawMinimap?: ReturnType<typeof createMinimap>;
+  private nextMinimap = 0;
 
   private toView({ x, y }: Point) {
     return this.content.projection.project(x / WORLD.cell, y / WORLD.cell);
@@ -201,6 +214,7 @@ class WorldScene extends Phaser.Scene {
 
   create() {
     const { map, textures, geometry, projection } = this.content;
+    this.drawMinimap = createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, this.content);
     this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
     for (const portal of map.portals) {
       const point = projection.center(portal);
@@ -362,5 +376,11 @@ class WorldScene extends Phaser.Scene {
       if (firstAppearance && isLocal) this.cameras.main.startFollow(walker, true, 0.15, 0.15);
     }
     this.terrain.cull(this.cameras.main.worldView);
+    if (time >= this.nextMinimap && !document.querySelector<HTMLElement>('#minimap-content')!.hidden) {
+      const local = this.actors.get(this.characterId)?.position;
+      const others = [...(players?.values() ?? [])].filter((player) => player.id !== this.characterId);
+      this.drawMinimap?.(local, others);
+      this.nextMinimap = time + 100;
+    }
   }
 }

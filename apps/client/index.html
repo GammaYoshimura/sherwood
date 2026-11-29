@@ -55,7 +55,16 @@
             <button type="button" id="zoom-in" class="quiet" aria-label="Acercar cámara" disabled>+</button>
           </div>
         </div>
-        <div id="world" aria-label="Mapa de juego"></div>
+        <div class="world-frame">
+          <div id="world" aria-label="Mapa de juego"></div>
+          <aside class="minimap-panel" aria-label="Minimapa">
+            <div class="minimap-heading"><span>Mapa local</span><button id="minimap-toggle" type="button" class="quiet" aria-expanded="true" aria-controls="minimap-content" aria-label="Ocultar minimapa">−</button></div>
+            <div id="minimap-content">
+              <div class="minimap-image"><canvas id="minimap" width="192" height="192" aria-label="Mapa local: norte arriba, tu posición en dorado y portales en azul"></canvas><span class="minimap-north" aria-hidden="true">N</span></div>
+              <p class="minimap-legend"><span>● Tú</span><span>◆ Portal</span><span>● Jugador</span></p>
+            </div>
+          </aside>
+        </div>
         <p class="controls">Muévete con clic, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas. Salta con <kbd>Espacio</kbd>. Sobre un portal, cruza con <kbd>E</kbd>. Cambia el zoom con la rueda.</p>
         <p id="portal-hint" class="feedback" role="status" hidden>Pulsa E para cruzar el portal.</p>
         <p id="movement-feedback" class="feedback" role="status"></p>

@@ -828,6 +828,8 @@ Para los mapas grandes publicados queda cargar el terreno y los recursos por blo
 
 ### 33 · Audio, minimapa y accesibilidad
 
+El cliente incluye un primer minimapa plegable del mapa publicado: muestra terreno y muros, el personaje, los portales y los jugadores cercanos recibidos del servidor. El norte corresponde al eje Y decreciente del mapa del editor; la vista permanece orientada igual al cambiar el zoom. Falta validar visualmente sus coordenadas y ampliar los puntos de interés antes de dar por terminados los hitos de minimapa.
+
 **Origen del bloque** — MM-026. **Base de trabajo** — [32](#bloque-32).
 
 - [ ] **MM-0447** Importar audio desde Studio → Un archivo admitido tiene ID, duración, vista previa y referencia de procedencia.

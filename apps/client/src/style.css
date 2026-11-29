@@ -54,9 +54,19 @@ small, .controls, #connection { color: var(--muted); }
 .game-zoom button { width: 36px; min-height: 36px; padding: 2px; font-size: 1.1rem; }
 .game-zoom button:disabled { cursor: default; }
 .game-zoom output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.world-frame { position: relative; }
 #world { aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #5b775b; background: #0b1510; }
 #world > div { width: 100%; height: 100%; }
 #world canvas { display: block; image-rendering: pixelated; }
+.minimap-panel { position: absolute; z-index: 2; top: 12px; right: 12px; width: min(210px, 33%); padding: 8px; background: rgba(13, 28, 22, .92); border: 1px solid #6c8065; border-radius: 8px; box-shadow: 0 4px 16px #0008; }
+.minimap-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; color: #e7d4a8; font-size: .76rem; font-weight: 700; }
+.minimap-heading button { width: 26px; min-height: 26px; padding: 0; line-height: 1; }
+.minimap-image { position: relative; margin-top: 5px; background: #111e18; border: 1px solid #536958; }
+.minimap-image canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.minimap-north { position: absolute; top: 3px; left: 5px; font-size: .7rem; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.minimap-legend { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 6px 0 0; font-size: .64rem; color: #e7d4a8; }
+.minimap-legend span:nth-child(2) { color: #8ce7f1; }
+.minimap-legend span:nth-child(3) { color: #d9ecdd; }
 kbd { border: 1px solid #617968; border-radius: 4px; padding: 1px 5px; }
 dialog { padding: 24px; width: min(440px, calc(100% - 32px)); background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: 10px; }
 dialog::backdrop { background: rgb(7 15 11 / 75%); }
