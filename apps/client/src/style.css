@@ -34,6 +34,7 @@ button.danger { background: #f3b2a1; border-color: #f3b2a1; }
 small, .controls, #connection { color: var(--muted); }
 .feedback { margin: 14px 0; color: #ffda9d; }
 .feedback:empty { display: none; }
+#portal-hint:not([hidden]) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #auth-switch { margin-top: 16px; }
 .roster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 0.75fr); gap: 24px; }
 .characters { display: grid; align-content: start; gap: 10px; list-style: none; padding: 0; margin: 0; }

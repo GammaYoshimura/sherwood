@@ -181,6 +181,7 @@ class WorldScene extends Phaser.Scene {
   ) { super(); }
 
   private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
+  private portalLabels = new Map<string, Phaser.GameObjects.Container>();
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -200,13 +201,32 @@ class WorldScene extends Phaser.Scene {
     this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
     for (const portal of map.portals) {
       const point = projection.center(portal);
-      const w = projection.halfWidth * 1.45, h = projection.halfHeight * 1.1, height = projection.halfWidth * 2.4;
-      const glow = this.add.graphics().setDepth(0.4);
-      glow.fillStyle(0x79dfff, 0.15).fillRoundedRect(point.x - w / 2, point.y - height, w, height, w / 2);
-      glow.fillStyle(0xb4f4ff, 0.09).fillRect(point.x - w * 0.31, point.y - height, w * 0.62, height);
-      glow.lineStyle(1, 0xbcefff, 0.5).strokeEllipse(point.x, point.y - height, w, h);
-      glow.lineStyle(2, 0xbcefff, 0.85).strokeEllipse(point.x, point.y, w, h);
-      this.tweens.add({ targets: glow, alpha: { from: 0.65, to: 1 }, duration: 1400, yoyo: true, repeat: -1 });
+      const unit = projection.halfWidth;
+      const glow = this.add.graphics().setPosition(point.x, point.y).setDepth(0.4);
+      glow.fillStyle(0x3e91ae, 0.08).fillEllipse(0, 0, unit * 2.5, unit * 1.05);
+      glow.fillStyle(0x72e8e2, 0.14).fillEllipse(0, 0, unit * 1.8, unit * 0.7);
+      glow.lineStyle(1.5, 0xb9f8e9, 0.65).strokeEllipse(0, 0, unit * 1.5, unit * 0.55);
+      glow.lineStyle(1, 0x85e8e3, 0.35).strokeEllipse(0, 0, unit * 2, unit * 0.8);
+      glow.fillStyle(0x98fff0, 0.07);
+      glow.fillTriangle(-unit * 0.55, 0, -unit * 0.3, -unit * 2.1, unit * 0.3, -unit * 2.1);
+      glow.fillTriangle(-unit * 0.55, 0, unit * 0.3, -unit * 2.1, unit * 0.55, 0);
+      this.tweens.add({ targets: glow, alpha: { from: 0.65, to: 1 }, duration: 1800, yoyo: true, repeat: -1 });
+      for (let i = 0; i < 5; i += 1) {
+        const spark = this.add.circle(point.x + (i - 2) * unit * 0.18, point.y - unit * (0.2 + i * 0.25),
+          Math.max(0.7, unit * 0.035), 0xc8fff0, 0.7).setDepth(2);
+        this.tweens.add({ targets: spark, y: spark.y - unit * 0.75, alpha: 0, duration: 1500 + i * 170,
+          delay: i * 230, repeat: -1 });
+      }
+      const title = this.add.text(0, 0, `Portal a ${this.destinations[portal.targetMapId] ?? 'destino'}`, {
+        fontFamily: 'Georgia, serif', fontSize: '15px', color: '#e5fff5',
+        stroke: '#132e2c', strokeThickness: 4, shadow: { offsetY: 2, color: '#071a1a', blur: 5, fill: true },
+      }).setOrigin(0.5, 1);
+      const hint = this.add.text(0, 5, 'E  ·  CRUZAR', {
+        fontFamily: 'Arial, sans-serif', fontSize: '9px', color: '#b5e4d6', stroke: '#132e2c', strokeThickness: 3,
+      }).setOrigin(0.5, 0);
+      const label = this.add.container(point.x, point.y - unit * 2.35, [title, hint]).setDepth(100000).setVisible(false);
+      this.tweens.add({ targets: label, y: label.y - unit * 0.14, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.portalLabels.set(`${portal.x},${portal.y}`, label);
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
@@ -259,6 +279,7 @@ class WorldScene extends Phaser.Scene {
       this.feedback.textContent = '';
     }
     const portal = movement && !frames.crossing ? portalAt(this.content.map.portals, movement) : undefined;
+    for (const [key, label] of this.portalLabels) label.setVisible(Boolean(portal && key === `${portal.x},${portal.y}`));
     this.portalHint.hidden = !portal;
     if (portal) this.portalHint.textContent = `Portal a ${this.destinations[portal.targetMapId] ?? 'destino'} · Pulsa E para cruzar`;
     if (movement && movement.acknowledged > this.acknowledged) {
