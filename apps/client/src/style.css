@@ -48,6 +48,7 @@ small, .controls, #connection { color: var(--muted); }
 .appearance { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
 .debug-panel { position: fixed; z-index: 5; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 100px); padding: 6px 9px; border: 1px solid #78908088; border-radius: 5px; background: #0b1510c9; color: #c3d0c4; font: 11px ui-monospace, monospace; }
 .debug-tag { color: #e6bd75; letter-spacing: .12em; font-weight: 800; }
+#back { min-height: 26px; padding: 2px 6px; font: 10px ui-monospace,monospace; }
 #playing { color: #edf0e5; }
 #connection { color: #a9b9ac; }
 .masthead:has(~ #loading) { position: relative; }
