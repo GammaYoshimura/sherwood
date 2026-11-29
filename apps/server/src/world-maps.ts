@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
   assetEdit, characterId, gridSize, mapDocument, mapGeometry, publishWorldMap,
-  classDocument, factionDocument, isWalkable, mapTiles, raceDocument, studioRevisionParam, tileKey, worldMapManifest, WORLD,
+  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapManifest, WORLD,
 } from '@sherwood/shared';
 import type { MapDocument, Tile, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -113,7 +113,15 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
 
     const prepared = await prepareTilesets(database, map, hashes);
     if ('error' in prepared) return fail(prepared.error);
-    maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets } });
+    const npcIds = [...new Set((map.npcSpawns ?? []).map(({ npcId }) => npcId))];
+    const records = npcIds.length ? await database.studioEncounter.findMany({
+      where: { kind: 'npc', id: { in: npcIds } }, select: { id: true, name: true, document: true },
+    }) : [];
+    const npcs = records.flatMap((record) => {
+      const npc = npcDocument.safeParse(record.document);
+      return npc.success && !npc.data.retired ? [{ id: record.id, name: record.name, title: npc.data.title, faction: npc.data.faction }] : [];
+    });
+    maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets, npcs } });
   }
   for (const { manifest: { map } } of maps.values()) {
     for (const { x, y, targetMapId, targetX, targetY } of map.portals) {

@@ -40,7 +40,7 @@ export function createMinimap(canvas: HTMLCanvasElement, content: WorldContent) 
     image.stroke();
   }
   const point = (x: number, y: number) => ({ x: left + x * scale, y: top + y * scale });
-  return (local?: Point, others: Iterable<Player> = []) => {
+  return (local?: Point, others: Iterable<Player> = [], npcs: Point[] = []) => {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(background, 0, 0);
     for (const portal of map.portals) {
@@ -59,6 +59,7 @@ export function createMinimap(canvas: HTMLCanvasElement, content: WorldContent) 
       context.beginPath(); context.arc(pos.x, pos.y, radius, 0, Math.PI * 2); context.fill(); context.stroke();
     };
     for (const player of others) dot(player, '#d9ecdd', 3);
+    for (const npc of npcs) dot(npc, '#91cf91', 3);
     if (local) dot(local, '#ffd876', 5);
   };
 }

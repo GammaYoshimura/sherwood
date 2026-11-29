@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assetEdit, MAX_PNG_EDGE } from './assets.js';
 import { mapDocument } from './maps.js';
+import { npcDocument } from './npcs.js';
 import { studioRevision } from './studio.js';
 
 const worldTileset = z.object({
@@ -11,7 +12,11 @@ const worldTileset = z.object({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
-export const worldMapManifest = z.object({ map: mapDocument, tilesets: z.array(worldTileset) });
+export const worldMapManifest = z.object({
+  map: mapDocument,
+  tilesets: z.array(worldTileset),
+  npcs: z.array(z.object({ id: z.uuid(), name: z.string(), title: z.string(), faction: npcDocument.shape.faction })).default([]),
+});
 export const publishWorldMap = z.object({ revision: studioRevision });
 export type WorldMapManifest = z.infer<typeof worldMapManifest>;
 export type WorldTileset = z.infer<typeof worldTileset>;

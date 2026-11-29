@@ -14,7 +14,7 @@ export async function loadWorldContent(releaseId: string | null, signal: AbortSi
   if (!releaseId) {
     const map = forestMap();
     const image = await loadImage(forestImage);
-    return { map, geometry: forestGeometry, projection: isometricProjection(map), textures: new Map([[forestTilesetKey, { asset: forestSheet, image }]]) };
+    return { map, npcs: [], geometry: forestGeometry, projection: isometricProjection(map), textures: new Map([[forestTilesetKey, { asset: forestSheet, image }]]) };
   }
 
   const url = `/api/world/maps/${encodeURIComponent(releaseId)}`;

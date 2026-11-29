@@ -223,6 +223,7 @@ class WorldScene extends Phaser.Scene {
 
   private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
   private portalLabels = new Map<string, Phaser.GameObjects.Container>();
+  private npcMarkers: { bounds: Phaser.Geom.Rectangle; name: string; faction: string }[] = [];
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -271,6 +272,20 @@ class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: label, y: label.y - unit * 0.14, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.portalLabels.set(`${portal.x},${portal.y}`, label);
     }
+    const publishedNpcs = this.content.npcs as { id: string; name: string; title: string; faction: 'friendly' | 'neutral' | 'hostile' }[] | undefined;
+    const npcById = new Map((publishedNpcs ?? []).map((npc) => [npc.id, npc] as const));
+    for (const spawn of map.npcSpawns ?? []) {
+      const npc = npcById.get(spawn.npcId);
+      if (!npc) continue;
+      const point = projection.center(spawn);
+      const color = npc.faction === 'hostile' ? 0xc45b50 : npc.faction === 'neutral' ? 0xc6ad68 : 0x75bd86;
+      const marker = this.add.container(point.x, point.y);
+      marker.add(this.add.ellipse(0, 5, 24, 11, 0x07110b, 0.55));
+      marker.add(this.add.circle(0, -6, 8, color).setStrokeStyle(2, 0xf2e6c6));
+      marker.add(this.add.text(0, -22, npc.name, { fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3 }).setOrigin(0.5, 1));
+      marker.setDepth(point.y * 4 + 1);
+      this.npcMarkers.push({ bounds: new Phaser.Geom.Rectangle(point.x - 16, point.y - 30, 32, 38), name: npc.name, faction: npc.faction });
+    }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
     const updateCameraBounds = (zoom: number) => {
@@ -303,6 +318,12 @@ class WorldScene extends Phaser.Scene {
       const frames = this.frames();
       if (!this.socket.connected || !frames.movement || frames.crossing || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
       const projected = camera.getWorldPoint(pointer.x, pointer.y);
+      const npc = this.npcMarkers.find((entry) => entry.bounds.contains(projected.x, projected.y));
+      if (npc) {
+        this.feedback.textContent = npc.faction === 'hostile'
+          ? `${npc.name} te mira con hostilidad.` : `${npc.name}: «Saludos, viajero.»`;
+        return;
+      }
       const cell = projection.unproject(projected);
       const x = cell.x * WORLD.cell, y = cell.y * WORLD.cell;
       if (x < 0 || y < 0 || x > geometry.width || y > geometry.height) return;
@@ -410,7 +431,8 @@ class WorldScene extends Phaser.Scene {
     if (time >= this.nextMinimap && !document.querySelector<HTMLElement>('#minimap-content')!.hidden) {
       const local = this.actors.get(this.characterId)?.position;
       const others = [...(players?.values() ?? [])].filter((player) => player.id !== this.characterId);
-      this.drawMinimap?.(local, others);
+      const npcs = (this.content.map.npcSpawns ?? []).map(({ x, y }) => ({ x: (x + 0.5) * WORLD.cell, y: (y + 0.5) * WORLD.cell }));
+      this.drawMinimap?.(local, others, npcs);
       this.nextMinimap = time + 100;
     }
   }
