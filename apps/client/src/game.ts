@@ -35,6 +35,8 @@ export function startWorld(
     autoConnect: false,
   });
   let frames: WorldFrames = {};
+  // Sequence numbers belong to the connection, not to an individual map scene.
+  const sequence = { value: 0 };
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
   const portalHint = document.querySelector<HTMLElement>('#portal-hint')!;
   const retry = document.querySelector<HTMLButtonElement>('#retry-world')!;
@@ -73,7 +75,7 @@ export function startWorld(
       if (controller.signal.aborted) return;
       mount = document.createElement('div');
       surface.append(mount);
-      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, controller.signal);
+      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, sequence, controller.signal);
       mapLabel = revision === undefined ? content.map.name : `${content.map.name} · Revisión ${revision}`;
       status.textContent = mapLabel;
     }).catch((error: unknown) => {
@@ -94,7 +96,7 @@ export function startWorld(
     feedback.textContent = reason === 'outside' ? 'Ponte sobre la marca azul para cruzar.' : 'Este portal necesita un destino publicado.';
   });
 
-  socket.on('connect', () => { retriedSession = false; });
+  socket.on('connect', () => { retriedSession = false; sequence.value = 0; });
   socket.on('connect_error', (error) => {
     if (socket.active) {
       status.textContent = 'Reconectando…';
@@ -154,6 +156,7 @@ function createGame(
   characterId: string,
   feedback: HTMLElement,
   portalHint: HTMLElement,
+  sequence: { value: number },
   signal: AbortSignal,
 ) {
   return new Phaser.Game({
@@ -164,7 +167,7 @@ function createGame(
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, signal),
+    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, sequence, signal),
   });
 }
 
@@ -177,6 +180,7 @@ class WorldScene extends Phaser.Scene {
     private characterId: string,
     private feedback: HTMLElement,
     private portalHint: HTMLElement,
+    private sequence: { value: number },
     private controls: AbortSignal,
   ) { super(); }
 
@@ -189,7 +193,6 @@ class WorldScene extends Phaser.Scene {
   private requested?: DestinationIntent;
   private acknowledged = 0;
   private lastFrames?: WorldFrames;
-  private sequence = 0;
   private nextInput = 0;
 
   private toView({ x, y }: Point) {
@@ -260,7 +263,7 @@ class WorldScene extends Phaser.Scene {
       if (x < 0 || y < 0 || x > geometry.width || y > geometry.height) return;
       this.feedback.textContent = '';
       this.pending = [];
-      this.requested = { x, y, sequence: ++this.sequence };
+      this.requested = { x, y, sequence: ++this.sequence.value };
       this.socket.emit('moveTo', this.requested);
     });
   }
@@ -298,7 +301,7 @@ class WorldScene extends Phaser.Scene {
     const walking = Boolean(x || y) && this.socket.connected && Boolean(movement) && !frames.crossing;
     if (!walking) this.nextInput = time;
     else if (time >= this.nextInput) {
-      const input: KeyboardIntent = { x, y, sequence: ++this.sequence };
+      const input: KeyboardIntent = { x, y, sequence: ++this.sequence.value };
       this.requested = undefined;
       this.feedback.textContent = '';
       this.pending.push(input);
