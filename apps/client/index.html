@@ -34,6 +34,8 @@
             <fieldset>
               <legend>Nuevo personaje</legend>
               <label>Nombre <input name="name" autocomplete="off" minlength="3" maxlength="18" required></label>
+              <label id="faction-label" hidden>Facción <select name="factionId"></select></label>
+              <label id="race-label" hidden>Raza <select name="raceId"></select></label>
               <label>Clase <select name="classId" required></select></label>
               <label>Apariencia <select name="spriteId" required></select></label>
               <p id="appearance-preview" class="appearance"></p>

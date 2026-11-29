@@ -18,3 +18,11 @@ export const factionSave = z.object({ revision: studioRevision.max(2147483646), 
 export const raceSave = z.object({ revision: studioRevision.max(2147483646), document: raceDocument });
 export type FactionDocument = z.infer<typeof factionDocument>;
 export type RaceDocument = z.infer<typeof raceDocument>;
+export const originCatalog = z.array(z.object({
+  id: z.uuid(), name, description: z.string(), races: z.array(z.object({
+    id: z.uuid(), name, description: z.string(),
+    start: z.object({ mapId: z.uuid(), x: z.int(), y: z.int() }),
+    classes: z.array(z.object({ id: z.uuid(), name })),
+  })),
+}));
+export type OriginCatalog = z.infer<typeof originCatalog>;

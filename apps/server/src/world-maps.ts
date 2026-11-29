@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
   assetEdit, characterId, gridSize, mapDocument, mapGeometry, publishWorldMap,
-  mapTiles, studioRevisionParam, tileKey, worldMapManifest,
+  classDocument, factionDocument, isWalkable, mapTiles, raceDocument, studioRevisionParam, tileKey, worldMapManifest, WORLD,
 } from '@sherwood/shared';
 import type { MapDocument, Tile, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -181,14 +181,44 @@ export function registerWorldMapStudio(
           });
           if (latest.length !== batch.length || latest.some(({ id, revision }) => maps.get(id)?.revision !== revision)) return null;
         }
+        const entries = await transaction.studioEncounter.findMany({
+          where: { kind: { in: ['faction', 'race', 'class'] } }, select: { id: true, kind: true, document: true },
+          orderBy: { id: 'asc' },
+        });
+        const classes = new Map(entries.filter((item) => item.kind === 'class').flatMap((item) => {
+          const parsed = classDocument.safeParse(item.document);
+          return parsed.success ? [[item.id, { id: item.id, name: parsed.data.name }] as const] : [];
+        }));
+        const factions = entries.filter((item) => item.kind === 'faction').flatMap((item) => {
+          const parsed = factionDocument.safeParse(item.document);
+          return parsed.success && parsed.data.available
+            ? [{ id: item.id, name: parsed.data.name, description: parsed.data.description, races: [] as {
+              id: string; name: string; description: string; start: { mapId: string; x: number; y: number };
+              classes: { id: string; name: string }[];
+            }[] }] : [];
+        });
+        for (const item of entries.filter((entry) => entry.kind === 'race')) {
+          const parsed = raceDocument.safeParse(item.document);
+          if (!parsed.success || !parsed.data.available || !parsed.data.factionId || !parsed.data.start) continue;
+          const race = parsed.data;
+          const faction = factions.find((value) => value.id === race.factionId);
+          const start = race.start!;
+          const map = maps.get(start.mapId)?.manifest.map;
+          const allowed = race.classIds.flatMap((classId) => classes.has(classId) ? [classes.get(classId)!] : []);
+          if (!faction || !map || !allowed.length || allowed.length !== race.classIds.length ||
+            !isWalkable({ x: (start.x + 0.5) * WORLD.cell, y: (start.y + 0.5) * WORLD.cell }, mapGeometry(map))) continue;
+          faction.races.push({ id: item.id, name: race.name, description: race.description, start, classes: allowed });
+        }
+        const origins = factions.filter((faction) => faction.races.length);
         const current = await transaction.activeWorldMap.findUnique({
-          where: { slot }, select: { release: { select: { ...summary, stages: { select: { mapId: true, revision: true } } } } },
+          where: { slot }, select: { release: { select: { ...summary, origins: true, stages: { select: { mapId: true, revision: true } } } } },
         });
         if (current?.release.mapId === record.id && current.release.revision === revision) {
-          const { stages, ...same } = current.release;
-          if (stages.length === destinations.length && stages.every(({ mapId, revision }) => maps.get(mapId)?.revision === revision)) return same;
+          const { stages, origins: currentOrigins, ...same } = current.release;
+          if (JSON.stringify(currentOrigins ?? []) === JSON.stringify(origins) &&
+            stages.length === destinations.length && stages.every(({ mapId, revision }) => maps.get(mapId)?.revision === revision)) return same;
         }
-        const release = await transaction.publishedWorldMap.create({ data: entry!, select: summary });
+        const release = await transaction.publishedWorldMap.create({ data: { ...entry!, origins }, select: summary });
         for (let i = 0; i < destinations.length; i += 64) {
           await transaction.publishedWorldMap.createMany({
             data: destinations.slice(i, i + 64).map((destination) => ({ ...destination, worldId: release.id })),

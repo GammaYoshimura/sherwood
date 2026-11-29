@@ -39,6 +39,8 @@ model Character {
   positionX Float    @default(480)
   positionY Float    @default(288)
   positionMapId String? @db.Uuid
+  factionId String? @db.Uuid
+  raceId String? @db.Uuid
   createdAt DateTime @default(now())
 
   @@index([userId])
@@ -161,6 +163,7 @@ model PublishedWorldMap {
   revision    Int
   name        String
   manifest    Json
+  origins     Json?
   authorId    String   @db.Uuid
   publishedAt DateTime @default(now())
   active      ActiveWorldMap[]

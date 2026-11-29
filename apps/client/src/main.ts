@@ -1,5 +1,5 @@
 import { APPEARANCES, CHARACTER_LIMIT, CLASSES, characterInput, credentials } from '@sherwood/shared';
-import type { Account, CharacterProfile } from '@sherwood/shared';
+import type { Account, CharacterProfile, OriginCatalog } from '@sherwood/shared';
 import { ApiError, currentAccount, renewSession, request } from './api.js';
 import './style.css';
 
@@ -21,10 +21,29 @@ const connection = document.querySelector<HTMLElement>('#connection')!;
 const classNames = new Map<string, string>(Object.entries(CLASSES));
 const appearances = new Map<string, { name: string; color: number }>(Object.entries(APPEARANCES));
 const classSelect = characterForm.querySelector<HTMLSelectElement>('[name=classId]')!;
+const factionSelect = characterForm.querySelector<HTMLSelectElement>('[name=factionId]')!;
+const raceSelect = characterForm.querySelector<HTMLSelectElement>('[name=raceId]')!;
+let origins: OriginCatalog = [];
 const spriteSelect = characterForm.querySelector<HTMLSelectElement>('[name=spriteId]')!;
 const appearancePreview = document.querySelector<HTMLElement>('#appearance-preview')!;
 for (const [id, label] of classNames) classSelect.add(new Option(label, id));
 for (const [id, appearance] of appearances) spriteSelect.add(new Option(appearance.name, id));
+
+function chooseRace() {
+  const faction = origins.find((item) => item.id === factionSelect.value);
+  const race = faction?.races.find((item) => item.id === raceSelect.value);
+  classSelect.replaceChildren();
+  for (const item of race?.classes ?? []) classSelect.add(new Option(item.name, item.id));
+  updatePreview();
+}
+function chooseFaction() {
+  const faction = origins.find((item) => item.id === factionSelect.value);
+  raceSelect.replaceChildren();
+  for (const race of faction?.races ?? []) raceSelect.add(new Option(race.name, race.id));
+  chooseRace();
+}
+factionSelect.addEventListener('change', chooseFaction);
+raceSelect.addEventListener('change', chooseRace);
 
 let registering = false;
 let entering = false;
@@ -133,7 +152,21 @@ async function showCharacters(message = '') {
   characterStatus.textContent = 'Cargando personajes…';
   document.querySelector<HTMLElement>('#characters-heading')!.focus();
   try {
-    renderRoster(await request<CharacterProfile[]>('/api/characters', 'GET', undefined, true));
+    const [characters, catalog] = await Promise.all([
+      request<CharacterProfile[]>('/api/characters', 'GET', undefined, true),
+      request<OriginCatalog>('/api/character-origins', 'GET', undefined, true),
+    ]);
+    origins = catalog;
+    document.querySelector<HTMLElement>('#faction-label')!.hidden = !origins.length;
+    document.querySelector<HTMLElement>('#race-label')!.hidden = !origins.length;
+    if (origins.length) {
+      factionSelect.replaceChildren(...origins.map((faction) => new Option(faction.name, faction.id)));
+      for (const faction of origins) for (const race of faction.races) for (const item of race.classes) classNames.set(item.id, item.name);
+      chooseFaction();
+    } else {
+      classSelect.replaceChildren(...Object.entries(CLASSES).map(([id, name]) => new Option(name, id)));
+    }
+    renderRoster(characters);
     characterStatus.textContent = message;
   } catch (error) {
     showError(error, characterStatus);
@@ -193,7 +226,9 @@ authForm.addEventListener('submit', (event) => {
 characterForm.addEventListener('input', updatePreview);
 characterForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const data = characterInput.safeParse(Object.fromEntries(new FormData(characterForm)));
+  const form = Object.fromEntries(new FormData(characterForm));
+  if (!origins.length) { delete form.factionId; delete form.raceId; }
+  const data = characterInput.safeParse(form);
   if (!data.success) {
     characterStatus.textContent = data.error.issues[0]?.message ?? 'Revisa los datos.';
     return;

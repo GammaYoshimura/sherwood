@@ -26,8 +26,10 @@ export const characterInput = z.object({
     /^[a-záéíóúüñ0-9]{3,18}$/iu,
     'Usa de 3 a 18 letras o números en el nombre.',
   ),
-  classId: z.enum(['warrior', 'mage', 'rogue', 'cleric']),
+  classId: z.union([z.enum(['warrior', 'mage', 'rogue', 'cleric']), z.uuid()]),
   spriteId: z.enum(['amber', 'river', 'orchid']),
+  raceId: z.uuid().optional(),
+  factionId: z.uuid().optional(),
 });
 
 export type Credentials = z.infer<typeof credentials>;
@@ -38,6 +40,8 @@ export interface CharacterProfile {
   name: string;
   classId: string;
   spriteId: string;
+  raceId?: string | null;
+  factionId?: string | null;
 }
 
 export interface Account {

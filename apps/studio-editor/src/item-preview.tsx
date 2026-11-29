@@ -59,7 +59,7 @@ export function ItemPreview({ item }: { item: ItemDocument }) {
       <p>{ITEM_TRADE[item.trade]} · Apilamiento {item.maxStack}</p>
       {'slot' in item && <>
         <p>{slots[item.slot]} · Nivel {item.requirements.minLevel}
-          {item.requirements.classId && ` · ${CLASSES[item.requirements.classId]}`}</p>
+          {item.requirements.classId && ` · ${CLASSES[item.requirements.classId as keyof typeof CLASSES] ?? item.requirements.classId}`}</p>
         <ul className="item-bonuses">
           {(Object.keys(ITEM_STATS) as (keyof Equipment['bonuses'])[]).filter((stat) => item.bonuses[stat] !== 0).map((stat) => (
             <li key={stat}>{item.bonuses[stat] > 0 ? '+' : ''}{item.bonuses[stat]} {ITEM_STATS[stat].unit} de {ITEM_STATS[stat].name.toLowerCase()}</li>
