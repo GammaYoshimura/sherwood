@@ -463,7 +463,7 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 
 **En curso.** El cliente ya muestra barras iniciales de salud y recurso, y el servidor las sincroniza. Guerrero usa ira, pícaro energía y las otras clases maná; maná y energía se regeneran con el reloj del mundo. Aún falta el combate que gaste recursos y permita perder salud.
 
-La vista de juego ocupa ahora toda la ventana. El HUD superpone retrato circular, barras y ranuras de acción; conexión, mapa y zoom quedan identificados como datos DEBUG. Las ranuras se muestran desactivadas hasta que existan habilidades utilizables.
+La vista de juego ocupa ahora toda la ventana. El HUD sitúa el retrato circular y las barras de salud y recurso arriba a la izquierda, con las ranuras de acción abajo; conexión, mapa y zoom quedan identificados como datos DEBUG. Las ranuras se muestran desactivadas hasta que existan habilidades utilizables.
 
 **Evidencia de salida.** Recorrido repetible con inventario, XP y misión conservados tras volver a entrar.
 

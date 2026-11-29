@@ -74,7 +74,7 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 #world > div { width: 100%; height: 100%; }
 #world canvas { display: block; image-rendering: pixelated; }
 .minimap-panel { position: absolute; z-index: 2; top: 12px; right: 12px; width: min(210px, 33%); padding: 8px; background: rgba(13, 28, 22, .92); border: 1px solid #6c8065; border-radius: 8px; box-shadow: 0 4px 16px #0008; }
-.player-hud { position: absolute; z-index: 3; left: 22px; bottom: 24px; display: flex; align-items: center; gap: 10px; }
+.player-hud { position: absolute; z-index: 3; left: 18px; top: 54px; display: flex; align-items: center; gap: 10px; }
 #player-portrait { display: grid; place-items: center; width: 68px; height: 68px; flex: none; border: 3px solid #c8b27b; border-radius: 50%; background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--portrait-color), white 35%), var(--portrait-color) 48%, #151c18 72%); box-shadow: 0 0 0 3px #252b22, 0 4px 14px #000a; color: #fff4d9; font: 700 20px Georgia, serif; text-shadow: 0 2px 4px #000; }
 .action-bar { position: absolute; z-index: 3; bottom: 22px; left: 50%; display: flex; gap: 5px; transform: translateX(-50%); }
 .action-bar button { position: relative; display: grid; place-items: center; width: 46px; height: 46px; min-height: 46px; padding: 0; border: 2px solid #80765c; background: linear-gradient(145deg,#353b35,#151a17); color: #d8cda9; }
@@ -97,7 +97,7 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 
 @media (max-width: 740px) {
   .roster { grid-template-columns: 1fr; }
-  .player-hud { left: 10px; bottom: 28px; gap: 6px; }
+  .player-hud { left: 8px; top: 48px; gap: 6px; }
   #player-portrait { width: 48px; height: 48px; font-size: 16px; }
   .vitals { min-width: 135px; padding: 7px 8px; }
   .minimap-panel { right: 8px; top: 48px; width: min(160px, 36vw); }
