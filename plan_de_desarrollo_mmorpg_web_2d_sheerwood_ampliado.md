@@ -477,7 +477,7 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 - [ ] **MM-0229** Ordenar entidades por profundidad → Dos personajes que cruzan el mismo árbol cambian de orden al pasar su base.
 - [ ] **MM-0230** Renderizar techos y copas → La copa oculta al personaje al pasar detrás y deja visibles sus pies cuando sale.
 - [x] **MM-0231** Seguir al personaje con la cámara → En un recorrido por las cuatro esquinas el encuadre se mantiene dentro del mapa.
-- [ ] **MM-0232** Centrar mapas pequeños → Un interior menor que el área visible permanece centrado al cambiar el tamaño de ventana.
+- [x] **MM-0232** Centrar mapas pequeños → Un interior menor que el área visible permanece centrado al cambiar el tamaño de ventana.
 - [x] **MM-0233** Solicitar un cruce de portal → El servidor exige que la ficha esté en la zona de entrada configurada.
 - [x] **MM-0234** Transferir entre salas → Tras un cruce exitoso existe una única entidad y los observadores de ambos lados ven la salida o entrada.
 - [x] **MM-0235** Evitar la reentrada inmediata → Aparecer junto a la puerta de destino permite alejarse sin regresar de forma automática.

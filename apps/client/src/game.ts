@@ -255,8 +255,12 @@ class WorldScene extends Phaser.Scene {
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
-    camera.setBounds(0, 0, projection.width, projection.height);
-    enableCameraZoom(this, this.controls, this.zoomState);
+    const updateCameraBounds = (zoom: number) => {
+      const marginX = Math.max(0, (camera.width / zoom - projection.width) / 2);
+      const marginY = Math.max(0, (camera.height / zoom - projection.height) / 2);
+      camera.setBounds(-marginX, -marginY, projection.width + marginX * 2, projection.height + marginY * 2);
+    };
+    enableCameraZoom(this, this.controls, this.zoomState, updateCameraBounds);
     camera.centerOn(center.x, center.y);
     this.keys = this.input.keyboard!.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',
