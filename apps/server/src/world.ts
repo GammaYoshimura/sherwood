@@ -22,6 +22,10 @@ export interface MapPosition extends Point { mapId?: string }
 
 interface Actor {
   player: Player;
+  health: number;
+  resource: number;
+  resourceName: 'Maná' | 'Energía' | 'Ira';
+  resourceKind: 'mana' | 'energy' | 'rage';
   socketId: string;
   expiresAt: number;
   received: number;
@@ -107,6 +111,10 @@ export function attachWorld(
         spriteId: character.spriteId,
         x: spawn.x, y: spawn.y,
       },
+      health: 100,
+      resource: 100,
+      resourceKind: character.classId === 'warrior' ? 'rage' : character.classId === 'rogue' ? 'energy' : 'mana',
+      resourceName: character.classId === 'warrior' ? 'Ira' : character.classId === 'rogue' ? 'Energía' : 'Maná',
       socketId: socket.id,
       expiresAt,
       received: 0,
@@ -200,6 +208,8 @@ export function attachWorld(
         continue;
       }
       if (actor.player.jump && tick >= actor.player.jump.tick + JUMP_TICKS) delete actor.player.jump;
+      if (actor.resourceKind === 'mana') actor.resource = Math.min(100, actor.resource + 1);
+      else if (actor.resourceKind === 'energy') actor.resource = Math.min(100, actor.resource + 2);
       advance(actor);
       const room = actor.stage?.id;
       const players = rooms.get(room);
@@ -219,6 +229,11 @@ export function attachWorld(
           acknowledged: actor.acknowledged,
           destination: actor.route.at(-1) ?? null,
           rejected: actor.rejected,
+          health: actor.health,
+          maxHealth: 100,
+          resource: actor.resource,
+          maxResource: 100,
+          resourceName: actor.resourceName,
         });
       }
     }

@@ -42,6 +42,11 @@ export interface MovementState extends Point {
   acknowledged: number;
   destination: Point | null;
   rejected: number | null;
+  health: number;
+  maxHealth: number;
+  resource: number;
+  maxResource: number;
+  resourceName: 'Maná' | 'Energía' | 'Ira';
 }
 
 export interface ServerEvents {

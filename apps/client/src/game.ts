@@ -40,6 +40,11 @@ export function startWorld(
   const sequence = { value: 0 };
   const zoomState = { index: initialZoom };
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
+  const healthValue = document.querySelector<HTMLOutputElement>('#health-value')!;
+  const healthFill = document.querySelector<HTMLElement>('#health-fill')!;
+  const resourceValue = document.querySelector<HTMLOutputElement>('#resource-value')!;
+  const resourceFill = document.querySelector<HTMLElement>('#resource-fill')!;
+  const resourceLabel = document.querySelector<HTMLElement>('#resource-label')!;
   const portalHint = document.querySelector<HTMLElement>('#portal-hint')!;
   const retry = document.querySelector<HTMLButtonElement>('#retry-world')!;
   const surface = document.querySelector<HTMLElement>('#world')!;
@@ -134,7 +139,20 @@ export function startWorld(
     else status.textContent = 'Reconectando…';
   });
   socket.on('worldClosed', leave);
-  socket.on('movementState', (movement) => { frames.movement = movement; });
+  socket.on('movementState', (movement) => {
+    frames.movement = movement;
+    const healthPercent = movement.health / movement.maxHealth * 100;
+    const resourcePercent = movement.resource / movement.maxResource * 100;
+    healthValue.value = `${movement.health} / ${movement.maxHealth}`;
+    healthFill.style.width = `${healthPercent}%`;
+    document.querySelector('.health-meter')!.setAttribute('aria-valuenow', String(movement.health));
+    document.querySelector('.health-meter')!.setAttribute('aria-valuemax', String(movement.maxHealth));
+    resourceLabel.textContent = movement.resourceName;
+    resourceValue.value = `${movement.resource} / ${movement.maxResource}`;
+    resourceFill.style.width = `${resourcePercent}%`;
+    document.querySelector('.resource-meter')!.setAttribute('aria-label', movement.resourceName);
+    document.querySelector('.resource-meter')!.setAttribute('aria-valuenow', String(movement.resource));
+  });
   socket.on('world', (world) => {
     frames.previous = frames.current;
     frames.current = {

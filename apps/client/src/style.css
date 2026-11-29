@@ -54,6 +54,13 @@ small, .controls, #connection { color: var(--muted); }
 .game-zoom button { width: 36px; min-height: 36px; padding: 2px; font-size: 1.1rem; }
 .game-zoom button:disabled { cursor: default; }
 .game-zoom output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #14251d; }
+.vital-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: .78rem; }
+.vital-label output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter { height: 10px; overflow: hidden; border: 1px solid #6c8065; border-radius: 99px; background: #0b1510; }
+.meter span { display: block; height: 100%; width: 100%; transition: width .2s ease; }
+.health-meter span { background: linear-gradient(90deg, #8d342d, #d85a4d); }
+.resource-meter span { background: linear-gradient(90deg, #27678d, #50bce3); }
 .world-frame { position: relative; }
 #world { aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #5b775b; background: #0b1510; }
 #world > div { width: 100%; height: 100%; }

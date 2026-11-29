@@ -55,6 +55,10 @@
             <button type="button" id="zoom-in" class="quiet" aria-label="Acercar cámara" disabled>+</button>
           </div>
         </div>
+        <section class="vitals" aria-label="Estado del personaje">
+          <div class="vital"><div class="vital-label"><span>Salud</span><output id="health-value">100 / 100</output></div><div class="meter health-meter" role="progressbar" aria-label="Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-fill"></span></div></div>
+          <div class="vital"><div class="vital-label"><span id="resource-label">Maná</span><output id="resource-value">100 / 100</output></div><div class="meter resource-meter" role="progressbar" aria-label="Maná" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="resource-fill"></span></div></div>
+        </section>
         <div class="world-frame">
           <div id="world" aria-label="Mapa de juego"></div>
           <aside class="minimap-panel" aria-label="Minimapa">
