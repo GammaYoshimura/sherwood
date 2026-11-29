@@ -28,6 +28,7 @@ export interface WorldStage {
   revision: number;
   geometry: WorldGeometry;
   portals: MapDocument['portals'];
+  name: string;
 }
 
 export interface WorldRelease {
@@ -127,7 +128,7 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
 
 function loadStage(row: Prisma.PublishedWorldMapGetPayload<{ select: typeof stageSelect }>): WorldStage {
   const { map } = worldMapManifest.parse(row.manifest);
-  return { id: row.id, mapId: row.mapId, revision: row.revision, geometry: mapGeometry(map), portals: map.portals };
+  return { id: row.id, mapId: row.mapId, revision: row.revision, name: map.name, geometry: mapGeometry(map), portals: map.portals };
 }
 
 export function createWorldMaps(database: PrismaClient) {

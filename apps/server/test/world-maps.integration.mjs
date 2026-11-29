@@ -212,7 +212,7 @@ test('publica versiones jugables y cruza portales entre salas sin duplicar perso
   await counts(destinationWatch.socket, 0);
   const arrived = once(crossing.socket, 'worldMap');
   crossing.socket.emit('usePortal');
-  assert.deepEqual(await arrived, [destinationWatch.releaseId, 3]);
+  assert.deepEqual(await arrived, [destinationWatch.releaseId, 3, { [mapId]: scan.name }]);
   await Promise.all([counts(originWatch.socket, 0), counts(destinationWatch.socket, 1)]);
   for (let i = 0; i < 3; i += 1) {
     const [atDoor] = await once(crossing.socket, 'movementState');
@@ -224,7 +224,7 @@ test('publica versiones jugables y cruza portales entre salas sin duplicar perso
   assert.deepEqual([inDestination.state.x, inDestination.state.y], [48, 48]);
   const back = once(inDestination.socket, 'worldMap');
   inDestination.socket.emit('usePortal');
-  assert.deepEqual(await back, [third.id, 4]);
+  assert.deepEqual(await back, [third.id, 4, { [destinationId]: destination.name }]);
   await Promise.all([counts(originWatch.socket, 1), counts(destinationWatch.socket, 0)]);
 
   await saveDestination(3, { ...destination, name: `Destino nuevo ${tag}` });

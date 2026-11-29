@@ -41,7 +41,7 @@ export function startWorld(
   const surface = document.querySelector<HTMLElement>('#world')!;
   let game: Phaser.Game | undefined;
   let mount: HTMLDivElement | undefined;
-  let release: { id: string | null; revision?: number } | undefined;
+  let release: { id: string | null; revision?: number; destinations?: Record<string, string> } | undefined;
   let loading: AbortController | undefined;
   let mapLabel = '';
   let disposed = false;
@@ -61,9 +61,9 @@ export function startWorld(
     portalHint.hidden = true;
   }
 
-  function load(id: string | null, revision?: number) {
+  function load(id: string | null, revision?: number, destinations?: Record<string, string>) {
     teardown();
-    release = { id, revision };
+    release = { id, revision, destinations };
     const controller = new AbortController();
     loading = controller;
     retry.hidden = true;
@@ -73,7 +73,7 @@ export function startWorld(
       if (controller.signal.aborted) return;
       mount = document.createElement('div');
       surface.append(mount);
-      game = createGame(mount, content, () => frames, socket, characterId, feedback, portalHint, controller.signal);
+      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, controller.signal);
       mapLabel = revision === undefined ? content.map.name : `${content.map.name} · Revisión ${revision}`;
       status.textContent = mapLabel;
     }).catch((error: unknown) => {
@@ -84,10 +84,10 @@ export function startWorld(
     });
   }
 
-  retry.addEventListener('click', () => { if (release) load(release.id, release.revision); }, { signal: controls.signal });
-  socket.on('worldMap', (id, revision) => {
+  retry.addEventListener('click', () => { if (release) load(release.id, release.revision, release.destinations); }, { signal: controls.signal });
+  socket.on('worldMap', (id, revision, destinations) => {
     frames = {};
-    if (id !== release?.id) load(id, revision);
+    if (id !== release?.id) load(id, revision, destinations);
   });
   socket.on('portalDenied', (reason) => {
     frames.crossing = false;
@@ -148,6 +148,7 @@ const colors = new Map<string, number>(Object.entries(APPEARANCES).map(([id, app
 function createGame(
   parent: HTMLElement,
   content: WorldContent,
+  destinations: Record<string, string>,
   frames: () => WorldFrames,
   socket: Socket<ServerEvents, ClientEvents>,
   characterId: string,
@@ -163,13 +164,14 @@ function createGame(
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: new WorldScene(content, frames, socket, characterId, feedback, portalHint, signal),
+    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, signal),
   });
 }
 
 class WorldScene extends Phaser.Scene {
   constructor(
     private content: WorldContent,
+    private destinations: Record<string, string>,
     private frames: () => WorldFrames,
     private socket: Socket<ServerEvents, ClientEvents>,
     private characterId: string,
@@ -198,8 +200,13 @@ class WorldScene extends Phaser.Scene {
     this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
     for (const portal of map.portals) {
       const point = projection.center(portal);
-      this.add.ellipse(point.x, point.y, projection.halfWidth * 1.4, projection.halfHeight * 1.4, 0x315b78, 0.75)
-        .setStrokeStyle(2, 0x9edbf5).setDepth(0.4);
+      const w = projection.halfWidth * 1.45, h = projection.halfHeight * 1.1, height = projection.halfWidth * 2.4;
+      const glow = this.add.graphics().setDepth(0.4);
+      glow.fillStyle(0x79dfff, 0.15).fillRoundedRect(point.x - w / 2, point.y - height, w, height, w / 2);
+      glow.fillStyle(0xb4f4ff, 0.09).fillRect(point.x - w * 0.31, point.y - height, w * 0.62, height);
+      glow.lineStyle(1, 0xbcefff, 0.5).strokeEllipse(point.x, point.y - height, w, h);
+      glow.lineStyle(2, 0xbcefff, 0.85).strokeEllipse(point.x, point.y, w, h);
+      this.tweens.add({ targets: glow, alpha: { from: 0.65, to: 1 }, duration: 1400, yoyo: true, repeat: -1 });
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
@@ -251,7 +258,9 @@ class WorldScene extends Phaser.Scene {
       this.acknowledged = 0;
       this.feedback.textContent = '';
     }
-    this.portalHint.hidden = !movement || Boolean(frames.crossing) || !portalAt(this.content.map.portals, movement);
+    const portal = movement && !frames.crossing ? portalAt(this.content.map.portals, movement) : undefined;
+    this.portalHint.hidden = !portal;
+    if (portal) this.portalHint.textContent = `Portal a ${this.destinations[portal.targetMapId] ?? 'destino'} · Pulsa E para cruzar`;
     if (movement && movement.acknowledged > this.acknowledged) {
       this.acknowledged = movement.acknowledged;
       this.pending = this.pending.filter((input) => input.sequence > this.acknowledged);

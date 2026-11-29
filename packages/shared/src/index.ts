@@ -45,7 +45,7 @@ export interface MovementState extends Point {
 }
 
 export interface ServerEvents {
-  worldMap: (releaseId: string | null, revision?: number) => void;
+  worldMap: (releaseId: string | null, revision?: number, destinations?: Record<string, string>) => void;
   portalDenied: (reason: 'outside' | 'destination') => void;
   world: (snapshot: Snapshot) => void;
   movementState: (state: MovementState) => void;

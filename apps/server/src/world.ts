@@ -72,6 +72,12 @@ export function attachWorld(
     const { x, y } = actor.player;
     return actor.stage ? { x, y, mapId: actor.stage.mapId } : { x, y };
   }
+  function destinations(stage: WorldStage, world?: WorldRelease) {
+    return Object.fromEntries(stage.portals.flatMap(({ targetMapId }) => {
+      const target = world?.stages.get(targetMapId);
+      return target ? [[targetMapId, target.name]] : [];
+    }));
+  }
 
   function checkpoint(actor: Actor) {
     const current = location(actor);
@@ -113,7 +119,7 @@ export function attachWorld(
     };
     actors.set(character.id, actor);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
-    if (stage) socket.emit('worldMap', stage.id, stage.revision);
+    if (stage) socket.emit('worldMap', stage.id, stage.revision, destinations(stage, world));
     else socket.emit('worldMap', null);
     if (previous) {
       const oldSocket = io.sockets.sockets.get(previous.socketId);
@@ -161,7 +167,7 @@ export function attachWorld(
       actor.nextDestination = undefined;
       actor.acknowledged = actor.received;
       actor.rejected = null;
-      socket.emit('worldMap', destination.id, destination.revision);
+      socket.emit('worldMap', destination.id, destination.revision, destinations(destination, world));
       checkpoint(actor);
       flush();
     });
