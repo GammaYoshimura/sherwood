@@ -272,6 +272,10 @@ document.addEventListener('visibilitychange', () => {
     if (error instanceof ApiError && error.status === 401) showAuth(error.message);
   });
 });
-void currentAccount().then(() => showCharacters()).catch((error: unknown) => {
-  showAuth(error instanceof ApiError && error.status === 401 ? '' : 'No se pudo comprobar tu sesión.');
+const sessionCheck = currentAccount();
+const sessionTimeout = new Promise<never>((_, reject) => {
+  window.setTimeout(() => reject(new Error('timeout')), 5000);
+});
+void Promise.race([sessionCheck, sessionTimeout]).then(() => showCharacters()).catch((error: unknown) => {
+  showAuth(error instanceof ApiError && error.status === 401 ? '' : 'No se pudo comprobar tu sesión. Vuelve a intentarlo.');
 });
