@@ -1,4 +1,4 @@
-import { APPEARANCES, interpolatePosition, isWalkable, JUMP_TICKS, portalAt, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
+import { APPEARANCES, frameRect, gridSize, interpolatePosition, isWalkable, JUMP_TICKS, portalAt, STEP_MS, stepPlayer, tileKey, WORLD } from '@sherwood/shared';
 import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, Player, Point, ServerEvents } from '@sherwood/shared';
 import { createIsometricAvatar, drawIsometricTerrain, isometricMovement } from '@sherwood/world-renderer';
 import Phaser from 'phaser';
@@ -272,19 +272,40 @@ class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: label, y: label.y - unit * 0.14, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.portalLabels.set(`${portal.x},${portal.y}`, label);
     }
-    const publishedNpcs = this.content.npcs as { id: string; name: string; title: string; faction: 'friendly' | 'neutral' | 'hostile' }[] | undefined;
-    const npcById = new Map((publishedNpcs ?? []).map((npc) => [npc.id, npc] as const));
+    const npcById = new Map(this.content.npcs.map((npc) => [npc.id, npc] as const));
     for (const spawn of map.npcSpawns ?? []) {
       const npc = npcById.get(spawn.npcId);
       if (!npc) continue;
       const point = projection.center(spawn);
       const color = npc.faction === 'hostile' ? 0xc45b50 : npc.faction === 'neutral' ? 0xc6ad68 : 0x75bd86;
-      const marker = this.add.container(point.x, point.y);
-      marker.add(this.add.ellipse(0, 5, 24, 11, 0x07110b, 0.55));
-      marker.add(this.add.circle(0, -6, 8, color).setStrokeStyle(2, 0xf2e6c6));
-      marker.add(this.add.text(0, -22, npc.name, { fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3 }).setOrigin(0.5, 1));
-      marker.setDepth(point.y * 4 + 1);
-      this.npcMarkers.push({ bounds: new Phaser.Geom.Rectangle(point.x - 16, point.y - 30, 32, 38), name: npc.name, faction: npc.faction });
+      const sprite = npc.sprite ? this.content.npcSprites.get(tileKey(npc.sprite)) : undefined;
+      let width = 24, height = 38;
+      if (sprite) {
+        const { asset, image } = sprite;
+        const key = `npc-${asset.assetId}-${asset.revision}`;
+        if (!this.textures.exists(key)) this.textures.addSpriteSheet(key, image, {
+          frameWidth: asset.metadata.grid.width, frameHeight: asset.metadata.grid.height,
+          margin: asset.metadata.grid.margin, spacing: asset.metadata.grid.spacing,
+        });
+        const { columns } = gridSize(asset.width, asset.height, asset.metadata.grid);
+        const frame = asset.metadata.animations.idle?.frames[0] ?? 0;
+        const source = frameRect(frame, columns, asset.metadata.grid);
+        const scale = projection.halfWidth / 24;
+        width = source.width * scale;
+        height = source.height * scale;
+        this.add.ellipse(point.x, point.y + 2, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
+          .setDepth(point.y * 4);
+        this.add.image(point.x, point.y, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
+          .setScale(scale).setDepth(point.y * 4 + 1);
+        const label = this.add.text(point.x, point.y - height - 5, npc.name, {
+          fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3,
+        }).setOrigin(0.5, 1).setDepth(point.y * 4 + 2);
+        this.tweens.add({ targets: label, y: label.y - 2, duration: 1150, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      } else {
+        const avatar = createIsometricAvatar(this, this.terrain.actors, projection, color, npc.name);
+        avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
+      }
+      this.npcMarkers.push({ bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y - height, Math.max(32, width), height + 8), name: npc.name, faction: npc.faction });
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);

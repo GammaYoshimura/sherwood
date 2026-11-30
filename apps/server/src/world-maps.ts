@@ -7,7 +7,7 @@ import {
   assetEdit, characterId, gridSize, mapDocument, mapGeometry, publishWorldMap,
   classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapManifest, WORLD,
 } from '@sherwood/shared';
-import type { MapDocument, Tile, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
+import type { MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { PNG } from 'pngjs';
 import { studioAssetRoot } from './studio-assets.js';
@@ -117,10 +117,52 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
     const records = npcIds.length ? await database.studioEncounter.findMany({
       where: { kind: 'npc', id: { in: npcIds } }, select: { id: true, name: true, document: true },
     }) : [];
-    const npcs = records.flatMap((record) => {
+    const npcDrafts = records.flatMap((record) => {
       const npc = npcDocument.safeParse(record.document);
-      return npc.success && !npc.data.retired ? [{ id: record.id, name: record.name, title: npc.data.title, faction: npc.data.faction }] : [];
+      return npc.success && !npc.data.retired ? [{ id: record.id, name: record.name, document: npc.data }] : [];
     });
+    const spriteReferences = new Map<string, NonNullable<(typeof npcDrafts)[number]['document']['sprite']>>();
+    for (const { document: npc } of npcDrafts) if (npc.sprite) spriteReferences.set(tileKey(npc.sprite), npc.sprite);
+    const spriteRevisions = [...spriteReferences.values()];
+    const worldSprites = new Map<string, WorldCharacterSprite>();
+    for (let offset = 0; offset < spriteRevisions.length; offset += 128) {
+      const batch = spriteRevisions.slice(offset, offset + 128);
+      const versions = await database.studioAssetRevision.findMany({
+        where: { OR: batch.map(({ assetId, revision }) => ({ assetId, revision })) },
+        select: { assetId: true, revision: true, snapshot: true, asset: { select: { width: true, height: true } } },
+      });
+      const versionByKey = new Map(versions.map((version) => [tileKey(version), version]));
+      for (const reference of batch) {
+        const version = versionByKey.get(tileKey(reference));
+        const metadata = snapshot.safeParse(version?.snapshot);
+        if (!version || !metadata.success || metadata.data.category !== 'character') {
+          return fail(`Falta la revisión de personaje ${reference.revision} del NPC.`);
+        }
+        const { width, height } = version.asset;
+        const { grid, anchor, animations } = metadata.data.metadata;
+        const { columns, rows } = gridSize(width, height, grid);
+        const idleFrame = animations.idle?.frames[0] ?? 0;
+        if (!columns || !rows || idleFrame >= columns * rows) return fail(`El sprite de «${metadata.data.name}» no tiene un fotograma de reposo válido.`);
+        let sha256 = hashes.get(reference.assetId);
+        if (!sha256) {
+          const image = await source(reference.assetId).catch(() => undefined);
+          if (!image) return fail(`Falta el sprite «${metadata.data.name}».`);
+          try {
+            if (image.length < 24 || image.readUInt32BE(16) !== width || image.readUInt32BE(20) !== height) throw new Error();
+            PNG.sync.read(image);
+          } catch { return fail(`El sprite «${metadata.data.name}» está dañado.`); }
+          sha256 = digest(image);
+          hashes.set(reference.assetId, sha256);
+        }
+        worldSprites.set(tileKey(reference), {
+          ...reference, name: metadata.data.name, width, height, metadata: { grid, anchor, animations }, sha256,
+        });
+      }
+    }
+    const npcs = npcDrafts.map(({ id, name, document: npc }) => ({
+      id, name, title: npc.title, faction: npc.faction,
+      sprite: npc.sprite ? worldSprites.get(tileKey(npc.sprite)) ?? null : null,
+    }));
     maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets, npcs } });
   }
   for (const { manifest: { map } } of maps.values()) {
@@ -264,8 +306,11 @@ export function registerWorldMapContent(app: FastifyInstance, database: PrismaCl
   app.get<{ Params: { id: string; assetId: string; revision: string } }>(`${worldPath}/:id/assets/:assetId/:revision`, async (request, reply) => {
     const { id, assetId } = request.params;
     const revision = studioRevisionParam.safeParse(request.params.revision);
-    const asset = revision.success && (await manifest(id))?.tilesets.find((entry) =>
-      entry.assetId === assetId && entry.revision === revision.data);
+    const content = revision.success ? await manifest(id) : undefined;
+    const asset = content && revision.success
+      ? [...content.tilesets, ...content.npcs.flatMap(({ sprite }) => sprite ? [sprite] : [])].find((entry) =>
+        entry.assetId === assetId && entry.revision === revision.data)
+      : undefined;
     if (!asset) return reply.code(404).send({ message: 'El recurso no pertenece a esta versión.' });
     const image = await source(asset.assetId).catch(() => undefined);
     if (!image || digest(image) !== asset.sha256) return reply.code(503).send({ message: `No se puede verificar «${asset.name}».` });
