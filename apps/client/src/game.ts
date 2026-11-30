@@ -293,11 +293,13 @@ class WorldScene extends Phaser.Scene {
         const scale = projection.halfWidth / 24;
         width = source.width * scale;
         height = source.height * scale;
-        this.add.ellipse(point.x, point.y + 2, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
+        // Put the transparent foot padding in the ground shadow instead of above it.
+        const figureY = point.y + Math.round(asset.metadata.grid.height * 0.16);
+        this.add.ellipse(point.x, point.y, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
           .setDepth(point.y * 4);
-        this.add.image(point.x, point.y, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
+        this.add.image(point.x, figureY, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
           .setScale(scale).setDepth(point.y * 4 + 1);
-        const label = this.add.text(point.x, point.y - height - 5, npc.name, {
+        const label = this.add.text(point.x, figureY - height - 5, npc.name, {
           fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(point.y * 4 + 2);
         this.tweens.add({ targets: label, y: label.y - 2, duration: 1150, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -305,7 +307,9 @@ class WorldScene extends Phaser.Scene {
         const avatar = createIsometricAvatar(this, this.terrain.actors, projection, color, npc.name);
         avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
       }
-      this.npcMarkers.push({ bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y - height, Math.max(32, width), height + 8), name: npc.name, faction: npc.faction });
+      const groundingOffset = npc.sprite ? Math.round(npc.sprite.metadata.grid.height * 0.16) : 0;
+      this.npcMarkers.push({ bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
+        Math.max(32, width), height + 8), name: npc.name, faction: npc.faction });
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
