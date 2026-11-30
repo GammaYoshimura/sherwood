@@ -465,6 +465,8 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 
 Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, se dibujan con nombre y color de facción, aparecen en el minimapa y responden al clic con un saludo o una señal de hostilidad. Aún faltan sprites de NPC, movimiento de patrulla, diálogo configurable y combate.
 
+**Incidencia corregida · 30/11/2026.** La publicación de **Claro del puente**, revisión 3, contiene a **Guardabosques de prueba** en la celda (11, 4). El servidor ya enviaba la definición del NPC, pero el cargador del cliente la descartaba; `de674ae` la conserva al preparar el contenido del mapa. El cliente actualizado está desplegado y saludable. Al probar, mantén una sola pestaña abierta con cada personaje: una segunda conexión al mismo personaje sustituye la primera.
+
 La vista de juego ocupa ahora toda la ventana. El HUD sitúa el retrato circular y las barras de salud y recurso arriba a la izquierda, con las ranuras de acción abajo; conexión, mapa y zoom quedan identificados como datos DEBUG. Las ranuras se muestran desactivadas hasta que existan habilidades utilizables.
 
 **Evidencia de salida.** Recorrido repetible con inventario, XP y misión conservados tras volver a entrar.
