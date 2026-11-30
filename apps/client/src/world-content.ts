@@ -22,7 +22,7 @@ export async function loadWorldContent(releaseId: string | null, signal: AbortSi
   if (!response.ok) throw new Error('No se pudo descargar la versión del mapa.');
   const content = worldMapManifest.safeParse(await response.json());
   if (!content.success) throw new Error('Los datos de la versión del mapa están incompletos.');
-  const { map, tilesets } = content.data;
+  const { map, tilesets, npcs } = content.data;
   const images = new Map<string, Promise<HTMLImageElement>>();
   const textures = new Map<string, { asset: (typeof tilesets)[number]; image: HTMLImageElement }>();
 
@@ -54,7 +54,7 @@ export async function loadWorldContent(releaseId: string | null, signal: AbortSi
   }
 
   for (let i = 0; i < tilesets.length; i += 6) await Promise.all(tilesets.slice(i, i + 6).map(loadAsset));
-  return { map, textures, geometry: mapGeometry(map), projection: isometricProjection(map) };
+  return { map, npcs, textures, geometry: mapGeometry(map), projection: isometricProjection(map) };
 }
 
 export type WorldContent = Awaited<ReturnType<typeof loadWorldContent>>;
