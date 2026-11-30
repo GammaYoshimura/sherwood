@@ -469,6 +469,8 @@ Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, se dibuja
 
 **Presentación del NPC · 30/11/2026.** El círculo verde era solo un marcador provisional. `87c5ad6` incluye el PNG y los datos de animación del sprite de cada NPC en el manifiesto, valida y sirve ese recurso, y renderiza su fotograma `idle`. **Claro del puente** se volvió a publicar como versión `9df8a68`; incluye el sprite **Aprendiz de prueba**. Las animaciones completas siguen pendientes.
 
+**Anclaje al suelo · 30/11/2026.** La primera representación del sprite dejaba demasiado espacio entre pies y sombra. `94a7bd6` corrige la línea base según la altura de la cuadrícula del sprite y sube la sombra al centro del suelo. Desplegado en desarrollo.
+
 La vista de juego ocupa ahora toda la ventana. El HUD sitúa el retrato circular y las barras de salud y recurso arriba a la izquierda, con las ranuras de acción abajo; conexión, mapa y zoom quedan identificados como datos DEBUG. Las ranuras se muestran desactivadas hasta que existan habilidades utilizables.
 
 **Evidencia de salida.** Recorrido repetible con inventario, XP y misión conservados tras volver a entrar.
