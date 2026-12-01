@@ -505,6 +505,8 @@ Para probar los portales en desarrollo, publica **Claro del puente**. La publica
 
 El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
 
+El editor permite ampliar mapas hasta 128 × 128 celdas. La vista del cliente se ajusta al tamaño real de la ventana y recalcula los límites de cámara al redimensionarla, sin bandas por mantener una proporción fija.
+
 Para los mapas grandes publicados queda cargar el terreno y los recursos por bloques, precargar los vecinos y liberar los que queden lejos. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.
 
 <a id="bloque-18"></a>

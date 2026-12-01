@@ -9,8 +9,6 @@ import { createMinimap } from './minimap.js';
 import { loadWorldContent } from './world-content.js';
 import type { WorldContent } from './world-content.js';
 
-const viewport = { width: 960, height: 540 };
-
 interface TimedSnapshot {
   tick: number;
   players: Map<string, Player>;
@@ -200,11 +198,12 @@ function createGame(
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    ...viewport,
+    width: Math.max(1, parent.clientWidth),
+    height: Math.max(1, parent.clientHeight),
     backgroundColor: '#0b1510',
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scale: { mode: Phaser.Scale.RESIZE },
     scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, sequence, zoomState, signal),
   });
 }
@@ -334,6 +333,7 @@ class WorldScene extends Phaser.Scene {
       camera.setBounds(-marginX, -marginY, projection.width + marginX * 2, projection.height + marginY * 2);
     };
     enableCameraZoom(this, this.controls, this.zoomState, updateCameraBounds);
+    this.scale.on(Phaser.Scale.Events.RESIZE, () => updateCameraBounds(camera.zoom));
     camera.centerOn(center.x, center.y);
     this.keys = this.input.keyboard!.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',

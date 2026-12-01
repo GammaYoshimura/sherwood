@@ -241,8 +241,8 @@ export function MapEditor({ navigation, initialId, initialZoneId, canPublish }: 
     }}>
       <fieldset disabled={busy}>
         <label>Nombre del mapa<input name="name" required maxLength={100} /></label>
-        <label>Ancho<input name="width" type="number" min={1} max={MAX_MAP_SIDE} defaultValue={20} required /></label>
-        <label>Alto<input name="height" type="number" min={1} max={MAX_MAP_SIDE} defaultValue={14} required /></label>
+        <label>Ancho (máx. {MAX_MAP_SIDE})<input name="width" type="number" min={1} max={MAX_MAP_SIDE} defaultValue={20} required /></label>
+        <label>Alto (máx. {MAX_MAP_SIDE})<input name="height" type="number" min={1} max={MAX_MAP_SIDE} defaultValue={14} required /></label>
         <label>Tamaño de baldosa
           <select name="tileSize" defaultValue={32}>{MAP_TILE_SIZES.map((size) => <option key={size} value={size}>{size} px</option>)}</select>
         </label>
@@ -527,8 +527,8 @@ function MapDraft({ record, catalog, navigation, onSave, switching, initialZoneI
     {resizing && <form className="map-panel map-resize" onSubmit={resize}>
       <p>Las celdas conservan sus coordenadas. Puedes añadir o recortar bordes vacíos a la derecha y abajo.</p>
       <fieldset disabled={locked}>
-        <label>Nuevo ancho<input type="number" name="width" min={1} max={MAX_MAP_SIDE} required defaultValue={draft.width} /></label>
-        <label>Nuevo alto<input type="number" name="height" min={1} max={MAX_MAP_SIDE} required defaultValue={draft.height} /></label>
+        <label>Nuevo ancho (máx. {MAX_MAP_SIDE})<input type="number" name="width" min={1} max={MAX_MAP_SIDE} required defaultValue={draft.width} /></label>
+        <label>Nuevo alto (máx. {MAX_MAP_SIDE})<input type="number" name="height" min={1} max={MAX_MAP_SIDE} required defaultValue={draft.height} /></label>
         <button type="submit">Aplicar tamaño</button>
         <button type="button" className="quiet" onClick={() => { setResizing(false); setError(''); }}>Cancelar</button>
       </fieldset>

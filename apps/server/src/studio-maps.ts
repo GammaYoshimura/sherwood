@@ -119,7 +119,7 @@ export function registerStudioMaps(
     return { id: record.id, revision: record.revision, map: record.document };
   });
 
-  app.put<{ Params: { id: string } }>(`${prefix}/:id`, { ...editing, bodyLimit: 3_000_000 }, async (request, reply) => {
+  app.put<{ Params: { id: string } }>(`${prefix}/:id`, { ...editing, bodyLimit: 10_000_000 }, async (request, reply) => {
     const id = characterId.safeParse(request.params.id);
     const current = id.success ? await database.studioMap.findUnique({ where: { id: id.data }, select: summary }) : null;
     if (!current) return reply.code(404).send({ message: 'El mapa no existe.' });
