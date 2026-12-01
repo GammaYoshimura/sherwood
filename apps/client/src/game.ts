@@ -50,6 +50,7 @@ export function startWorld(
   const surface = document.querySelector<HTMLElement>('#world')!;
   const minimap = document.querySelector<HTMLCanvasElement>('#minimap')!;
   const minimapContent = document.querySelector<HTMLElement>('#minimap-content')!;
+  const targetFrame = document.querySelector<HTMLElement>('#target-frame')!;
   const minimapToggle = document.querySelector<HTMLButtonElement>('#minimap-toggle')!;
   let game: Phaser.Game | undefined;
   let mount: HTMLDivElement | undefined;
@@ -76,6 +77,7 @@ export function startWorld(
 
   function teardown() {
     loading?.abort();
+    targetFrame.hidden = true;
     game?.destroy(true);
     game = undefined;
     mount?.remove();
@@ -223,7 +225,7 @@ class WorldScene extends Phaser.Scene {
 
   private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
   private portalLabels = new Map<string, Phaser.GameObjects.Container>();
-  private npcMarkers: { bounds: Phaser.Geom.Rectangle; name: string; faction: string }[] = [];
+  private npcMarkers: { id: string; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point }[] = [];
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -241,6 +243,11 @@ class WorldScene extends Phaser.Scene {
 
   create() {
     const { map, textures, geometry, projection } = this.content;
+    const targetFrame = document.querySelector<HTMLElement>('#target-frame')!;
+    const targetName = document.querySelector<HTMLElement>('#target-name')!;
+    const targetTitle = document.querySelector<HTMLElement>('#target-title')!;
+    const targetFaction = document.querySelector<HTMLElement>('#target-faction')!;
+    targetFrame.hidden = true;
     this.drawMinimap = createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, this.content);
     this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
     for (const portal of map.portals) {
@@ -288,7 +295,14 @@ class WorldScene extends Phaser.Scene {
           margin: asset.metadata.grid.margin, spacing: asset.metadata.grid.spacing,
         });
         const { columns } = gridSize(asset.width, asset.height, asset.metadata.grid);
-        const frame = asset.metadata.animations.idle?.frames[0] ?? 0;
+        const idle = asset.metadata.animations.idle;
+        const frames = idle?.frames ?? [0];
+        const frame = frames[0] ?? 0;
+        const idleKey = `${key}-idle`;
+        if (frames.length > 1 && !this.anims.exists(idleKey)) this.anims.create({
+          key: idleKey, frames: frames.map((number) => ({ key, frame: number })),
+          frameRate: idle?.fps ?? 4, repeat: idle?.loop === false ? 0 : -1,
+        });
         const source = frameRect(frame, columns, asset.metadata.grid);
         const scale = projection.halfWidth / 24;
         width = source.width * scale;
@@ -297,8 +311,9 @@ class WorldScene extends Phaser.Scene {
         const figureY = point.y + Math.round(asset.metadata.grid.height * 0.16);
         this.add.ellipse(point.x, point.y, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
           .setDepth(point.y * 4);
-        this.add.image(point.x, figureY, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
+        const figure = this.add.sprite(point.x, figureY, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
           .setScale(scale).setDepth(point.y * 4 + 1);
+        if (frames.length > 1) figure.play(idleKey);
         const label = this.add.text(point.x, figureY - height - 5, npc.name, {
           fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(point.y * 4 + 2);
@@ -308,8 +323,8 @@ class WorldScene extends Phaser.Scene {
         avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
       }
       const groundingOffset = npc.sprite ? Math.round(npc.sprite.metadata.grid.height * 0.16) : 0;
-      this.npcMarkers.push({ bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
-        Math.max(32, width), height + 8), name: npc.name, faction: npc.faction });
+      this.npcMarkers.push({ id: npc.id, bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
+        Math.max(32, width), height + 8), name: npc.name, title: npc.title, faction: npc.faction, point });
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
@@ -339,16 +354,31 @@ class WorldScene extends Phaser.Scene {
       }
     }, { signal: this.controls });
     this.targetRing = this.add.ellipse(0, 0, 18, 9).setStrokeStyle(2, 0xf6c776).setDepth(0.5).setVisible(false);
+    const selectionRing = this.add.ellipse(0, 0, 22, 11).setDepth(1).setVisible(false);
+    const selectNpc = (npc?: (typeof this.npcMarkers)[number]) => {
+      targetFrame.hidden = !npc;
+      selectionRing.setVisible(Boolean(npc));
+      if (!npc) return;
+      selectionRing.setPosition(npc.point.x, npc.point.y).setStrokeStyle(2,
+        npc.faction === 'hostile' ? 0xe87565 : npc.faction === 'neutral' ? 0xe0c36f : 0x8dd59a);
+      selectionRing.setSize(26, 13).setDepth(npc.point.y * 4 + 0.5);
+      targetName.textContent = npc.name;
+      targetTitle.textContent = npc.title;
+      targetFaction.textContent = npc.faction === 'hostile' ? 'Hostil' : npc.faction === 'neutral' ? 'Neutral' : 'Amistoso';
+      targetFrame.dataset.faction = npc.faction;
+    };
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       const frames = this.frames();
       if (!this.socket.connected || !frames.movement || frames.crossing || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
       const projected = camera.getWorldPoint(pointer.x, pointer.y);
       const npc = this.npcMarkers.find((entry) => entry.bounds.contains(projected.x, projected.y));
       if (npc) {
+        selectNpc(npc);
         this.feedback.textContent = npc.faction === 'hostile'
           ? `${npc.name} te mira con hostilidad.` : `${npc.name}: «Saludos, viajero.»`;
         return;
       }
+      selectNpc(undefined);
       const cell = projection.unproject(projected);
       const x = cell.x * WORLD.cell, y = cell.y * WORLD.cell;
       if (x < 0 || y < 0 || x > geometry.width || y > geometry.height) return;
@@ -357,6 +387,10 @@ class WorldScene extends Phaser.Scene {
       this.requested = { x, y, sequence: ++this.sequence.value };
       this.socket.emit('moveTo', this.requested);
     });
+    window.addEventListener('keydown', (event) => {
+      if (event.code !== 'Escape' || event.defaultPrevented) return;
+      selectNpc(undefined);
+    }, { signal: this.controls });
   }
 
   update(time: number, delta: number) {

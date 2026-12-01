@@ -77,6 +77,17 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .minimap-panel { position: absolute; z-index: 2; top: 12px; right: 12px; width: min(210px, 33%); padding: 8px; background: rgba(13, 28, 22, .92); border: 1px solid #6c8065; border-radius: 8px; box-shadow: 0 4px 16px #0008; }
 .player-hud { position: absolute; z-index: 3; left: 18px; top: 54px; display: flex; align-items: center; gap: 10px; }
 #player-portrait { display: grid; place-items: center; width: 68px; height: 68px; flex: none; border: 3px solid #c8b27b; border-radius: 50%; background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--portrait-color), white 35%), var(--portrait-color) 48%, #151c18 72%); box-shadow: 0 0 0 3px #252b22, 0 4px 14px #000a; color: #fff4d9; font: 700 20px Georgia, serif; text-shadow: 0 2px 4px #000; }
+.target-frame { position: absolute; z-index: 3; top: 134px; left: 18px; display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: min(320px, calc(100vw - 36px)); padding: 9px 12px; border: 1px solid #8c997f; border-radius: 8px; background: linear-gradient(140deg, #26372b, #111c17ed); box-shadow: 0 4px 16px #0009; }
+.target-crest { width: 40px; height: 40px; flex: none; border: 2px solid #d5c293; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #f5e8c5, #9b885b 58%, #22271f 78%); box-shadow: 0 0 0 2px #252b22; }
+.target-details { display: grid; min-width: 0; gap: 2px; }
+.target-type { color: #bdc9bc; font: 10px ui-monospace, monospace; text-transform: uppercase; letter-spacing: .12em; }
+.target-details strong { overflow: hidden; color: #f3e5bf; text-overflow: ellipsis; white-space: nowrap; }
+.target-details small { color: var(--muted); }
+#target-faction { font-size: 11px; color: #a7d6a5; }
+.target-frame[data-faction="neutral"] .target-crest { border-color: #c6ad68; }
+.target-frame[data-faction="hostile"] .target-crest { border-color: #d47768; }
+.target-frame[data-faction="neutral"] #target-faction { color: #e4ce8d; }
+.target-frame[data-faction="hostile"] #target-faction { color: #ed9b8c; }
 .action-bar { position: absolute; z-index: 3; bottom: 22px; left: 50%; display: flex; gap: 5px; transform: translateX(-50%); }
 .action-bar button { position: relative; display: grid; place-items: center; width: 46px; height: 46px; min-height: 46px; padding: 0; border: 2px solid #80765c; background: linear-gradient(145deg,#353b35,#151a17); color: #d8cda9; }
 .action-bar button:disabled { opacity: .8; cursor: default; }
@@ -101,6 +112,7 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   .roster { grid-template-columns: 1fr; }
   .player-hud { left: 8px; top: 48px; gap: 6px; }
   #player-portrait { width: 48px; height: 48px; font-size: 16px; }
+  .target-frame { top: 108px; left: 8px; }
   .vitals { min-width: 135px; padding: 7px 8px; }
   .minimap-panel { right: 8px; top: 48px; width: min(160px, 36vw); }
   body:has(#game:not([hidden])) .masthead { right: 8px; top: 6px; }
