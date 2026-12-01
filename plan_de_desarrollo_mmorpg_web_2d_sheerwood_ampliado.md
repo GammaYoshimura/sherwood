@@ -37,7 +37,7 @@ Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D orig
 
 La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
 
-El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0590**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
+El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0592**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
 
@@ -505,9 +505,12 @@ Para probar los portales en desarrollo, publica **Claro del puente**. La publica
 
 El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
 
-El editor permite ampliar mapas hasta 128 × 128 celdas. La vista del cliente se ajusta al tamaño real de la ventana y recalcula los límites de cámara al redimensionarla, sin bandas por mantener una proporción fija.
+El editor permite ampliar mapas hasta 256 × 256 celdas y guarda cuerpos de hasta 32 MB. La vista del cliente se ajusta al tamaño real de la ventana y recalcula los límites de cámara al redimensionarla, sin bandas por mantener una proporción fija. En 2.5D, la decoración y los muros se crean al entrar en el área visible y sus objetos gráficos se destruyen al alejarse; los chunks usan 8 × 8 celdas. El terreno base aún se dibuja como una textura completa del mapa.
 
-Para los mapas grandes publicados queda cargar el terreno y los recursos por bloques, precargar los vecinos y liberar los que queden lejos. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.
+- [x] **MM-0591** Ampliar el formato de mapas → Editor y servidor aceptan mapas de hasta 256 × 256 celdas y el límite de carga permite guardar sus capas y muros.
+- [x] **MM-0592** Cargar decoración 2.5D por proximidad → Al desplazarse entre chunks, se crean los objetos visibles y se destruyen los que quedan fuera del margen de cámara.
+
+Queda pendiente dividir también la textura del terreno por chunks para mantener el tamaño visual de cada baldosa en mapas de gran extensión. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.
 
 <a id="bloque-18"></a>
 

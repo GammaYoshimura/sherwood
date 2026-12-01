@@ -4,7 +4,7 @@ import { studioRevision } from './studio.js';
 export const TILE_LAYERS = ['ground', 'detail', 'upper'] as const;
 export const ZONE_KINDS = ['sanctuary', 'pvp', 'transition'] as const;
 export const PORTAL_DIRECTIONS = ['north', 'east', 'south', 'west'] as const;
-export const MAX_MAP_SIDE = 128;
+export const MAX_MAP_SIDE = 256;
 export const MAP_TILE_SIZES = [16, 32, 64] as const;
 
 const cellIndex = z.int().min(0).max(MAX_MAP_SIDE - 1);
