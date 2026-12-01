@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-**157 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
+**159 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
 | [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 8/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones y posición persistente. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 10/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones, posición persistente y selección inicial de NPC. |
 
 La ampliación de facciones y razas tiene 6 de 60 hitos verificados y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
 
@@ -463,11 +463,11 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 
 **En curso.** El cliente ya muestra barras iniciales de salud y recurso, y el servidor las sincroniza. Guerrero usa ira, pícaro energía y las otras clases maná; maná y energía se regeneran con el reloj del mundo. Aún falta el combate que gaste recursos y permita perder salud.
 
-Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, se dibujan con el sprite asignado en su fotograma de reposo, nombre y color de facción, aparecen en el minimapa y responden al clic con un saludo o una señal de hostilidad. Aún faltan animaciones de NPC, movimiento de patrulla, diálogo configurable y combate.
+Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, usan la animación `idle` del sprite asignado, muestran nombre y facción, aparecen en el minimapa y responden al clic con selección, saludo o señal de hostilidad. La ficha de objetivo incluye nombre, título y facción. Aún faltan movimiento de patrulla, selección de jugadores, retratos de objetivo, diálogo configurable y combate.
 
 **Incidencia corregida · 30/11/2026.** La publicación de **Claro del puente**, revisión 3, contiene a **Guardabosques de prueba** en la celda (11, 4). El servidor ya enviaba la definición del NPC, pero el cargador del cliente la descartaba; `de674ae` la conserva al preparar el contenido del mapa. El cliente actualizado está desplegado y saludable. Al probar, mantén una sola pestaña abierta con cada personaje: una segunda conexión al mismo personaje sustituye la primera.
 
-**Presentación del NPC · 30/11/2026.** El círculo verde era solo un marcador provisional. `87c5ad6` incluye el PNG y los datos de animación del sprite de cada NPC en el manifiesto, valida y sirve ese recurso, y renderiza su fotograma `idle`. **Claro del puente** se volvió a publicar como versión `9df8a68`; incluye el sprite **Aprendiz de prueba**. Las animaciones completas siguen pendientes.
+**Presentación del NPC · 01/12/2026.** El círculo verde era solo un marcador provisional. `87c5ad6` incluye el PNG y los datos de animación del sprite de cada NPC en el manifiesto y valida y sirve ese recurso. **Claro del puente** se volvió a publicar como versión `9df8a68`; incluye el sprite **Aprendiz de prueba**. `d6b7a24` reproduce su animación `idle` y permite seleccionar el NPC.
 
 **Anclaje al suelo · 30/11/2026.** La primera representación del sprite dejaba demasiado espacio entre pies y sombra. `94a7bd6` corrige la línea base según la altura de la cuadrícula del sprite y sube la sombra al centro del suelo. Desplegado en desarrollo.
 
@@ -513,11 +513,11 @@ Para los mapas grandes publicados queda cargar el terreno y los recursos por blo
 
 **Origen del bloque** — MM-016. **Base de trabajo** — [17](#bloque-17).
 
-- [ ] **MM-0239** Seleccionar un NPC por clic → El círculo aparece bajo la entidad elegida y la ficha enseña su nombre.
+- [x] **MM-0239** Seleccionar un NPC por clic → El círculo aparece bajo la entidad elegida y la ficha enseña su nombre.
 - [ ] **MM-0240** Seleccionar otro jugador → Dos personajes de apariencia idéntica muestran datos del identificador seleccionado.
 - [ ] **MM-0241** Resolver sprites superpuestos → Pulsar en una superposición selecciona la entidad visible según el orden de dibujo.
 - [ ] **MM-0242** Recorrer objetivos con teclado → El control alterna entre candidatos visibles de forma predecible.
-- [ ] **MM-0243** Limpiar la selección → Escape retira círculo y ficha sin enviar una orden de ataque.
+- [x] **MM-0243** Limpiar la selección → Escape retira círculo y ficha sin enviar una orden de ataque.
 - [ ] **MM-0244** Dibujar el retrato y el nivel → La ficha usa el icono de plantilla e indica el nivel actual del objetivo.
 - [ ] **MM-0245** Representar salud y recurso → La barra muestra el valor autoritativo tras un cambio y admite una unidad sin maná.
 - [ ] **MM-0246** Identificar facción en la ficha → Cada facción dispone de una indicación legible además del color.
