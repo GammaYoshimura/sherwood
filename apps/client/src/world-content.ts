@@ -15,7 +15,7 @@ export async function loadWorldContent(releaseId: string | null, signal: AbortSi
   if (!releaseId) {
     const map = forestMap();
     const image = await loadImage(forestImage);
-    return { map, npcs: [], geometry: forestGeometry, projection: isometricProjection(map), textures: new Map([[forestTilesetKey, { asset: forestSheet, image }]]), npcSprites: new Map() };
+    return { map, npcs: [], geometry: forestGeometry, projection: isometricProjection(map, { fixedTileSize: true }), textures: new Map([[forestTilesetKey, { asset: forestSheet, image }]]), npcSprites: new Map() };
   }
 
   const url = `/api/world/maps/${encodeURIComponent(releaseId)}`;
@@ -60,7 +60,7 @@ export async function loadWorldContent(releaseId: string | null, signal: AbortSi
   for (let i = 0; i < tilesets.length; i += 6) await Promise.all(tilesets.slice(i, i + 6).map(loadAsset));
   const sprites = npcs.flatMap(({ sprite }) => sprite ? [sprite] : []);
   for (let i = 0; i < sprites.length; i += 6) await Promise.all(sprites.slice(i, i + 6).map(loadAsset));
-  return { map, npcs, textures, npcSprites, geometry: mapGeometry(map), projection: isometricProjection(map) };
+  return { map, npcs, textures, npcSprites, geometry: mapGeometry(map), projection: isometricProjection(map, { fixedTileSize: true }) };
 }
 
 export type WorldContent = Awaited<ReturnType<typeof loadWorldContent>>;

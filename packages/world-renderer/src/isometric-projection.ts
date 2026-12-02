@@ -1,8 +1,8 @@
 import type { MapCell, MapDocument, Movement, Point } from '@sherwood/shared';
 
-export function isometricProjection(map: Pick<MapDocument, 'width' | 'height' | 'tileSize'>) {
+export function isometricProjection(map: Pick<MapDocument, 'width' | 'height' | 'tileSize'>, options?: { fixedTileSize?: boolean }) {
   const span = map.width + map.height;
-  const halfWidth = Math.min(map.tileSize, Math.floor(2048 / (span + 2)));
+  const halfWidth = options?.fixedTileSize ? map.tileSize : Math.min(map.tileSize, Math.floor(2048 / (span + 2)));
   const halfHeight = halfWidth / 2;
   const origin = { x: (map.height + 1) * halfWidth, y: 2 * halfWidth };
 
