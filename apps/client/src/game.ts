@@ -52,6 +52,7 @@ export function startWorld(
   const minimapToggle = document.querySelector<HTMLButtonElement>('#minimap-toggle')!;
   const chatForm = document.querySelector<HTMLFormElement>('#chat-form')!;
   const chatInput = document.querySelector<HTMLInputElement>('#chat-input')!;
+  const chatChannel = document.querySelector<HTMLSelectElement>('#chat-channel')!;
   const chatMessages = document.querySelector<HTMLElement>('#chat-messages')!;
   const npcDialogue = document.querySelector<HTMLElement>('#npc-dialogue')!;
   const closeNpcDialogue = () => { npcDialogue.hidden = true; };
@@ -94,26 +95,35 @@ export function startWorld(
   });
   chatMessages.replaceChildren();
   chatInput.value = '';
+  let nextChatSend = 0;
   chatForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const message = chatInput.value.trim();
     if (!message || !socket.connected) return;
-    socket.emit('chatSay', message);
+    if (Date.now() < nextChatSend) { feedback.textContent = 'Espera un momento antes de enviar otro mensaje.'; return; }
+    nextChatSend = Date.now() + 1000;
+    if (chatChannel.value === 'map') socket.emit('chatMap', message);
+    else socket.emit('chatSay', message);
     chatInput.value = '';
   }, { signal: controls.signal });
   for (const type of ['keydown', 'keyup'] as const) chatInput.addEventListener(type, (event) => {
     event.stopPropagation();
     if (event.key === 'Escape') { event.preventDefault(); chatInput.blur(); }
   }, { signal: controls.signal });
-  socket.on('chatSay', ({ name, text }) => {
+  const showChat = (channel: string, { name, text }: { name: string; text: string }) => {
     const line = document.createElement('p');
+    const tag = document.createElement('span');
+    tag.className = 'chat-channel';
+    tag.textContent = `[${channel}] `;
     const author = document.createElement('strong');
     author.textContent = `${name}: `;
-    line.append(author, document.createTextNode(text));
+    line.append(tag, author, document.createTextNode(text));
     chatMessages.append(line);
     while (chatMessages.childElementCount > 100) chatMessages.firstElementChild?.remove();
     chatMessages.scrollTop = chatMessages.scrollHeight;
-  });
+  };
+  socket.on('chatSay', (message) => showChat('Decir', message));
+  socket.on('chatMap', (message) => showChat('General', message));
   status.textContent = 'Entrando al mundo…';
   feedback.textContent = '';
   retry.hidden = true;

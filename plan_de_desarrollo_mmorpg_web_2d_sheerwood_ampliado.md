@@ -719,7 +719,7 @@ El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y al
 
 **Origen del bloque** — MM-022. **Base de trabajo** — [25](#bloque-25).
 
-Avance: el juego incorpora una ventana de chat «Decir»; el servidor entrega mensajes de hasta 200 caracteres a personajes en el mismo mapa dentro de 24 celdas, con límite de frecuencia. Queda por comprobar el recorrido con varios jugadores y completar los canales y herramientas de moderación.
+Avance: el juego incorpora «Decir» y «General · mapa». El servidor entrega mensajes de hasta 200 caracteres a personajes del mismo mapa; «Decir» limita además la distancia a 24 celdas. Ambos canales comparten límite de frecuencia. Queda por comprobar el recorrido con varios jugadores y completar los demás canales y herramientas de moderación.
 
 - [ ] **MM-0351** Definir el mensaje de chat → El servidor asigna autor, hora, canal e identificador antes de distribuir un mensaje.
 - [ ] **MM-0352** Entregar /decir por proximidad → Un personaje cercano recibe el mensaje y otro fuera del radio queda fuera de la entrega.

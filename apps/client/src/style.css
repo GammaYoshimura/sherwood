@@ -110,6 +110,8 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .chat-panel { position: absolute; z-index: 4; left: 16px; bottom: 20px; width: min(320px, 30vw); padding: 8px; border: 1px solid #6c8065; border-radius: 8px; background: #101c16dc; box-shadow: 0 4px 16px #0008; }
 .chat-heading { color: #e7d4a8; font-size: 12px; font-weight: 700; }
 .chat-heading span { color: #a9b9ac; font-weight: 400; }
+.chat-heading select { width: auto; margin-left: 6px; padding: 2px 4px; font-size: 11px; }
+.chat-channel { color: #a9cfdb; }
 .chat-messages { height: 110px; overflow-y: auto; overflow-wrap: anywhere; padding: 6px 0; font-size: 12px; }
 .chat-messages p { margin: 0 0 4px; }
 .chat-messages strong { color: #dfc384; }

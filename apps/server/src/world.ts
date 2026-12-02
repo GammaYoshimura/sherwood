@@ -179,6 +179,17 @@ export function attachWorld(
         io.sockets.sockets.get(recipient.socketId)?.emit('chatSay', { name: actor.player.name, text: message });
       }
     });
+    socket.on('chatMap', (value) => {
+      const now = Date.now();
+      if (typeof value !== 'string' || value.length > 200 || now < actor.nextChatAt) return;
+      const message = value.replace(/[\x00-\x1f\x7f]/g, ' ').trim();
+      if (!message) return;
+      actor.nextChatAt = now + 800;
+      for (const recipient of actors.values()) {
+        if (recipient.stage?.id !== actor.stage?.id) continue;
+        io.sockets.sockets.get(recipient.socketId)?.emit('chatMap', { name: actor.player.name, text: message });
+      }
+    });
     socket.on('interactNpc', (target) => {
       if (!target || !Number.isInteger(target.x) || !Number.isInteger(target.y)) return;
       const spawn = actor.stage?.npcSpawns.find((entry) => entry.x === target.x && entry.y === target.y);
