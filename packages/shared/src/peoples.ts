@@ -24,7 +24,7 @@ export const originCatalog = z.array(z.object({
     id: z.uuid(), name, description: z.string(),
     start: z.object({ mapId: z.uuid(), x: z.int(), y: z.int() }),
     classes: z.array(z.object({ id: z.uuid(), name, resource: z.enum(['mana', 'energy', 'rage']).optional(),
-      health: z.int().min(1).max(100000).optional(), power: z.int().min(0).max(100000).optional() })),
+      health: z.int().min(1).max(1100000).optional(), power: z.int().min(0).max(100000).optional() })),
   })),
 }));
 export type OriginCatalog = z.infer<typeof originCatalog>;

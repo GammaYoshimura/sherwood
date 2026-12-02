@@ -269,7 +269,7 @@ export function registerWorldMapStudio(
         const classes = new Map(entries.filter((item) => item.kind === 'class').flatMap((item) => {
           const parsed = classDocument.safeParse(item.document);
           return parsed.success ? [[item.id, { id: item.id, name: parsed.data.name, resource: parsed.data.resource,
-            health: parsed.data.initial.health, power: parsed.data.initial.power }] as const] : [];
+            health: parsed.data.initial.health + 10 * parsed.data.initial.stamina, power: parsed.data.initial.power }] as const] : [];
         }));
         const factions = entries.filter((item) => item.kind === 'faction').flatMap((item) => {
           const parsed = factionDocument.safeParse(item.document);

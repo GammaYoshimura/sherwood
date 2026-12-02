@@ -7,6 +7,7 @@ const attributes = z.object({
   strength: z.int().min(0).max(100000),
   agility: z.int().min(0).max(100000),
   intellect: z.int().min(0).max(100000),
+  stamina: z.int().min(0).max(100000).default(0),
 });
 const growth = attributes.extend({ health: z.int().min(0).max(100000) });
 export const classDocument = z.object({

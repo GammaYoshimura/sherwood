@@ -424,6 +424,8 @@ En desarrollo, abre **Misiones → Huellas en el brezo**. En **Vista de jugador*
 
 Avance: al volver a publicar el mundo, las clases incluidas en orígenes aportan al juego su salud, recurso y capacidad iniciales. La barra incorpora una recuperación provisional en la tecla 1: el servidor valida salud, coste y tiempo de espera. Aún faltan combate, daño, persistencia de salud y publicación de habilidades configurables; por tanto esta acción todavía no constituye el sistema de habilidades de Studio.
 
+Las clases admiten aguante inicial y crecimiento previsto; al publicar, cada punto inicial aporta provisionalmente 10 puntos de salud máxima. Las clases anteriores conservan aguante cero hasta que se editen. La progresión por nivel todavía no se aplica en el juego.
+
 **Origen del bloque** — MM-008, MM-021. **Base de trabajo** — [12](#bloque-12), [14](#bloque-14).
 
 - [x] **MM-0199** Crear una plantilla de clase → El editor guarda ID, nombre, icono y recurso principal.

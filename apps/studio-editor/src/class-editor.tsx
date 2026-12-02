@@ -5,12 +5,12 @@ import type { Navigate } from './asset-library.js';
 import { CatalogEditor, NumberField } from './encounter-editor.js';
 import { useDirectory } from './encounter-data.js';
 
-const labels = { health: 'Salud', power: 'Recurso', strength: 'Fuerza', agility: 'Agilidad', intellect: 'Intelecto' } as const;
+const labels = { health: 'Salud base', power: 'Recurso', stamina: 'Aguante', strength: 'Fuerza', agility: 'Agilidad', intellect: 'Intelecto' } as const;
 const keys = Object.keys(labels) as (keyof typeof labels)[];
 const newClass = (): ClassDocument => ({
   name: '', icon: null, resource: 'mana',
-  initial: { health: 100, power: 100, strength: 10, agility: 10, intellect: 10 },
-  growth: { health: 10, power: 5, strength: 1, agility: 1, intellect: 1 },
+  initial: { health: 100, power: 100, stamina: 0, strength: 10, agility: 10, intellect: 10 },
+  growth: { health: 10, power: 5, stamina: 0, strength: 1, agility: 1, intellect: 1 },
   experience: Array.from({ length: 10 }, (_, i) => i * i * 100),
 });
 const iconRows = (data: unknown) => {
@@ -56,8 +56,9 @@ export function ClassEditor({ navigation, initialId }: { navigation: { current: 
             onChange={(value) => set({ ...draft, [group]: { ...draft[group], [key]: value } })} />)}</div>
         </section>)}
         <section><h4>Vista previa de atributos</h4>
+          <p>Salud máxima = salud base + 10 por punto de aguante. La progresión por nivel aún no se aplica en el juego.</p>
           {[1, 5, 10].map((level) => <p key={level}>Nivel {level} · {keys.map((key) =>
-            `${labels[key]} ${draft.initial[key] + (level - 1) * draft.growth[key]}`).join(' · ')}</p>)}
+            `${labels[key]} ${draft.initial[key] + (level - 1) * draft.growth[key]}`).join(' · ')} · Salud máxima {draft.initial.health + (level - 1) * draft.growth.health + 10 * (draft.initial.stamina + (level - 1) * draft.growth.stamina)}</p>)}
         </section>
         <section><h4>Experiencia acumulada</h4>
           <div className="item-fields">{draft.experience.map((value, index) => <NumberField key={index}
