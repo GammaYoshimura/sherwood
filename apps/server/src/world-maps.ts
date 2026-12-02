@@ -7,7 +7,7 @@ import {
   assetEdit, characterId, extractMapChunk, gridSize, MAP_CHUNK_CELLS, MAX_MAP_CHUNKS_PER_AXIS, mapDocument, mapGeometry, publishWorldMap,
   classDocument, factionDocument, isWalkable, mapTiles, npcDocument, originCatalog, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, worldMapMetadata, WORLD,
 } from '@sherwood/shared';
-import type { MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
+import type { CharacterAttributes, MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { PNG } from 'pngjs';
 import { studioAssetRoot } from './studio-assets.js';
@@ -49,7 +49,7 @@ export interface WorldStage {
 export interface WorldRelease {
   entry: WorldStage;
   stages: ReadonlyMap<string, WorldStage>;
-  classes: ReadonlyMap<string, { resource?: 'mana' | 'energy' | 'rage'; health?: number; power?: number }>;
+  classes: ReadonlyMap<string, { resource?: 'mana' | 'energy' | 'rage'; health?: number; power?: number; attributes?: CharacterAttributes }>;
 }
 
 async function prepareTilesets(database: PrismaClient, map: MapDocument, hashes: Map<string, string>):
@@ -269,14 +269,16 @@ export function registerWorldMapStudio(
         const classes = new Map(entries.filter((item) => item.kind === 'class').flatMap((item) => {
           const parsed = classDocument.safeParse(item.document);
           return parsed.success ? [[item.id, { id: item.id, name: parsed.data.name, resource: parsed.data.resource,
-            health: parsed.data.initial.health + 10 * parsed.data.initial.stamina, power: parsed.data.initial.power }] as const] : [];
+            health: parsed.data.initial.health + 10 * parsed.data.initial.stamina, power: parsed.data.initial.power,
+            attributes: { stamina: parsed.data.initial.stamina, strength: parsed.data.initial.strength,
+              agility: parsed.data.initial.agility, intellect: parsed.data.initial.intellect } }] as const] : [];
         }));
         const factions = entries.filter((item) => item.kind === 'faction').flatMap((item) => {
           const parsed = factionDocument.safeParse(item.document);
           return parsed.success && parsed.data.available
             ? [{ id: item.id, name: parsed.data.name, description: parsed.data.description, races: [] as {
               id: string; name: string; description: string; start: { mapId: string; x: number; y: number };
-              classes: { id: string; name: string; resource: 'mana' | 'energy' | 'rage'; health: number; power: number }[];
+              classes: { id: string; name: string; resource: 'mana' | 'energy' | 'rage'; health: number; power: number; attributes: CharacterAttributes }[];
             }[] }] : [];
         });
         for (const item of entries.filter((entry) => entry.kind === 'race')) {

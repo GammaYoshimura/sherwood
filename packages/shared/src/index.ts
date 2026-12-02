@@ -42,6 +42,7 @@ export interface ClientEvents {
 }
 
 export interface ChatMessage { name: string; text: string }
+export interface CharacterAttributes { stamina: number; strength: number; agility: number; intellect: number }
 
 export interface MovementState extends Point {
   acknowledged: number;
@@ -63,4 +64,5 @@ export interface ServerEvents {
   chatSay: (message: ChatMessage) => void;
   npcDialogue: (message: { name: string; title: string; text: string } | null) => void;
   recoveryResult: (result: { ok: boolean; message: string }) => void;
+  characterAttributes: (attributes: CharacterAttributes | null) => void;
 }

@@ -138,6 +138,7 @@ export function attachWorld(
       nextRecoveryAt: 0,
     };
     actors.set(character.id, actor);
+    socket.emit('characterAttributes', classStats?.attributes ?? null);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
     if (stage) socket.emit('worldMap', stage.id, stage.revision, destinations(stage, world));
     else socket.emit('worldMap', null);

@@ -63,6 +63,17 @@ export function startWorld(
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
+  const attributesPanel = document.querySelector<HTMLElement>('#character-attributes')!;
+  const attributesToggle = document.querySelector<HTMLButtonElement>('#attributes-toggle')!;
+  const showAttributes = (show: boolean) => { attributesPanel.hidden = !show; attributesToggle.setAttribute('aria-expanded', String(show)); };
+  showAttributes(false);
+  attributesToggle.addEventListener('click', () => showAttributes(attributesPanel.hidden), { signal: controls.signal });
+  document.querySelector<HTMLButtonElement>('#attributes-close')!.addEventListener('click', () => showAttributes(false), { signal: controls.signal });
+  socket.on('characterAttributes', (attributes) => {
+    for (const key of ['stamina', 'strength', 'agility', 'intellect'] as const) {
+      document.querySelector<HTMLElement>(`#stat-${key}`)!.textContent = attributes ? String(attributes[key]) : '—';
+    }
+  });
   const recovery = () => { if (socket.connected && frames.movement && !frames.crossing) socket.emit('useRecovery'); };
   document.querySelector<HTMLButtonElement>('#action-recovery')!.addEventListener('click', recovery, { signal: controls.signal });
   window.addEventListener('keydown', (event) => {

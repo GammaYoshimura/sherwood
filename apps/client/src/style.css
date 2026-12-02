@@ -64,6 +64,14 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .game-zoom button:disabled { cursor: default; }
 .game-zoom output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .vitals { display: grid; gap: 8px; min-width: 180px; padding: 10px 12px; border: 1px solid #8c997f; border-radius: 8px; background: linear-gradient(140deg, #26372b, #111c17); box-shadow: 0 4px 16px #0009; }
+#attributes-toggle { min-height: 24px; padding: 2px 6px; font-size: 11px; }
+.character-attributes { position: absolute; z-index: 5; top: 215px; left: 18px; width: 220px; padding: 12px; background: #17241cea; border: 1px solid #a49169; border-radius: 8px; box-shadow: 0 6px 20px #0009; }
+.character-attributes header { display: flex; justify-content: space-between; align-items: center; }
+.character-attributes header button { min-height: 26px; padding: 0 8px; }
+.character-attributes dl { margin: 10px 0; }
+.character-attributes dl div { display: flex; justify-content: space-between; padding: 3px 0; }
+.character-attributes dd { margin: 0; color: #e7d4a8; }
+.character-attributes small { color: #b6c3b4; }
 .vital-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: .78rem; }
 .vital-label output { color: var(--muted); font-variant-numeric: tabular-nums; }
 .meter { height: 10px; overflow: hidden; border: 1px solid #6c8065; border-radius: 99px; background: #0b1510; }

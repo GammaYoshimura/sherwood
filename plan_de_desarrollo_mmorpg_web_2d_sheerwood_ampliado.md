@@ -426,6 +426,8 @@ Avance: al volver a publicar el mundo, las clases incluidas en orígenes aportan
 
 Las clases admiten aguante inicial y crecimiento previsto; al publicar, cada punto inicial aporta provisionalmente 10 puntos de salud máxima. Las clases anteriores conservan aguante cero hasta que se editen. La progresión por nivel todavía no se aplica en el juego.
 
+El jugador puede abrir una ficha con aguante, fuerza, agilidad e intelecto iniciales publicados. Las versiones anteriores que no incluyan esos valores muestran un guion hasta volver a publicar; los atributos distintos del aguante todavía no modifican el combate.
+
 **Origen del bloque** — MM-008, MM-021. **Base de trabajo** — [12](#bloque-12), [14](#bloque-14).
 
 - [x] **MM-0199** Crear una plantilla de clase → El editor guarda ID, nombre, icono y recurso principal.
