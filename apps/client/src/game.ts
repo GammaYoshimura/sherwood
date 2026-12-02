@@ -356,6 +356,7 @@ class WorldScene extends Phaser.Scene {
 
   preload() {
     this.load.spritesheet('player-adventurer', '/adventurer-walk.png', { frameWidth: 543, frameHeight: 724 });
+    this.load.spritesheet('player-directions', '/adventurer-directions.png', { frameWidth: 543, frameHeight: 724 });
   }
 
   create() {
@@ -658,7 +659,7 @@ class WorldScene extends Phaser.Scene {
       const previousPoint = this.toView(marker.position);
       const point = this.toView(position);
       const deltaX = point.x - previousPoint.x, deltaY = point.y - previousPoint.y;
-      marker.avatar.move(Math.hypot(deltaX, deltaY) > 0.025, deltaX, time);
+      marker.avatar.move(Math.hypot(deltaX, deltaY) > 0.025, deltaX, deltaY, time);
       marker.position = position;
       const depth = point.y * 4 + (isLocal ? 1.1 : 1);
       const { walker, jump } = marker.avatar;

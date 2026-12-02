@@ -213,7 +213,9 @@ export function createIsometricAvatar(
     figure.fillStyle(0x9eb0a0).fillRect(5, -12, 2, 8);
     figure.setY(10);
   }
-  const baseY = sprite ? 0 : -10;
+  // Rotate around the torso during a somersault; the foot-anchored sprite is offset inside it.
+  const baseY = sprite ? -18 : -10;
+  if (sprite) sprite.setY(18);
   const labelY = sprite ? -40 : -24;
   const body = scene.add.container(0, baseY, [figure]);
   const walker = scene.add.container(0, 0, [shadow, body]).setScale(projection.halfWidth / 24);
@@ -225,12 +227,20 @@ export function createIsometricAvatar(
     walker.add(label);
   }
   actors.add(walker);
+  let facing = 0;
   return {
     walker,
-    move(moving: boolean, screenX: number, time: number) {
+    move(moving: boolean, screenX: number, screenY: number, time: number) {
       if (!sprite) return;
-      sprite.setFrame(moving ? [1, 0, 3, 2][Math.floor(time / 160) % 4]! : 0);
-      if (Math.abs(screenX) > 0.01) sprite.setFlipX(screenX < 0);
+      if (moving) {
+        facing = Math.abs(screenX) > Math.abs(screenY) * 1.25 ? (screenX > 0 ? 1 : 3) : (screenY < 0 ? 2 : 0);
+      }
+      const directional = facing !== 0 && scene.textures.exists('player-directions');
+      const key = directional ? 'player-directions' : spriteKey!;
+      if (sprite.texture.key !== key) sprite.setTexture(key);
+      sprite.setFrame(directional ? facing : moving ? [1, 0, 3, 2][Math.floor(time / 160) % 4]! : 0);
+      sprite.setFlipX(false);
+      sprite.setY(18 + (moving && directional ? Math.sin(time / 110) * 0.8 : 0));
     },
     jump(kind: Jump['kind'] | undefined, progress: number) {
       const phase = kind ? Math.max(0, Math.min(1, progress)) : 0;
