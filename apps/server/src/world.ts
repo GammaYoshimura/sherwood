@@ -76,7 +76,8 @@ export function attachWorld(
   const actors = new Map<string, Actor>();
   const npcStates = new Map<string, NpcPresence[]>();
   const npcRespawns = new Map<string, number>();
-  const npcTargets = new Map<string, { characterId: string; nextAttackAt: number }>();
+  const npcTargets = new Map<string, { characterId: string; nextAttackAt: number; startedAt: number }>();
+  const npcReturning = new Set<string>();
   function stageNpcs(stage?: WorldStage): NpcPresence[] {
     if (!stage) return [];
     let entries = npcStates.get(stage.id);
@@ -255,10 +256,11 @@ export function attachWorld(
       if (npc.health === 0) {
         npc.alive = false;
         npcTargets.delete(npcKey);
+        npcReturning.delete(npcKey);
         if (spawn.respawnSeconds > 0) npcRespawns.set(npcKey, now + spawn.respawnSeconds * 1000);
         socket.emit('attackResult', `${definition.name} ha sido derrotado.`);
       } else {
-        if (!npcTargets.has(npcKey)) npcTargets.set(npcKey, { characterId: actor.player.id, nextAttackAt: now + 1000 });
+        if (!npcTargets.has(npcKey)) npcTargets.set(npcKey, { characterId: actor.player.id, nextAttackAt: now + 1000, startedAt: now });
         socket.emit('attackResult', `Infliges ${damage} de daño a ${definition.name}.`);
       }
     });
@@ -328,15 +330,43 @@ export function attachWorld(
       const stage = actors.get(players[0]!.id)?.stage;
       if (stage) for (const npc of stageNpcs(stage)) {
         const key = `${stage.id}:${npc.spawnX},${npc.spawnY}`;
-        const target = npcTargets.get(key);
-        if (!target || !npc.alive) continue;
         const enemy = stage.npcs.find((item) => item.id === npc.npcId);
-        const victim = actors.get(target.characterId);
-        if (!enemy || !victim || victim.stage?.id !== stage.id ||
-            Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > Math.max(2, enemy.attackRange + 1) * WORLD.cell) {
-          npcTargets.delete(key); continue;
+        if (!enemy || !npc.alive) continue;
+        const origin = { x: (npc.spawnX + 0.5) * WORLD.cell, y: (npc.spawnY + 0.5) * WORLD.cell };
+        const moveToward = (point: Point, speed: number) => {
+          const dx = point.x - npc.x, dy = point.y - npc.y;
+          const distance = Math.hypot(dx, dy), step = Math.min(distance, speed * WORLD.cell / SIMULATION_HZ);
+          if (!distance) return;
+          const next = { x: npc.x + dx / distance * step, y: npc.y + dy / distance * step };
+          if (isWalkable(next, stage.geometry)) { npc.x = next.x; npc.y = next.y; }
+        };
+        if (npcReturning.has(key)) {
+          moveToward(origin, enemy.returnSpeed);
+          if (Math.hypot(npc.x - origin.x, npc.y - origin.y) < 1) {
+            npc.x = origin.x; npc.y = origin.y; npc.health = npc.maxHealth; npcReturning.delete(key);
+          }
+          continue;
         }
-        if (Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > enemy.attackRange * WORLD.cell) continue;
+        if (!npcTargets.has(key) && enemy.faction === 'hostile' && enemy.behavior.kind === 'aggressive') {
+          const perception = enemy.behavior.perception * WORLD.cell;
+          const nearest = players.filter((player) => {
+            const candidate = actors.get(player.id);
+            return candidate && candidate.protectedUntil <= wallClock && Math.hypot(player.x - npc.x, player.y - npc.y) <= perception;
+          }).sort((a, b) => Math.hypot(a.x - npc.x, a.y - npc.y) - Math.hypot(b.x - npc.x, b.y - npc.y))[0];
+          if (nearest) npcTargets.set(key, { characterId: nearest.id, nextAttackAt: wallClock + 1000, startedAt: wallClock });
+        }
+        const target = npcTargets.get(key);
+        if (!target) continue;
+        const victim = actors.get(target.characterId);
+        const leash = enemy.behavior.kind === 'aggressive' ? enemy.behavior.leash : 6;
+        if (!victim || victim.stage?.id !== stage.id || wallClock - target.startedAt >= enemy.chaseSeconds * 1000 ||
+            Math.hypot(victim.player.x - origin.x, victim.player.y - origin.y) > leash * WORLD.cell) {
+          npcTargets.delete(key); npcReturning.add(key); continue;
+        }
+        if (Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > enemy.attackRange * WORLD.cell) {
+          if (enemy.behavior.kind !== 'stationary') moveToward(victim.player, enemy.behavior.speed);
+          continue;
+        }
         if (enemy.attack <= 0) continue;
         if (wallClock < target.nextAttackAt || wallClock < victim.protectedUntil) continue;
         target.nextAttackAt = wallClock + 1500;
@@ -345,6 +375,7 @@ export function attachWorld(
         const victimSocket = io.sockets.sockets.get(victim.socketId);
         if (victim.health === 0) {
           npcTargets.delete(key);
+          npcReturning.add(key);
           victim.player.x = stage.geometry.spawn.x;
           victim.player.y = stage.geometry.spawn.y;
           victim.keys.length = 0;
@@ -369,7 +400,8 @@ export function attachWorld(
           const key = `${actor.stage.id}:${npc.spawnX},${npc.spawnY}`;
           const respawn = npcRespawns.get(key);
           if (!npc.alive && respawn !== undefined && wallClock >= respawn) {
-            npc.alive = true; npc.health = npc.maxHealth; npcRespawns.delete(key);
+            npc.alive = true; npc.health = npc.maxHealth; npc.x = (npc.spawnX + 0.5) * WORLD.cell;
+            npc.y = (npc.spawnY + 0.5) * WORLD.cell; npcRespawns.delete(key);
           }
         }
         socket.volatile.emit('world', { tick, players: nearby(player), npcs });
@@ -394,6 +426,7 @@ export function attachWorld(
     npcStates.clear();
     npcRespawns.clear();
     npcTargets.clear();
+    npcReturning.clear();
     for (const actor of actors.values()) checkpoint(actor);
   };
 }

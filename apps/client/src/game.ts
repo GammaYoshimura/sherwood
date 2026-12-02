@@ -296,6 +296,7 @@ class WorldScene extends Phaser.Scene {
   private portalLabels = new Map<string, Phaser.GameObjects.Container>();
   private npcMarkers: { id: string; x: number; y: number; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point; visuals: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Text | Phaser.GameObjects.Ellipse | Phaser.GameObjects.Container)[] }[] = [];
   private selectedNpc?: { x: number; y: number };
+  private npcSelectionRing?: Phaser.GameObjects.Ellipse;
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -389,7 +390,6 @@ class WorldScene extends Phaser.Scene {
           fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(point.y * 4 + 2);
         visuals.push(shadow, figure, label);
-        this.tweens.add({ targets: label, y: label.y - 2, duration: 1150, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       } else {
         const avatar = createIsometricAvatar(this, this.terrain.actors, projection, color, npc.name);
         avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
@@ -449,6 +449,7 @@ class WorldScene extends Phaser.Scene {
     }, { signal: this.controls });
     this.targetRing = this.add.ellipse(0, 0, 18, 9).setStrokeStyle(2, 0xf6c776).setDepth(0.5).setVisible(false);
     const selectionRing = this.add.ellipse(0, 0, 22, 11).setDepth(1).setVisible(false);
+    this.npcSelectionRing = selectionRing;
     const selectNpc = (npc?: (typeof this.npcMarkers)[number]) => {
       selectedNpc = npc;
       this.selectedNpc = npc;
@@ -495,7 +496,21 @@ class WorldScene extends Phaser.Scene {
     const { current, previous, movement } = frames;
     for (const npc of current?.npcs ?? []) {
       const marker = this.npcMarkers.find((entry) => entry.x === npc.spawnX && entry.y === npc.spawnY);
-      if (marker) for (const visual of marker.visuals) visual.setVisible(npc.alive);
+      if (marker) {
+        const point = this.toView(npc);
+        const dx = point.x - marker.point.x, dy = point.y - marker.point.y;
+        marker.bounds.x += dx; marker.bounds.y += dy;
+        marker.point = point;
+        for (const visual of marker.visuals) {
+          visual.x += dx; visual.y += dy; visual.setVisible(npc.alive);
+          if (visual instanceof Phaser.GameObjects.Ellipse) visual.setDepth(point.y * 4);
+          else if (visual instanceof Phaser.GameObjects.Text) visual.setDepth(point.y * 4 + 2);
+          else visual.setDepth(point.y * 4 + 1);
+        }
+        if (this.selectedNpc?.x === npc.spawnX && this.selectedNpc.y === npc.spawnY) {
+          this.npcSelectionRing?.setPosition(point.x, point.y).setDepth(point.y * 4 + 0.5).setVisible(npc.alive);
+        }
+      }
     }
     if (this.selectedNpc) {
       const selected = this.selectedNpc;
