@@ -59,9 +59,9 @@
           <section class="player-hud" aria-label="Estado del personaje">
             <div id="player-portrait" aria-label="Retrato del personaje"><span id="portrait-initials">??</span></div>
             <div class="vitals">
-              <button type="button" class="quiet" id="attributes-toggle" aria-expanded="false" aria-controls="character-attributes">Atributos</button>
-              <div class="vital"><div class="vital-label"><span>Salud</span><output id="health-value">100 / 100</output></div><div class="meter health-meter" role="progressbar" aria-label="Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-fill"></span></div></div>
-              <div class="vital"><div class="vital-label"><span id="resource-label">Maná</span><output id="resource-value">100 / 100</output></div><div class="meter resource-meter" role="progressbar" aria-label="Maná" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="resource-fill"></span></div></div>
+              <div class="unit-heading"><strong id="unit-player-name"></strong><button type="button" class="quiet" id="attributes-toggle" aria-expanded="false" aria-controls="character-attributes" title="Atributos">✦</button></div>
+              <div class="vital"><div class="meter health-meter" role="progressbar" aria-label="Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="health-fill"></span><output id="health-value">100 / 100</output></div></div>
+              <div class="vital"><div class="meter resource-meter" role="progressbar" aria-label="Maná" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="resource-fill"></span><output><span id="resource-label">Maná</span> <span id="resource-value">100 / 100</span></output></div></div>
             </div>
           </section>
           <aside id="character-attributes" class="character-attributes" aria-label="Atributos del personaje" hidden>
@@ -71,7 +71,7 @@
           </aside>
           <aside id="target-frame" class="target-frame" aria-live="polite" hidden>
             <span class="target-crest" aria-hidden="true"></span>
-            <span class="target-details"><span class="target-type">Objetivo</span><strong id="target-name"></strong><small id="target-title"></small><span id="target-faction"></span><span id="target-health"></span></span>
+            <span class="target-details"><strong id="target-name"></strong><small id="target-title"></small><span id="target-faction"></span><span class="meter target-meter" role="progressbar" aria-label="Salud del objetivo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="target-health-fill"></span><output id="target-health"></output></span></span>
           </aside>
           <section id="npc-dialogue" class="npc-dialogue" aria-label="Conversación" hidden>
             <header id="npc-dialogue-drag" tabindex="0" aria-label="Mover conversación; usa las flechas o arrastra"><div><strong id="npc-dialogue-name"></strong><small id="npc-dialogue-title"></small></div><button id="npc-dialogue-close" type="button" class="quiet" aria-label="Cerrar conversación">×</button></header>

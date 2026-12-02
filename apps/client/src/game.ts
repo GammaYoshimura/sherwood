@@ -41,7 +41,7 @@ export function startWorld(
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
   const healthValue = document.querySelector<HTMLOutputElement>('#health-value')!;
   const healthFill = document.querySelector<HTMLElement>('#health-fill')!;
-  const resourceValue = document.querySelector<HTMLOutputElement>('#resource-value')!;
+  const resourceValue = document.querySelector<HTMLElement>('#resource-value')!;
   const resourceFill = document.querySelector<HTMLElement>('#resource-fill')!;
   const resourceLabel = document.querySelector<HTMLElement>('#resource-label')!;
   const portalHint = document.querySelector<HTMLElement>('#portal-hint')!;
@@ -258,9 +258,10 @@ export function startWorld(
     document.querySelector('.health-meter')!.setAttribute('aria-valuenow', String(movement.health));
     document.querySelector('.health-meter')!.setAttribute('aria-valuemax', String(movement.maxHealth));
     resourceLabel.textContent = movement.resourceName;
-    resourceValue.value = `${movement.resource} / ${movement.maxResource}`;
+    resourceValue.textContent = `${movement.resource} / ${movement.maxResource}`;
     resourceFill.style.width = `${resourcePercent}%`;
     document.querySelector('.resource-meter')!.setAttribute('aria-label', movement.resourceName);
+    (document.querySelector<HTMLElement>('.resource-meter')!).dataset.resource = movement.resourceName;
     document.querySelector('.resource-meter')!.setAttribute('aria-valuenow', String(movement.resource));
   });
   socket.on('world', (world) => {
@@ -564,7 +565,10 @@ class WorldScene extends Phaser.Scene {
     if (this.selectedNpc) {
       const selected = this.selectedNpc;
       const npc = current?.npcs.find((entry) => entry.spawnX === selected.x && entry.spawnY === selected.y);
-      document.querySelector<HTMLElement>('#target-health')!.textContent = npc ? `Salud: ${npc.health} / ${npc.maxHealth}` : '';
+      document.querySelector<HTMLElement>('#target-health')!.textContent = npc ? `${npc.health} / ${npc.maxHealth}` : '—';
+      document.querySelector<HTMLElement>('#target-health-fill')!.style.width = npc ? `${npc.health / npc.maxHealth * 100}%` : '0%';
+      document.querySelector<HTMLElement>('.target-meter')!.setAttribute('aria-valuenow', String(npc?.health ?? 0));
+      document.querySelector<HTMLElement>('.target-meter')!.setAttribute('aria-valuemax', String(npc?.maxHealth ?? 100));
     }
     if (this.lastFrames !== frames) {
       this.cameras.main.stopFollow();

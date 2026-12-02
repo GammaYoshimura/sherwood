@@ -188,6 +188,7 @@ async function enterWorld(character: CharacterProfile) {
     game.hidden = false;
     charactersPanel.hidden = true;
     document.querySelector<HTMLElement>('#playing')!.textContent = character.name;
+    document.querySelector<HTMLElement>('#unit-player-name')!.textContent = character.name;
     document.querySelector<HTMLElement>('#portrait-initials')!.textContent = character.name.slice(0, 2).toUpperCase();
     document.querySelector<HTMLElement>('#player-portrait')!.style.setProperty('--portrait-color', `#${(appearances.get(character.spriteId)?.color ?? 0x94d3cf).toString(16).padStart(6, '0')}`);
     stopWorld = startWorld(character.id, connection, renewSession, (reason) => {

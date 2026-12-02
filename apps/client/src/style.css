@@ -75,9 +75,9 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .vital-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: .78rem; }
 .vital-label output { color: var(--muted); font-variant-numeric: tabular-nums; }
 .meter { height: 10px; overflow: hidden; border: 1px solid #6c8065; border-radius: 99px; background: #0b1510; }
-.meter span { display: block; height: 100%; width: 100%; transition: width .2s ease; }
-.health-meter span { background: linear-gradient(90deg, #8d342d, #d85a4d); }
-.resource-meter span { background: linear-gradient(90deg, #27678d, #50bce3); }
+.meter > span { display: block; height: 100%; width: 100%; transition: width .2s ease; }
+.health-meter > span { background: linear-gradient(90deg, #8d342d, #d85a4d); }
+.resource-meter > span { background: linear-gradient(90deg, #27678d, #50bce3); }
 .world-frame { position: fixed; inset: 0; }
 #world { width: 100%; height: 100%; overflow: hidden; background: #0b1510; }
 #world > div { width: 100%; height: 100%; }
@@ -96,6 +96,31 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .target-frame[data-faction="hostile"] .target-crest { border-color: #d47768; }
 .target-frame[data-faction="neutral"] #target-faction { color: #e4ce8d; }
 .target-frame[data-faction="hostile"] #target-faction { color: #ed9b8c; }
+/* Unit frames */
+.player-hud, .target-frame { top: 54px; height: 88px; box-sizing: border-box; }
+.player-hud { gap: 0; width: 285px; }
+#player-portrait, .target-crest { position: relative; z-index: 1; width: 76px; height: 76px; box-sizing: border-box; flex: none; border: 4px ridge #d3b77b; border-radius: 50%; box-shadow: 0 0 0 2px #322a1b, inset 0 0 0 2px #17170f, 0 5px 12px #000b; }
+#player-portrait { font-size: 19px; }
+.vitals, .target-details { display: grid; align-content: center; gap: 4px; min-width: 0; width: 219px; height: 68px; box-sizing: border-box; padding: 5px 9px 5px 18px; margin-left: -13px; border: 2px ridge #8e7950; border-radius: 4px 12px 12px 4px; background: linear-gradient(180deg, #3e3524, #181b17 35%, #101712); box-shadow: inset 0 1px #e6d3a153, 0 4px 12px #000a; }
+.unit-heading { display: flex; justify-content: space-between; align-items: center; min-width: 0; height: 18px; }
+.unit-heading strong, .target-details strong { overflow: hidden; color: #fff0c7; font: bold 13px Georgia, serif; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 2px #000; }
+#attributes-toggle { width: 22px; min-height: 20px; padding: 0; border: 1px solid #82734f; color: #e3cb8b; background: #2a2a20; }
+.meter { position: relative; height: 16px; border: 1px solid #0a110a; border-radius: 3px; box-shadow: inset 0 1px 3px #000b, 0 0 0 1px #766848; }
+.meter > span { box-shadow: inset 0 3px 4px #ffffff38, inset 0 -3px 4px #0008; }
+.meter output { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; color: #fff; font: bold 10px Arial, sans-serif; text-shadow: 0 1px 2px #000, 1px 0 #000; }
+.health-meter > span { background: linear-gradient(90deg, #1d5b27, #469743); }
+.resource-meter > span { background: linear-gradient(90deg, #17457f, #387eb9); }
+.resource-meter[data-resource="Energía"] > span { background: linear-gradient(90deg, #897018, #dec052); }
+.resource-meter[data-resource="Ira"] > span { background: linear-gradient(90deg, #7a2924, #cc5143); }
+.target-frame { left: 315px; width: 275px; min-width: 0; max-width: none; padding: 0; gap: 0; border: 0; background: none; box-shadow: none; }
+.target-crest { display: block; background: radial-gradient(circle at 35% 25%, #dbc99d, #806d4b 52%, #25251b 80%); }
+.target-details { gap: 2px; padding-top: 4px; padding-bottom: 4px; }
+.target-details small { overflow: hidden; font-size: 10px; white-space: nowrap; text-overflow: ellipsis; }
+#target-faction { font-size: 10px; line-height: 1; }
+.target-meter { display: block; height: 15px; }
+.target-meter > span { background: linear-gradient(90deg, #29662f, #54a64a); }
+.target-frame[data-faction="hostile"] .target-meter > span { background: linear-gradient(90deg, #772823, #c95342); }
+.target-frame[data-faction="neutral"] .target-meter > span { background: linear-gradient(90deg, #786128, #c4a348); }
 .npc-dialogue { position: absolute; z-index: 5; top: 210px; left: 18px; width: min(340px, calc(100vw - 36px)); padding: 16px; border: 1px solid #b39d6d; border-radius: 9px; background: linear-gradient(145deg, #29362a, #101b16); box-shadow: 0 8px 28px #000b; color: #f1e5c6; }
 .npc-dialogue header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; cursor: grab; touch-action: none; user-select: none; }
 .npc-dialogue header:active { cursor: grabbing; }
@@ -140,10 +165,11 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 
 @media (max-width: 740px) {
   .roster { grid-template-columns: 1fr; }
-  .player-hud { left: 8px; top: 48px; gap: 6px; }
-  #player-portrait { width: 48px; height: 48px; font-size: 16px; }
-  .target-frame { top: 108px; left: 8px; }
-  .vitals { min-width: 135px; padding: 7px 8px; }
+  .player-hud { left: 8px; top: 48px; width: min(230px, 48vw); }
+  #player-portrait, .target-crest { width: 56px; height: 56px; font-size: 16px; }
+  .player-hud, .target-frame { height: 68px; }
+  .target-frame { top: 48px; left: min(245px, 51vw); width: min(220px, 46vw); }
+  .vitals, .target-details { width: calc(100% - 43px); height: 62px; padding-left: 15px; }
   .minimap-panel { right: 8px; top: 48px; width: min(160px, 36vw); }
   body:has(#game:not([hidden])) .masthead { right: 8px; top: 6px; }
   .debug-panel { max-width: calc(100vw - 110px); }
@@ -155,4 +181,7 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 }
 @media (max-width: 400px) {
   .character-actions { grid-column: 2; }
+}
+@media (max-width: 650px) {
+  .target-frame { top: 120px; left: 8px; width: 220px; }
 }
