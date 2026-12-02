@@ -45,6 +45,7 @@ export interface ClientEvents {
   chatMap: (message: string) => void;
   interactNpc: (target: { x: number; y: number }) => void;
   useRecovery: () => void;
+  attackNpc: (target: { x: number; y: number }) => void;
 }
 
 export interface ChatMessage { name: string; text: string }
@@ -72,4 +73,5 @@ export interface ServerEvents {
   npcDialogue: (message: { name: string; title: string; text: string } | null) => void;
   recoveryResult: (result: { ok: boolean; message: string }) => void;
   characterAttributes: (attributes: CharacterAttributes | null) => void;
+  attackResult: (message: string) => void;
 }

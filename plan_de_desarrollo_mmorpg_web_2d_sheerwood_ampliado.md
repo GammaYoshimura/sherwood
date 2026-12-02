@@ -378,7 +378,7 @@ Avance reciente: cada NPC puede tener un saludo editable. Al publicar el mapa, e
 
 La publicación incluye nivel, salud, ataque y armadura del NPC. Están disponibles como datos de combate, pero todavía no existe simulación de enemigos, muerte, botín ni progreso de misiones.
 
-El servidor mantiene una presencia y salud inicial por punto de NPC publicado y envía el estado cercano a los jugadores. La ficha de objetivo muestra esa salud. Aún no cambia por ataques, no se guarda tras reiniciar y todavía no se respeta el máximo de entidades por punto.
+El servidor mantiene una presencia y salud por punto de NPC publicado y envía el estado cercano a los jugadores. Se puede seleccionar un enemigo hostil y atacarlo con la tecla 2 a corta distancia; el servidor comprueba alcance, armadura y tiempo entre golpes, y reaparece tras los segundos configurados si son mayores que cero. Es un primer combate: el enemigo todavía no responde, se omiten botín y misiones, el estado no persiste al reiniciar y solo se crea una entidad por punto.
 
 Studio permite definir alcance de ataque, tiempo máximo de persecución y velocidad de retorno, además de actitud, velocidad, percepción y radio de retorno. Las publicaciones nuevas incluyen esas reglas; falta implementar su ejecución autoritativa y la reacción neutral al recibir un ataque.
 

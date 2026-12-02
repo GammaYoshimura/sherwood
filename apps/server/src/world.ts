@@ -40,6 +40,7 @@ interface Actor {
   stage?: WorldStage;
   nextChatAt: number;
   nextRecoveryAt: number;
+  nextAttackAt: number;
 }
 
 function advance(actor: Actor) {
@@ -73,6 +74,7 @@ export function attachWorld(
 ): () => void {
   const actors = new Map<string, Actor>();
   const npcStates = new Map<string, NpcPresence[]>();
+  const npcRespawns = new Map<string, number>();
   function stageNpcs(stage?: WorldStage): NpcPresence[] {
     if (!stage) return [];
     let entries = npcStates.get(stage.id);
@@ -152,6 +154,7 @@ export function attachWorld(
       stage,
       nextChatAt: 0,
       nextRecoveryAt: 0,
+      nextAttackAt: 0,
     };
     actors.set(character.id, actor);
     socket.emit('characterAttributes', classStats?.attributes ?? null);
@@ -229,6 +232,28 @@ export function attachWorld(
       actor.nextRecoveryAt = now + 5000;
       socket.emit('recoveryResult', { ok: true, message: `Recuperas ${restored} de salud.` });
     });
+    socket.on('attackNpc', (target) => {
+      if (!target || !Number.isInteger(target.x) || !Number.isInteger(target.y) || !actor.stage) return;
+      const spawn = actor.stage.npcSpawns.find((entry) => entry.x === target.x && entry.y === target.y);
+      const definition = spawn && actor.stage.npcs.find((entry) => entry.id === spawn.npcId);
+      const npc = stageNpcs(actor.stage).find((entry) => entry.spawnX === target.x && entry.spawnY === target.y);
+      if (!spawn || !npc || !definition || definition.faction !== 'hostile' || !npc.alive) {
+        socket.emit('attackResult', 'Selecciona un enemigo vivo.'); return;
+      }
+      if (Math.hypot(npc.x - actor.player.x, npc.y - actor.player.y) > 2 * WORLD.cell) {
+        socket.emit('attackResult', 'Acércate al enemigo para atacar.'); return;
+      }
+      const now = Date.now();
+      if (now < actor.nextAttackAt) return;
+      actor.nextAttackAt = now + 1000;
+      const damage = Math.max(1, 10 - Math.floor(definition.armor / 10));
+      npc.health = Math.max(0, npc.health - damage);
+      if (npc.health === 0) {
+        npc.alive = false;
+        if (spawn.respawnSeconds > 0) npcRespawns.set(`${actor.stage.id}:${spawn.x},${spawn.y}`, now + spawn.respawnSeconds * 1000);
+        socket.emit('attackResult', `${definition.name} ha sido derrotado.`);
+      } else socket.emit('attackResult', `Infliges ${damage} de daño a ${definition.name}.`);
+    });
     socket.on('usePortal', () => {
       const portal = actor.stage && portalAt(actor.stage.portals, actor.player);
       if (!portal) {
@@ -299,6 +324,13 @@ export function attachWorld(
         if (!socket) continue;
         const npcs = stageNpcs(actor.stage).filter((npc) =>
           Math.abs(npc.x - player.x) <= 24 * WORLD.cell && Math.abs(npc.y - player.y) <= 24 * WORLD.cell);
+        if (actor.stage) for (const npc of npcs) {
+          const key = `${actor.stage.id}:${npc.spawnX},${npc.spawnY}`;
+          const respawn = npcRespawns.get(key);
+          if (!npc.alive && respawn !== undefined && wallClock >= respawn) {
+            npc.alive = true; npc.health = npc.maxHealth; npcRespawns.delete(key);
+          }
+        }
         socket.volatile.emit('world', { tick, players: nearby(player), npcs });
         socket.emit('movementState', {
           x: player.x,
@@ -319,6 +351,7 @@ export function attachWorld(
   return () => {
     clearInterval(timer);
     npcStates.clear();
+    npcRespawns.clear();
     for (const actor of actors.values()) checkpoint(actor);
   };
 }

@@ -85,6 +85,7 @@ export function startWorld(
     recovery();
   }, { signal: controls.signal });
   socket.on('recoveryResult', ({ message }) => { feedback.textContent = message; });
+  socket.on('attackResult', (message) => { feedback.textContent = message; });
   document.querySelector<HTMLButtonElement>('#npc-dialogue-close')!.addEventListener('click', closeNpcDialogue, { signal: controls.signal });
   document.querySelector<HTMLButtonElement>('#npc-dialogue-goodbye')!.addEventListener('click', closeNpcDialogue, { signal: controls.signal });
   socket.on('npcDialogue', (message) => {
@@ -293,7 +294,7 @@ class WorldScene extends Phaser.Scene {
 
   private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
   private portalLabels = new Map<string, Phaser.GameObjects.Container>();
-  private npcMarkers: { id: string; x: number; y: number; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point }[] = [];
+  private npcMarkers: { id: string; x: number; y: number; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point; visuals: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Text | Phaser.GameObjects.Ellipse | Phaser.GameObjects.Container)[] }[] = [];
   private selectedNpc?: { x: number; y: number };
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
@@ -356,6 +357,7 @@ class WorldScene extends Phaser.Scene {
       const color = npc.faction === 'hostile' ? 0xc45b50 : npc.faction === 'neutral' ? 0xc6ad68 : 0x75bd86;
       const sprite = npc.sprite ? this.content.npcSprites.get(tileKey(npc.sprite)) : undefined;
       let width = 24, height = 38;
+      const visuals: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Text | Phaser.GameObjects.Ellipse | Phaser.GameObjects.Container)[] = [];
       if (sprite) {
         const { asset, image } = sprite;
         const key = `npc-${asset.assetId}-${asset.revision}`;
@@ -378,7 +380,7 @@ class WorldScene extends Phaser.Scene {
         height = source.height * scale;
         // Put the transparent foot padding in the ground shadow instead of above it.
         const figureY = point.y + Math.round(asset.metadata.grid.height * 0.16);
-        this.add.ellipse(point.x, point.y, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
+        const shadow = this.add.ellipse(point.x, point.y, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
           .setDepth(point.y * 4);
         const figure = this.add.sprite(point.x, figureY, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
           .setScale(scale).setDepth(point.y * 4 + 1);
@@ -386,14 +388,16 @@ class WorldScene extends Phaser.Scene {
         const label = this.add.text(point.x, figureY - height - 5, npc.name, {
           fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(point.y * 4 + 2);
+        visuals.push(shadow, figure, label);
         this.tweens.add({ targets: label, y: label.y - 2, duration: 1150, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       } else {
         const avatar = createIsometricAvatar(this, this.terrain.actors, projection, color, npc.name);
         avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
+        visuals.push(avatar.walker);
       }
       const groundingOffset = npc.sprite ? Math.round(npc.sprite.metadata.grid.height * 0.16) : 0;
       this.npcMarkers.push({ id: npc.id, x: spawn.x, y: spawn.y, bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
-        Math.max(32, width), height + 8), name: npc.name, title: npc.title, faction: npc.faction, point });
+        Math.max(32, width), height + 8), name: npc.name, title: npc.title, faction: npc.faction, point, visuals });
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
@@ -413,6 +417,17 @@ class WorldScene extends Phaser.Scene {
     }, { signal: this.controls });
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
     let selectedNpc: (typeof this.npcMarkers)[number] | undefined;
+    const attack = () => {
+      if (!this.socket.connected || !this.frames().movement || this.frames().crossing) return;
+      if (!selectedNpc) { this.feedback.textContent = 'Selecciona un enemigo para atacar.'; return; }
+      this.socket.emit('attackNpc', { x: selectedNpc.x, y: selectedNpc.y });
+    };
+    document.querySelector<HTMLButtonElement>('#action-attack')!.addEventListener('click', attack, { signal: this.controls });
+    window.addEventListener('keydown', (event) => {
+      if (event.code !== 'Digit2' || event.repeat || event.defaultPrevented ||
+        event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], button')) return;
+      event.preventDefault(); attack();
+    }, { signal: this.controls });
     window.addEventListener('keydown', (event) => {
       if ((event.code !== 'Space' && event.code !== 'KeyE') || event.defaultPrevented ||
           (event.target instanceof HTMLElement && (event.target.closest('input, select, textarea, [contenteditable]') ||
@@ -453,7 +468,7 @@ class WorldScene extends Phaser.Scene {
       const frames = this.frames();
       if (!this.socket.connected || !frames.movement || frames.crossing || pointer.rightButtonDown() || pointer.middleButtonDown()) return;
       const projected = camera.getWorldPoint(pointer.x, pointer.y);
-      const npc = this.npcMarkers.find((entry) => entry.bounds.contains(projected.x, projected.y));
+      const npc = this.npcMarkers.find((entry) => entry.visuals[0]?.visible && entry.bounds.contains(projected.x, projected.y));
       if (npc) {
         selectNpc(npc);
         this.feedback.textContent = npc.faction === 'hostile'
@@ -478,6 +493,10 @@ class WorldScene extends Phaser.Scene {
   update(time: number, delta: number) {
     const frames = this.frames();
     const { current, previous, movement } = frames;
+    for (const npc of current?.npcs ?? []) {
+      const marker = this.npcMarkers.find((entry) => entry.x === npc.spawnX && entry.y === npc.spawnY);
+      if (marker) for (const visual of marker.visuals) visual.setVisible(npc.alive);
+    }
     if (this.selectedNpc) {
       const selected = this.selectedNpc;
       const npc = current?.npcs.find((entry) => entry.spawnX === selected.x && entry.spawnY === selected.y);
