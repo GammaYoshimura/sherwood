@@ -101,6 +101,8 @@ export function startWorld(
   chatForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const message = chatInput.value.trim();
+    chatInput.blur();
+    if (document.activeElement instanceof HTMLElement && chatForm.contains(document.activeElement)) document.activeElement.blur();
     if (!message || !socket.connected) return;
     if (Date.now() < nextChatSend) { feedback.textContent = 'Espera un momento antes de enviar otro mensaje.'; return; }
     nextChatSend = Date.now() + 1000;
@@ -418,6 +420,9 @@ class WorldScene extends Phaser.Scene {
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',
     }) as typeof this.keys;
     document.querySelector<HTMLInputElement>('#chat-input')!.addEventListener('focus', () => {
+      this.input.keyboard?.resetKeys();
+    }, { signal: this.controls });
+    document.querySelector<HTMLInputElement>('#chat-input')!.addEventListener('blur', () => {
       this.input.keyboard?.resetKeys();
     }, { signal: this.controls });
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
