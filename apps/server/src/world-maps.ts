@@ -41,6 +41,8 @@ export interface WorldStage {
   revision: number;
   geometry: WorldGeometry;
   portals: MapDocument['portals'];
+  npcSpawns: NonNullable<MapDocument['npcSpawns']>;
+  npcs: WorldMapManifest['npcs'];
   name: string;
 }
 
@@ -173,7 +175,7 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
       }
     }
     const npcs = npcDrafts.map(({ id, name, document: npc }) => ({
-      id, name, title: npc.title, faction: npc.faction,
+      id, name, title: npc.title, faction: npc.faction, greeting: npc.greeting,
       sprite: npc.sprite ? worldSprites.get(tileKey(npc.sprite)) ?? null : null,
     }));
     maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets, npcs } });
@@ -190,8 +192,8 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
 }
 
 function loadStage(row: Prisma.PublishedWorldMapGetPayload<{ select: typeof stageSelect }>): WorldStage {
-  const { map } = worldMapManifest.parse(row.manifest);
-  return { id: row.id, mapId: row.mapId, revision: row.revision, name: map.name, geometry: mapGeometry(map), portals: map.portals };
+  const { map, npcs } = worldMapManifest.parse(row.manifest);
+  return { id: row.id, mapId: row.mapId, revision: row.revision, name: map.name, geometry: mapGeometry(map), portals: map.portals, npcSpawns: map.npcSpawns ?? [], npcs };
 }
 
 export function createWorldMaps(database: PrismaClient) {
@@ -288,20 +290,22 @@ export function registerWorldMapStudio(
         const origins = factions.filter((faction) => faction.races.length);
         const current = await transaction.activeWorldMap.findUnique({
           where: { slot }, select: { release: { select: {
-            ...summary, origins: true, chunks: { select: { chunkX: true, chunkY: true } },
-            stages: { select: { mapId: true, revision: true, chunks: { select: { chunkX: true, chunkY: true } } } },
+            ...summary, origins: true, manifest: true, chunks: { select: { chunkX: true, chunkY: true } },
+            stages: { select: { mapId: true, revision: true, manifest: true, chunks: { select: { chunkX: true, chunkY: true } } } },
           } } },
         });
         if (current?.release.mapId === record.id && current.release.revision === revision) {
-          const { stages, chunks, origins: currentOrigins, ...same } = current.release;
+          const { stages, chunks, manifest: currentManifest, origins: currentOrigins, ...same } = current.release;
           const expectedChunkCount = (mapId: string) => {
             const map = maps.get(mapId)!.manifest.map;
             return Math.ceil(map.width / MAP_CHUNK_CELLS) * Math.ceil(map.height / MAP_CHUNK_CELLS);
           };
           if (JSON.stringify(currentOrigins ?? []) === JSON.stringify(origins) &&
+            jsonDigest(worldMapManifest.parse(currentManifest)) === jsonDigest(maps.get(record.id)!.manifest) &&
             chunks.length === expectedChunkCount(record.id) && stages.length === destinations.length &&
-            stages.every(({ mapId, revision, chunks: stageChunks }) =>
-              maps.get(mapId)?.revision === revision && stageChunks.length === expectedChunkCount(mapId))) return same;
+            stages.every(({ mapId, revision, manifest: stageManifest, chunks: stageChunks }) =>
+              maps.get(mapId)?.revision === revision && stageChunks.length === expectedChunkCount(mapId) &&
+              jsonDigest(worldMapManifest.parse(stageManifest)) === jsonDigest(maps.get(mapId)!.manifest))) return same;
         }
         const release = await transaction.publishedWorldMap.create({ data: {
           id: entry!.id, mapId: entry!.mapId, revision: entry!.revision, manifest: entry!.manifest,

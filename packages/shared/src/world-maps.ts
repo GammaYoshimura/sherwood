@@ -23,6 +23,7 @@ export const worldMapManifest = z.object({
   map: mapDocument,
   tilesets: z.array(worldTileset),
   npcs: z.array(z.object({ id: z.uuid(), name: z.string(), title: z.string(), faction: npcDocument.shape.faction,
+    greeting: z.string().max(1000).default('Saludos, viajero.'),
     sprite: worldCharacterSprite.nullable().default(null) })).default([]),
 });
 export const publishWorldMap = z.object({ revision: studioRevision });

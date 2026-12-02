@@ -168,6 +168,17 @@ export function attachWorld(
         io.sockets.sockets.get(recipient.socketId)?.emit('chatSay', { name: actor.player.name, text: message });
       }
     });
+    socket.on('interactNpc', (target) => {
+      if (!target || !Number.isInteger(target.x) || !Number.isInteger(target.y)) return;
+      const spawn = actor.stage?.npcSpawns.find((entry) => entry.x === target.x && entry.y === target.y);
+      const npc = spawn && actor.stage?.npcs.find((entry) => entry.id === spawn.npcId);
+      const x = (target.x + 0.5) * WORLD.cell, y = (target.y + 0.5) * WORLD.cell;
+      if (!npc || Math.hypot(actor.player.x - x, actor.player.y - y) > 2 * WORLD.cell || npc.faction === 'hostile') {
+        socket.emit('npcDialogue', null);
+        return;
+      }
+      socket.emit('npcDialogue', { name: npc.name, title: npc.title, text: npc.greeting || 'Saludos, viajero.' });
+    });
     socket.on('usePortal', () => {
       const portal = actor.stage && portalAt(actor.stage.portals, actor.player);
       if (!portal) {

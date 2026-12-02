@@ -17,6 +17,7 @@ const behavior = z.discriminatedUnion('kind', [
 
 export const npcDocument = z.object({
   name, title: z.string().trim().max(100),
+  greeting: z.string().trim().max(1000).default('Saludos, viajero.'),
   sprite: z.object({ assetId: z.uuid(), revision: studioRevision }).nullable(),
   faction: z.enum(['friendly', 'neutral', 'hostile']),
   level: z.int().min(1).max(100),

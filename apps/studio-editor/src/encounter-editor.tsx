@@ -10,7 +10,7 @@ import { assetsPath, useSprite } from './sprite-preview.js';
 import './encounters.css';
 
 const npcNew = (): NpcDocument => ({
-  name: '', title: '', sprite: null, faction: 'friendly', level: 1, health: 30, mana: 0, attack: 0, armor: 0,
+  name: '', title: '', greeting: 'Saludos, viajero.', sprite: null, faction: 'friendly', level: 1, health: 30, mana: 0, attack: 0, armor: 0,
   behavior: { kind: 'stationary' }, retired: false, lootId: null,
 });
 const lootNew = (): LootDocument => ({ name: '', entries: [] });
@@ -180,6 +180,8 @@ function NpcFields({ draft, set, loot, items, navigate }: {
         <p data-faction={draft.faction}>{factionRules[draft.faction]}</p>
       </div>
     </div>
+    <label>Saludo al hablar<textarea value={draft.greeting} maxLength={1000} rows={3}
+      onChange={(event) => set({ ...draft, greeting: event.target.value })} /></label>
     <div className="item-fields">{fields.map(([key, label, min, max]) => <NumberField key={key}
       label={label} value={draft[key]} min={min} max={max} onChange={(value) => set({ ...draft, [key]: value })} />)}</div>
     <div className="item-subgroup">

@@ -37,6 +37,7 @@ export interface ClientEvents {
   jump: () => void;
   usePortal: () => void;
   chatSay: (message: string) => void;
+  interactNpc: (target: { x: number; y: number }) => void;
 }
 
 export interface ChatMessage { name: string; text: string }
@@ -59,4 +60,5 @@ export interface ServerEvents {
   movementState: (state: MovementState) => void;
   worldClosed: (reason: 'session' | 'replaced' | 'deleted') => void;
   chatSay: (message: ChatMessage) => void;
+  npcDialogue: (message: { name: string; title: string; text: string } | null) => void;
 }

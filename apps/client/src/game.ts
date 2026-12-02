@@ -53,6 +53,8 @@ export function startWorld(
   const chatForm = document.querySelector<HTMLFormElement>('#chat-form')!;
   const chatInput = document.querySelector<HTMLInputElement>('#chat-input')!;
   const chatMessages = document.querySelector<HTMLElement>('#chat-messages')!;
+  const npcDialogue = document.querySelector<HTMLElement>('#npc-dialogue')!;
+  const closeNpcDialogue = () => { npcDialogue.hidden = true; };
   let game: Phaser.Game | undefined;
   let mount: HTMLDivElement | undefined;
   let release: { id: string | null; revision?: number; destinations?: Record<string, string> } | undefined;
@@ -61,6 +63,15 @@ export function startWorld(
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
+  document.querySelector<HTMLButtonElement>('#npc-dialogue-close')!.addEventListener('click', closeNpcDialogue, { signal: controls.signal });
+  document.querySelector<HTMLButtonElement>('#npc-dialogue-goodbye')!.addEventListener('click', closeNpcDialogue, { signal: controls.signal });
+  socket.on('npcDialogue', (message) => {
+    if (!message) { feedback.textContent = 'Acércate a un personaje amistoso para hablar.'; return; }
+    document.querySelector<HTMLElement>('#npc-dialogue-name')!.textContent = message.name;
+    document.querySelector<HTMLElement>('#npc-dialogue-title')!.textContent = message.title;
+    document.querySelector<HTMLElement>('#npc-dialogue-text')!.textContent = message.text;
+    npcDialogue.hidden = false;
+  });
   chatMessages.replaceChildren();
   chatInput.value = '';
   chatForm.addEventListener('submit', (event) => {
@@ -100,6 +111,7 @@ export function startWorld(
 
   function teardown() {
     loading?.abort();
+    closeNpcDialogue();
     targetFrame.hidden = true;
     game?.destroy(true);
     game = undefined;
@@ -249,7 +261,7 @@ class WorldScene extends Phaser.Scene {
 
   private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
   private portalLabels = new Map<string, Phaser.GameObjects.Container>();
-  private npcMarkers: { id: string; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point }[] = [];
+  private npcMarkers: { id: string; x: number; y: number; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point }[] = [];
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -347,7 +359,7 @@ class WorldScene extends Phaser.Scene {
         avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
       }
       const groundingOffset = npc.sprite ? Math.round(npc.sprite.metadata.grid.height * 0.16) : 0;
-      this.npcMarkers.push({ id: npc.id, bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
+      this.npcMarkers.push({ id: npc.id, x: spawn.x, y: spawn.y, bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
         Math.max(32, width), height + 8), name: npc.name, title: npc.title, faction: npc.faction, point });
     }
     const camera = this.cameras.main;
@@ -367,6 +379,7 @@ class WorldScene extends Phaser.Scene {
       this.input.keyboard?.resetKeys();
     }, { signal: this.controls });
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
+    let selectedNpc: (typeof this.npcMarkers)[number] | undefined;
     window.addEventListener('keydown', (event) => {
       if ((event.code !== 'Space' && event.code !== 'KeyE') || event.defaultPrevented ||
           (event.target instanceof HTMLElement && (event.target.closest('input, select, textarea, [contenteditable]') ||
@@ -375,15 +388,21 @@ class WorldScene extends Phaser.Scene {
       const frames = this.frames();
       if (event.repeat || !this.socket.connected || !frames.movement || frames.crossing) return;
       if (event.code === 'Space') this.socket.emit('jump');
-      else {
+      else if (portalAt(map.portals, frames.movement)) {
         frames.crossing = true;
         this.feedback.textContent = 'Cruzando portal…';
         this.socket.emit('usePortal');
+      } else if (selectedNpc) {
+        this.socket.emit('interactNpc', { x: selectedNpc.x, y: selectedNpc.y });
+      }
+      else {
+        this.feedback.textContent = 'Selecciona un personaje cercano para hablar.';
       }
     }, { signal: this.controls });
     this.targetRing = this.add.ellipse(0, 0, 18, 9).setStrokeStyle(2, 0xf6c776).setDepth(0.5).setVisible(false);
     const selectionRing = this.add.ellipse(0, 0, 22, 11).setDepth(1).setVisible(false);
     const selectNpc = (npc?: (typeof this.npcMarkers)[number]) => {
+      selectedNpc = npc;
       targetFrame.hidden = !npc;
       selectionRing.setVisible(Boolean(npc));
       if (!npc) return;
@@ -403,7 +422,7 @@ class WorldScene extends Phaser.Scene {
       if (npc) {
         selectNpc(npc);
         this.feedback.textContent = npc.faction === 'hostile'
-          ? `${npc.name} te mira con hostilidad.` : `${npc.name}: «Saludos, viajero.»`;
+          ? `${npc.name} te mira con hostilidad.` : `Pulsa E para hablar con ${npc.name}.`;
         return;
       }
       selectNpc(undefined);

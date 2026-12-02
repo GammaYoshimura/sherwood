@@ -88,6 +88,12 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .target-frame[data-faction="hostile"] .target-crest { border-color: #d47768; }
 .target-frame[data-faction="neutral"] #target-faction { color: #e4ce8d; }
 .target-frame[data-faction="hostile"] #target-faction { color: #ed9b8c; }
+.npc-dialogue { position: absolute; z-index: 5; top: 210px; left: 18px; width: min(340px, calc(100vw - 36px)); padding: 16px; border: 1px solid #b39d6d; border-radius: 9px; background: linear-gradient(145deg, #29362a, #101b16); box-shadow: 0 8px 28px #000b; color: #f1e5c6; }
+.npc-dialogue header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.npc-dialogue header div { display: grid; gap: 3px; }
+.npc-dialogue small { color: #aab9a8; }
+.npc-dialogue header button { padding: 0 8px; min-height: 28px; font-size: 19px; }
+.npc-dialogue p { line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .action-bar { position: absolute; z-index: 3; bottom: 22px; left: 50%; display: flex; gap: 5px; transform: translateX(-50%); }
 .action-bar button { position: relative; display: grid; place-items: center; width: 46px; height: 46px; min-height: 46px; padding: 0; border: 2px solid #80765c; background: linear-gradient(145deg,#353b35,#151a17); color: #d8cda9; }
 .action-bar button:disabled { opacity: .8; cursor: default; }

@@ -1,21 +1,23 @@
 # Sherwood · Plan de desarrollo del MMORPG web 2D
 
-**590 micromilestones verificables · 42 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
+**604 micromilestones · 42 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
 
 ## Estado actual
 
-**159 de 590 hitos verificados.** El [bloque 14 · Editor de misiones y diálogos](#bloque-14) está completo. Los [bloques 16 y 17](#bloque-16) ya permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador. El [bloque 15 · Editor de clases y habilidades](#bloque-15) ya incluye fichas de clase y progresión.
+**166 de 604 casillas marcadas.** Estas cifras cuentan casillas; la evidencia histórica de los criterios sigue pendiente de revisión. El [bloque 14 · Editor de misiones y diálogos](#bloque-14) figura completo. Los [bloques 16 y 17](#bloque-16) permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
 | [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 10/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones, posición persistente y selección inicial de NPC. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 12/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones, posición persistente y selección inicial de NPC. |
 
 La ampliación de facciones y razas tiene 6 de 60 hitos verificados y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
 
-Las casillas marcadas corresponden a criterios verificados. Cada entrega actualiza las casillas y este resumen junto con el código.
+La ampliación de mapas grandes tiene 5 de 14 casillas marcadas (MM-0591–0604); la descarga por proximidad sigue en desarrollo.
+
+Las casillas marcadas registran los criterios que se consideraron cumplidos al implementarlos. Hay que revisar su evidencia antes de tomarlos como verificados para la alfa. Cada entrega actualiza las casillas y este resumen junto con el código.
 
 ## Índice y criterios de salida
 
@@ -371,6 +373,8 @@ En desarrollo, abre **Coraza del claro** para ver las bonificaciones y desplazar
 <a id="bloque-13"></a>
 
 ### 13 · Editor de NPC, botín y apariciones
+
+Avance reciente: cada NPC puede tener un saludo editable. Al publicar el mapa, el juego permite seleccionarlo y pulsar E para hablar; el servidor comprueba que exista, sea amistoso o neutral y esté cerca. La conversación de saludo aún no es un sistema de misiones.
 
 **Origen del bloque** — MM-012. **Base de trabajo** — [11](#bloque-11), [12](#bloque-12).
 
