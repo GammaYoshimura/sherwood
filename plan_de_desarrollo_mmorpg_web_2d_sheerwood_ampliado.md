@@ -37,7 +37,7 @@ Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D orig
 
 La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
 
-El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0603**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
+El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0604**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
 
@@ -510,13 +510,13 @@ El editor permite ampliar mapas hasta 256 × 256 celdas y guarda cuerpos de hast
 - [x] **MM-0591** Ampliar el formato de mapas → Editor y servidor aceptan mapas de hasta 256 × 256 celdas y el límite de carga permite guardar sus capas y muros.
 - [x] **MM-0592** Cargar decoración 2.5D por proximidad → Al desplazarse entre chunks, se crean los objetos visibles y se destruyen los que quedan fuera del margen de cámara.
 
-Queda pendiente transmitir el terreno por chunks: hoy cada cliente recibe el documento completo del mapa publicado y las definiciones, apariciones y sprites de todos sus NPC. Los NPC actuales son marcadores creados en cliente; no hay activación ni simulación autoritativa por proximidad. La vista del terreno también usa una textura completa, por lo que 256 × 256 es un límite temporal de edición y no la escala de producción prevista.
+Las nuevas publicaciones guardan también chunks inmutables de 16 × 16 con su huella y ofrecen una ruta para descargar uno por coordenadas. Se conserva el manifiesto completo por compatibilidad: el cliente todavía recibe todas las celdas, definiciones, apariciones y sprites de NPC. Los NPC actuales son marcadores creados en cliente; no hay activación ni simulación autoritativa por proximidad. La vista del terreno también usa una textura completa, por lo que 256 × 256 es un límite temporal de edición y no la escala de producción prevista.
 
 El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y alto independientes; 1024 × 1024 es un caso de estrés y no el tamaño habitual de las zonas. Se probarán mapas pequeños, rectangulares, alargados y grandes, con capas decorativas vacías o densas, NPC dispersos o concentrados y distintas distribuciones de jugadores. La publicación debe producir chunks inmutables y versionados; el cliente solicitará el área visible con un pequeño margen y precargará chunks hacia la dirección del movimiento. El servidor mantendrá interés separado para terreno y entidades: enviará altas, cambios y bajas de jugadores/NPC cuando entren o salgan del área activa. NPC, colisiones y navegación se resolverán en servidor y cargarán los chunks vecinos necesarios en los bordes. El editor también trabajará por chunks. Las capas o reinos instanciados reutilizarán la misma versión de contenido. [Contrato y extracción de chunks](packages/shared/src/maps.ts)
 
 - [x] **MM-0593** Definir el contrato de chunk de mapa → Un chunk de 16 × 16 celdas tiene coordenadas estables, capas, colisiones, muros y apariciones locales, y valida los bordes de mapas rectangulares.
-- [ ] **MM-0594** Publicar contenido por chunks inmutables → Una publicación guarda un manifiesto pequeño y chunks con revisión y hash, sin ensamblar todas las celdas en cada entrada.
-- [ ] **MM-0595** Servir chunks bajo demanda → Una petición de coordenadas devuelve solo esos chunks y permite reutilizar revisiones iguales mediante caché y hash.
+- [x] **MM-0594** Persistir chunks en una publicación → Cada mapa nuevo publicado guarda filas inmutables de chunks con revisión, hash y borrado en cascada; el manifiesto antiguo se conserva mientras migra el cliente.
+- [x] **MM-0595** Servir chunks bajo demanda → La ruta por versión y coordenadas devuelve un chunk validado con su hash y cabeceras de caché inmutable.
 - [ ] **MM-0596** Resolver colisión entre chunks → El movimiento autoritativo consulta el chunk actual y carga los vecinos al cruzar un borde sin permitir pasar por una costura.
 - [ ] **MM-0597** Suscribir terreno según cámara y movimiento → El cliente recibe el área visible, mantiene margen por latencia y precarga al menos un chunk en la dirección de avance.
 - [ ] **MM-0598** Sincronizar entidades al entrar y salir del interés → El servidor envía instantáneas al suscribirse y altas/cambios/bajas incrementales al moverse entre áreas.
@@ -525,6 +525,7 @@ El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y al
 - [ ] **MM-0601** Mantener portales y límites entre chunks → Colisiones, portales, patrullas y zonas que cruzan bordes se validan y publican de forma coherente.
 - [ ] **MM-0602** Comparar rendimiento entre mapas → Una matriz rectangular y cuadrada, pequeña y grande, mide bytes de chunks, latencia, memoria, fotogramas, coste de servidor y densidad de entidades; 1024 × 1024 es el estrés máximo, no el perfil típico.
 - [ ] **MM-0603** Validar capas e instancias de mundo → Las instancias/reinos comparten contenido versionado sin compartir jugadores y se mantienen dentro de los objetivos medidos con la matriz de mapas.
+- [ ] **MM-0604** Reducir el manifiesto de entrada → El cliente recibe dimensiones, punto inicial y referencias de recursos sin descargar las capas completas antes de pedir sus chunks.
 
 <a id="bloque-18"></a>
 

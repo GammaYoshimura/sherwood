@@ -1,11 +1,11 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
-  assetEdit, characterId, gridSize, mapDocument, mapGeometry, publishWorldMap,
-  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapManifest, WORLD,
+  assetEdit, characterId, extractMapChunk, gridSize, MAP_CHUNK_CELLS, MAX_MAP_CHUNKS_PER_AXIS, mapDocument, mapGeometry, publishWorldMap,
+  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, WORLD,
 } from '@sherwood/shared';
 import type { MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -18,6 +18,19 @@ const studioPath = '/api/studio/world-map';
 const summary = { id: true, mapId: true, revision: true, name: true, publishedAt: true } as const;
 const snapshot = assetEdit.pick({ name: true, category: true, metadata: true });
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, entry]) => [key, canonicalize(entry)]));
+  }
+  return value;
+}
+const jsonDigest = (value: unknown) => {
+  const serialized = JSON.stringify(canonicalize(value));
+  if (serialized === undefined) throw new TypeError('El chunk no se puede serializar.');
+  return digest(Buffer.from(serialized));
+};
 const source = (assetId: string) => readFile(join(studioAssetRoot, assetId, 'source.png'));
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 type Notice = (request: FastifyRequest, reply: FastifyReply, done: () => void) => void;
@@ -219,9 +232,21 @@ export function registerWorldMapStudio(
     if ('error' in prepared) return reply.code(422).send({ message: prepared.error });
     const maps = prepared.maps;
     const authorId = request.studioAccount!.id;
-    const editions = [...maps].map(([mapId, { revision, manifest }]) => ({
-      mapId, revision, manifest, name: manifest.map.name, authorId,
-    }));
+    const editions = [...maps].map(([mapId, { revision, manifest }]) => {
+      const id = randomUUID();
+      const chunks = [];
+      for (let chunkY = 0; chunkY < Math.ceil(manifest.map.height / MAP_CHUNK_CELLS); chunkY += 1) {
+        for (let chunkX = 0; chunkX < Math.ceil(manifest.map.width / MAP_CHUNK_CELLS); chunkX += 1) {
+          const document = extractMapChunk(mapId, revision, manifest.map, chunkX, chunkY);
+          const serialized = JSON.stringify(document);
+          chunks.push({
+            publishedMapId: id, chunkX, chunkY, sha256: jsonDigest(document),
+            document: JSON.parse(serialized) as Prisma.InputJsonValue,
+          });
+        }
+      }
+      return { id, mapId, revision, manifest, name: manifest.map.name, authorId, chunks };
+    });
     const [entry, ...destinations] = editions;
     try {
       const result = await database.$transaction(async (transaction) => {
@@ -262,18 +287,38 @@ export function registerWorldMapStudio(
         }
         const origins = factions.filter((faction) => faction.races.length);
         const current = await transaction.activeWorldMap.findUnique({
-          where: { slot }, select: { release: { select: { ...summary, origins: true, stages: { select: { mapId: true, revision: true } } } } },
+          where: { slot }, select: { release: { select: {
+            ...summary, origins: true, chunks: { select: { chunkX: true, chunkY: true } },
+            stages: { select: { mapId: true, revision: true, chunks: { select: { chunkX: true, chunkY: true } } } },
+          } } },
         });
         if (current?.release.mapId === record.id && current.release.revision === revision) {
-          const { stages, origins: currentOrigins, ...same } = current.release;
+          const { stages, chunks, origins: currentOrigins, ...same } = current.release;
+          const expectedChunkCount = (mapId: string) => {
+            const map = maps.get(mapId)!.manifest.map;
+            return Math.ceil(map.width / MAP_CHUNK_CELLS) * Math.ceil(map.height / MAP_CHUNK_CELLS);
+          };
           if (JSON.stringify(currentOrigins ?? []) === JSON.stringify(origins) &&
-            stages.length === destinations.length && stages.every(({ mapId, revision }) => maps.get(mapId)?.revision === revision)) return same;
+            chunks.length === expectedChunkCount(record.id) && stages.length === destinations.length &&
+            stages.every(({ mapId, revision, chunks: stageChunks }) =>
+              maps.get(mapId)?.revision === revision && stageChunks.length === expectedChunkCount(mapId))) return same;
         }
-        const release = await transaction.publishedWorldMap.create({ data: { ...entry!, origins }, select: summary });
+        const release = await transaction.publishedWorldMap.create({ data: {
+          id: entry!.id, mapId: entry!.mapId, revision: entry!.revision, manifest: entry!.manifest,
+          name: entry!.name, authorId: entry!.authorId, origins,
+        }, select: summary });
         for (let i = 0; i < destinations.length; i += 64) {
           await transaction.publishedWorldMap.createMany({
-            data: destinations.slice(i, i + 64).map((destination) => ({ ...destination, worldId: release.id })),
+            data: destinations.slice(i, i + 64).map((destination) => ({
+              id: destination.id, mapId: destination.mapId, revision: destination.revision, manifest: destination.manifest,
+              name: destination.name, authorId: destination.authorId, worldId: release.id,
+            })),
           });
+        }
+        for (const edition of editions) {
+          for (let i = 0; i < edition.chunks.length; i += 128) {
+            await transaction.publishedWorldMapChunk.createMany({ data: edition.chunks.slice(i, i + 128) });
+          }
         }
         await transaction.activeWorldMap.upsert({
           where: { slot }, create: { slot, releaseId: release.id }, update: { releaseId: release.id },
@@ -301,6 +346,25 @@ export function registerWorldMapContent(app: FastifyInstance, database: PrismaCl
     return content
       ? reply.header('Cache-Control', 'public, max-age=31536000, immutable').send(content)
       : reply.code(404).send({ message: 'La versión del mapa no existe.' });
+  });
+
+  app.get<{ Params: { id: string; chunkX: string; chunkY: string } }>(`${worldPath}/:id/chunks/:chunkX/:chunkY`, async (request, reply) => {
+    const { id: value, chunkX: x, chunkY: y } = request.params;
+    const id = characterId.safeParse(value);
+    const chunkX = Number(x), chunkY = Number(y);
+    if (!id.success || !Number.isInteger(chunkX) || !Number.isInteger(chunkY) || chunkX < 0 || chunkY < 0 ||
+        chunkX >= MAX_MAP_CHUNKS_PER_AXIS || chunkY >= MAX_MAP_CHUNKS_PER_AXIS) {
+      return reply.code(400).send({ message: 'Indica coordenadas de chunk válidas.' });
+    }
+    const stored = await database.publishedWorldMapChunk.findUnique({
+      where: { publishedMapId_chunkX_chunkY: { publishedMapId: id.data, chunkX, chunkY } },
+      select: { document: true, sha256: true },
+    });
+    if (!stored) return reply.code(404).send({ message: 'El chunk no existe en esta versión del mapa.' });
+    if (jsonDigest(stored.document) !== stored.sha256) return reply.code(500).send({ message: 'La huella del chunk publicado no coincide.' });
+    const parsed = worldMapChunk.safeParse({ document: stored.document, sha256: stored.sha256 });
+    if (!parsed.success) return reply.code(500).send({ message: 'El chunk publicado está dañado.' });
+    return reply.header('Cache-Control', 'public, max-age=31536000, immutable').send(parsed.data);
   });
 
   app.get<{ Params: { id: string; assetId: string; revision: string } }>(`${worldPath}/:id/assets/:assetId/:revision`, async (request, reply) => {

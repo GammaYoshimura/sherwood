@@ -170,8 +170,20 @@ model PublishedWorldMap {
   worldId     String?  @db.Uuid
   world       PublishedWorldMap? @relation("WorldStages", fields: [worldId], references: [id], onDelete: Cascade)
   stages      PublishedWorldMap[] @relation("WorldStages")
+  chunks      PublishedWorldMapChunk[]
 
   @@unique([worldId, mapId])
+}
+
+model PublishedWorldMapChunk {
+  publishedMapId String           @db.Uuid
+  publishedMap   PublishedWorldMap @relation(fields: [publishedMapId], references: [id], onDelete: Cascade)
+  chunkX         Int
+  chunkY         Int
+  sha256         String
+  document       Json
+
+  @@id([publishedMapId, chunkX, chunkY])
 }
 
 model ActiveWorldMap {
