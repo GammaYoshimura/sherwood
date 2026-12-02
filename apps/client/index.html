@@ -13,7 +13,10 @@
       </header>
       <p id="loading" role="status">Comprobando tu sesión…</p>
       <section id="auth" class="panel auth" aria-labelledby="auth-heading" hidden>
+        <div class="auth-emblem" aria-hidden="true">✦</div>
+        <p class="screen-eyebrow">UNA AVENTURA TE ESPERA</p>
         <h2 id="auth-heading" tabindex="-1">Entrar</h2>
+        <p class="screen-intro">Entra en el mundo y comienza tu historia.</p>
         <form id="auth-form">
           <fieldset>
             <label>Correo electrónico <input type="email" name="email" autocomplete="email" maxlength="254" required></label>
@@ -26,13 +29,16 @@
         <button id="auth-switch" type="button" class="quiet">Crear una cuenta</button>
       </section>
       <section id="characters" class="panel" aria-labelledby="characters-heading" hidden>
+        <p class="screen-eyebrow">ELIGE TU DESTINO</p>
         <h2 id="characters-heading" tabindex="-1">Tus personajes</h2>
+        <p class="screen-intro">Cada historia comienza con una elección.</p>
         <p id="character-status" class="feedback" role="status"></p>
         <div class="roster">
           <ul id="character-list" class="characters"></ul>
           <form id="character-form">
             <fieldset>
               <legend>Nuevo personaje</legend>
+              <div id="creation-portrait" class="creation-portrait" aria-hidden="true"><div class="portrait-halo"></div><div class="portrait-figure"><i></i><b></b><em></em></div><span>✦</span></div>
               <label>Nombre <input name="name" autocomplete="off" minlength="3" maxlength="18" required></label>
               <label id="faction-label" hidden>Facción <select name="factionId"></select></label>
               <label id="race-label" hidden>Raza <select name="raceId"></select></label>

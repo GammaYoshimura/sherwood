@@ -59,8 +59,9 @@ function swatch(id: string) {
 }
 
 function updatePreview() {
+  document.querySelector<HTMLElement>('#creation-portrait')!.style.setProperty('--appearance-color', `#${(appearances.get(spriteSelect.value)?.color ?? 0x94d3cf).toString(16).padStart(6, '0')}`);
   appearancePreview.replaceChildren(swatch(spriteSelect.value),
-    `${classNames.get(classSelect.value)} · ${appearances.get(spriteSelect.value)?.name}`);
+    `${classNames.get(classSelect.value) ?? classSelect.selectedOptions[0]?.textContent ?? 'Clase'} · ${appearances.get(spriteSelect.value)?.name ?? 'Apariencia'}`);
 }
 
 function closeWorld() {
@@ -113,7 +114,7 @@ function renderRoster(characters: CharacterProfile[]) {
   if (!characters.length) {
     const empty = document.createElement('li');
     empty.className = 'empty';
-    empty.textContent = 'Crea tu primer personaje para entrar al claro.';
+    empty.textContent = 'Tu viaje aún no ha comenzado. Crea tu primer personaje.';
     characterList.append(empty);
   }
   for (const character of characters) {
