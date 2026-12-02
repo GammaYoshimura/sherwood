@@ -1,5 +1,5 @@
 import { destinationIntent, forestGeometry, isWalkable, JUMP_TICKS, keyboardIntent, portalAt, SIMULATION_HZ, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
-import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, Player, Point, ServerEvents } from '@sherwood/shared';
+import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, NpcPresence, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
 import { playerInterest } from './world-interest.js';
@@ -72,6 +72,22 @@ export function attachWorld(
   flush: () => void,
 ): () => void {
   const actors = new Map<string, Actor>();
+  const npcStates = new Map<string, NpcPresence[]>();
+  function stageNpcs(stage?: WorldStage): NpcPresence[] {
+    if (!stage) return [];
+    let entries = npcStates.get(stage.id);
+    if (!entries) {
+      entries = (stage.npcSpawns ?? []).flatMap((spawn) => {
+        const npc = stage.npcs?.find((item) => item.id === spawn.npcId);
+        if (!npc) return [];
+        return [{ npcId: npc.id, spawnX: spawn.x, spawnY: spawn.y,
+          x: (spawn.x + 0.5) * WORLD.cell, y: (spawn.y + 0.5) * WORLD.cell,
+          health: npc.health, maxHealth: npc.health, alive: true }];
+      });
+      npcStates.set(stage.id, entries);
+    }
+    return entries;
+  }
   // Keep the latest disconnect available if a reconnect races the database write.
   const recent = new Map<string, MapPosition>();
   let tick = 0;
@@ -281,7 +297,9 @@ export function attachWorld(
         const actor = actors.get(player.id)!;
         const socket = io.sockets.sockets.get(actor.socketId);
         if (!socket) continue;
-        socket.volatile.emit('world', { tick, players: nearby(player) });
+        const npcs = stageNpcs(actor.stage).filter((npc) =>
+          Math.abs(npc.x - player.x) <= 24 * WORLD.cell && Math.abs(npc.y - player.y) <= 24 * WORLD.cell);
+        socket.volatile.emit('world', { tick, players: nearby(player), npcs });
         socket.emit('movementState', {
           x: player.x,
           y: player.y,
@@ -300,6 +318,7 @@ export function attachWorld(
 
   return () => {
     clearInterval(timer);
+    npcStates.clear();
     for (const actor of actors.values()) checkpoint(actor);
   };
 }

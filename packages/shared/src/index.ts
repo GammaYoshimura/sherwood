@@ -29,6 +29,11 @@ export interface Player extends Point {
 export interface Snapshot {
   tick: number;
   players: Player[];
+  npcs?: NpcPresence[];
+}
+
+export interface NpcPresence extends Point {
+  spawnX: number; spawnY: number; npcId: string; health: number; maxHealth: number; alive: boolean;
 }
 
 export interface ClientEvents {

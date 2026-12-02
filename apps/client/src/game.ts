@@ -1,5 +1,5 @@
 import { APPEARANCES, frameRect, gridSize, interpolatePosition, isWalkable, JUMP_TICKS, portalAt, STEP_MS, stepPlayer, tileKey, WORLD } from '@sherwood/shared';
-import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, Player, Point, ServerEvents } from '@sherwood/shared';
+import type { ClientEvents, DestinationIntent, KeyboardIntent, MovementState, NpcPresence, Player, Point, ServerEvents } from '@sherwood/shared';
 import { createIsometricAvatar, drawIsometricTerrain, isometricMovement } from '@sherwood/world-renderer';
 import Phaser from 'phaser';
 import { io } from 'socket.io-client';
@@ -12,6 +12,7 @@ import type { WorldContent } from './world-content.js';
 interface TimedSnapshot {
   tick: number;
   players: Map<string, Player>;
+  npcs: NpcPresence[];
   receivedAt: number;
 }
 
@@ -225,6 +226,7 @@ export function startWorld(
     frames.current = {
       tick: world.tick,
       players: new Map(world.players.map((player) => [player.id, player])),
+      npcs: world.npcs ?? [],
       receivedAt: performance.now(),
     };
     if (mapLabel) {
@@ -292,6 +294,7 @@ class WorldScene extends Phaser.Scene {
   private actors = new Map<string, { avatar: ReturnType<typeof createIsometricAvatar>; position: Point }>();
   private portalLabels = new Map<string, Phaser.GameObjects.Container>();
   private npcMarkers: { id: string; x: number; y: number; bounds: Phaser.Geom.Rectangle; name: string; title: string; faction: string; point: Point }[] = [];
+  private selectedNpc?: { x: number; y: number };
   private terrain!: ReturnType<typeof drawIsometricTerrain>;
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>;
   private targetRing!: Phaser.GameObjects.Ellipse;
@@ -433,6 +436,8 @@ class WorldScene extends Phaser.Scene {
     const selectionRing = this.add.ellipse(0, 0, 22, 11).setDepth(1).setVisible(false);
     const selectNpc = (npc?: (typeof this.npcMarkers)[number]) => {
       selectedNpc = npc;
+      this.selectedNpc = npc;
+      document.querySelector<HTMLElement>('#target-health')!.textContent = '';
       targetFrame.hidden = !npc;
       selectionRing.setVisible(Boolean(npc));
       if (!npc) return;
@@ -473,6 +478,11 @@ class WorldScene extends Phaser.Scene {
   update(time: number, delta: number) {
     const frames = this.frames();
     const { current, previous, movement } = frames;
+    if (this.selectedNpc) {
+      const selected = this.selectedNpc;
+      const npc = current?.npcs.find((entry) => entry.spawnX === selected.x && entry.spawnY === selected.y);
+      document.querySelector<HTMLElement>('#target-health')!.textContent = npc ? `Salud: ${npc.health} / ${npc.maxHealth}` : '';
+    }
     if (this.lastFrames !== frames) {
       this.cameras.main.stopFollow();
       for (const marker of this.actors.values()) marker.avatar.walker.destroy();

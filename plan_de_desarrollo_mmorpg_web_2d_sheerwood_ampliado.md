@@ -378,6 +378,8 @@ Avance reciente: cada NPC puede tener un saludo editable. Al publicar el mapa, e
 
 La publicación incluye nivel, salud, ataque y armadura del NPC. Están disponibles como datos de combate, pero todavía no existe simulación de enemigos, muerte, botín ni progreso de misiones.
 
+El servidor mantiene una presencia y salud inicial por punto de NPC publicado y envía el estado cercano a los jugadores. La ficha de objetivo muestra esa salud. Aún no cambia por ataques, no se guarda tras reiniciar y todavía no se respeta el máximo de entidades por punto.
+
 Studio permite definir alcance de ataque, tiempo máximo de persecución y velocidad de retorno, además de actitud, velocidad, percepción y radio de retorno. Las publicaciones nuevas incluyen esas reglas; falta implementar su ejecución autoritativa y la reacción neutral al recibir un ataque.
 
 **Origen del bloque** — MM-012. **Base de trabajo** — [11](#bloque-11), [12](#bloque-12).
