@@ -200,21 +200,26 @@ export function drawIsometricTerrain(
 }
 
 export function createIsometricAvatar(
-  scene: Phaser.Scene, actors: Phaser.GameObjects.Layer, projection: Projection, color: number, name?: string,
+  scene: Phaser.Scene, actors: Phaser.GameObjects.Layer, projection: Projection, color: number, name?: string, spriteKey?: string,
 ) {
   const shadow = scene.add.ellipse(0, -0.5, 14, 6, 0x0d1814, 0.6);
-  const figure = scene.make.graphics({}, false);
-  figure.fillStyle(0x1e222b).fillRect(-4, -7, 9, 7).fillRect(-5, -19, 10, 12);
-  figure.fillStyle(0x57707b).fillRect(-5, -14, 10, 9);
-  figure.fillStyle(0xb78b5f).fillRect(-3, -18, 7, 5);
-  figure.fillStyle(color).fillRect(-5, -20, 11, 4).fillRect(-2, -11, 5, 2);
-  figure.fillStyle(0x9eb0a0).fillRect(5, -12, 2, 8);
-  figure.setY(10);
-  const body = scene.add.container(0, -10, [figure]);
+  const sprite = spriteKey && scene.textures.exists(spriteKey) ? scene.add.sprite(0, 0, spriteKey, 0).setOrigin(0.5, 0.87).setScale(0.064) : undefined;
+  const figure = sprite ?? scene.make.graphics({}, false);
+  if (!sprite && 'fillStyle' in figure) {
+    figure.fillStyle(0x1e222b).fillRect(-4, -7, 9, 7).fillRect(-5, -19, 10, 12);
+    figure.fillStyle(0x57707b).fillRect(-5, -14, 10, 9);
+    figure.fillStyle(0xb78b5f).fillRect(-3, -18, 7, 5);
+    figure.fillStyle(color).fillRect(-5, -20, 11, 4).fillRect(-2, -11, 5, 2);
+    figure.fillStyle(0x9eb0a0).fillRect(5, -12, 2, 8);
+    figure.setY(10);
+  }
+  const baseY = sprite ? 0 : -10;
+  const labelY = sprite ? -40 : -24;
+  const body = scene.add.container(0, baseY, [figure]);
   const walker = scene.add.container(0, 0, [shadow, body]).setScale(projection.halfWidth / 24);
   let label: Phaser.GameObjects.Text | undefined;
   if (name) {
-    label = scene.add.text(0, -24, name, {
+    label = scene.add.text(0, labelY, name, {
       fontSize: '15px', color: '#fff4d6', stroke: '#122218', strokeThickness: 4,
     }).setOrigin(0.5, 1);
     walker.add(label);
@@ -222,14 +227,19 @@ export function createIsometricAvatar(
   actors.add(walker);
   return {
     walker,
+    move(moving: boolean, screenX: number, time: number) {
+      if (!sprite) return;
+      sprite.setFrame(moving ? [1, 0, 3, 2][Math.floor(time / 160) % 4]! : 0);
+      if (Math.abs(screenX) > 0.01) sprite.setFlipX(screenX < 0);
+    },
     jump(kind: Jump['kind'] | undefined, progress: number) {
       const phase = kind ? Math.max(0, Math.min(1, progress)) : 0;
       const arc = 4 * phase * (1 - phase);
       const lift = arc * (kind === 'flip' ? 30 : 23);
       const turn = Math.max(0, Math.min(1, (phase - 0.12) / 0.76));
-      body.setY(-10 - lift).setAngle(kind === 'flip' ? 360 * turn * turn * (3 - 2 * turn) : 0);
+      body.setY(baseY - lift).setAngle(kind === 'flip' ? 360 * turn * turn * (3 - 2 * turn) : 0);
       shadow.setScale(1 - arc * 0.32).setAlpha(1 - arc * 0.45);
-      label?.setY(-24 - lift);
+      label?.setY(labelY - lift);
     },
   };
 }

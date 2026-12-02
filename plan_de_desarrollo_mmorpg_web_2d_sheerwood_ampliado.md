@@ -39,6 +39,8 @@ Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D orig
 
 La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
 
+El cliente usa un primer sprite original de aventurero con cuatro fotogramas de movimiento y salto animado. Es provisional: las tres apariencias comparten por ahora el mismo arte y faltan vistas laterales/traseras, animaciones de combate y personalización real por raza y clase.
+
 El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0620**. Las casillas marcadas registran criterios considerados cumplidos, cuya evidencia histórica está pendiente de revisión. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.

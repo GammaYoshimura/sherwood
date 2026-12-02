@@ -354,6 +354,10 @@ class WorldScene extends Phaser.Scene {
     return this.content.projection.project(x / WORLD.cell, y / WORLD.cell);
   }
 
+  preload() {
+    this.load.spritesheet('player-adventurer', '/adventurer-walk.png', { frameWidth: 543, frameHeight: 724 });
+  }
+
   create() {
     const { map, textures, geometry, projection } = this.content;
     const targetFrame = document.querySelector<HTMLElement>('#target-frame')!;
@@ -637,7 +641,7 @@ class WorldScene extends Phaser.Scene {
       const firstAppearance = !marker;
       if (!marker) {
         marker = {
-          avatar: createIsometricAvatar(this, this.terrain.actors, this.content.projection, colors.get(spriteId) ?? 0x94d3cf, name),
+          avatar: createIsometricAvatar(this, this.terrain.actors, this.content.projection, colors.get(spriteId) ?? 0x94d3cf, name, 'player-adventurer'),
           position: { x, y },
         };
         this.actors.set(id, marker);
@@ -651,8 +655,11 @@ class WorldScene extends Phaser.Scene {
         const eased = interpolatePosition(marker.position, predicted, 1 - Math.exp(-delta / 28));
         position = isWalkable(eased, this.content.geometry) ? eased : predicted;
       }
-      marker.position = position;
+      const previousPoint = this.toView(marker.position);
       const point = this.toView(position);
+      const deltaX = point.x - previousPoint.x, deltaY = point.y - previousPoint.y;
+      marker.avatar.move(Math.hypot(deltaX, deltaY) > 0.025, deltaX, time);
+      marker.position = position;
       const depth = point.y * 4 + (isLocal ? 1.1 : 1);
       const { walker, jump } = marker.avatar;
       walker.setPosition(point.x, point.y);
