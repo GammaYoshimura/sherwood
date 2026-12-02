@@ -65,6 +65,45 @@ export function startWorld(
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
+  const chatToggle = document.querySelector<HTMLButtonElement>('#chat-toggle')!;
+  const chatContent = document.querySelector<HTMLElement>('#chat-content')!;
+  chatToggle.addEventListener('click', () => {
+    chatContent.hidden = !chatContent.hidden;
+    chatToggle.setAttribute('aria-expanded', String(!chatContent.hidden));
+    chatToggle.setAttribute('aria-label', chatContent.hidden ? 'Mostrar chat' : 'Minimizar chat');
+    chatToggle.textContent = chatContent.hidden ? '+' : '−';
+    if (chatContent.hidden) chatInput.blur();
+  }, { signal: controls.signal });
+  const dragHandle = document.querySelector<HTMLElement>('#npc-dialogue-drag')!;
+  let drag: { pointerId: number; x: number; y: number; left: number; top: number } | undefined;
+  const moveDialogue = (left: number, top: number) => {
+    const parent = npcDialogue.offsetParent as HTMLElement | null;
+    if (!parent) return;
+    npcDialogue.style.left = `${Math.max(0, Math.min(left, Math.max(0, parent.clientWidth - npcDialogue.offsetWidth)))}px`;
+    npcDialogue.style.top = `${Math.max(0, Math.min(top, Math.max(0, parent.clientHeight - npcDialogue.offsetHeight)))}px`;
+  };
+  dragHandle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target instanceof Element && event.target.closest('button')) return;
+    const parent = npcDialogue.offsetParent as HTMLElement | null;
+    if (!parent) return;
+    const rect = npcDialogue.getBoundingClientRect(), container = parent.getBoundingClientRect();
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left - container.left, top: rect.top - container.top };
+    dragHandle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }, { signal: controls.signal });
+  dragHandle.addEventListener('pointermove', (event) => {
+    if (drag?.pointerId === event.pointerId) moveDialogue(drag.left + event.clientX - drag.x, drag.top + event.clientY - drag.y);
+  }, { signal: controls.signal });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) dragHandle.addEventListener(type, () => { drag = undefined; }, { signal: controls.signal });
+  dragHandle.addEventListener('keydown', (event) => {
+    if (event.target !== dragHandle) return;
+    const directions: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault(); event.stopPropagation();
+    moveDialogue(npcDialogue.offsetLeft + direction[0] * 10, npcDialogue.offsetTop + direction[1] * 10);
+  }, { signal: controls.signal });
+  window.addEventListener('resize', () => { if (!npcDialogue.hidden) moveDialogue(npcDialogue.offsetLeft, npcDialogue.offsetTop); }, { signal: controls.signal });
   const attributesPanel = document.querySelector<HTMLElement>('#character-attributes')!;
   const attributesToggle = document.querySelector<HTMLButtonElement>('#attributes-toggle')!;
   const showAttributes = (show: boolean) => { attributesPanel.hidden = !show; attributesToggle.setAttribute('aria-expanded', String(show)); };

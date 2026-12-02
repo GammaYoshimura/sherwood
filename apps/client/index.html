@@ -74,14 +74,16 @@
             <span class="target-details"><span class="target-type">Objetivo</span><strong id="target-name"></strong><small id="target-title"></small><span id="target-faction"></span><span id="target-health"></span></span>
           </aside>
           <section id="npc-dialogue" class="npc-dialogue" aria-label="Conversación" hidden>
-            <header><div><strong id="npc-dialogue-name"></strong><small id="npc-dialogue-title"></small></div><button id="npc-dialogue-close" type="button" class="quiet" aria-label="Cerrar conversación">×</button></header>
+            <header id="npc-dialogue-drag" tabindex="0" aria-label="Mover conversación; usa las flechas o arrastra"><div><strong id="npc-dialogue-name"></strong><small id="npc-dialogue-title"></small></div><button id="npc-dialogue-close" type="button" class="quiet" aria-label="Cerrar conversación">×</button></header>
             <p id="npc-dialogue-text"></p><button id="npc-dialogue-goodbye" type="button" class="quiet">Hasta luego</button>
           </section>
           <div class="action-bar" aria-label="Barra de acciones"><button type="button" id="action-recovery" title="Recuperación: restaura hasta 25 de salud; coste 20 de recurso y espera 5 segundos" aria-label="Recuperación"><kbd>1</kbd><span>✚</span></button><button type="button" id="action-attack" title="Ataque básico" aria-label="Ataque básico"><kbd>2</kbd><span>⚔</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>3</kbd><span>✹</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>4</kbd><span>❖</span></button></div>
           <section class="chat-panel" aria-label="Chat">
-            <div class="chat-heading"><label>Canal <select id="chat-channel"><option value="say">Decir · cerca</option><option value="map">General · mapa</option></select></label></div>
-            <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
-            <form id="chat-form"><label class="chat-input-label">Mensaje <input id="chat-input" type="text" maxlength="200" autocomplete="off" placeholder="Escribe para hablar…"></label><button type="submit">Enviar</button></form>
+            <div class="chat-heading"><span>Chat</span><button type="button" id="chat-toggle" class="quiet" aria-expanded="true" aria-controls="chat-content" aria-label="Minimizar chat">−</button></div>
+            <div id="chat-content"><label class="chat-channel-select">Canal <select id="chat-channel"><option value="say">Decir · cerca</option><option value="map">General · mapa</option></select></label>
+              <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+              <form id="chat-form"><label class="chat-input-label">Mensaje <input id="chat-input" type="text" maxlength="200" autocomplete="off" placeholder="Escribe para hablar…"></label><button type="submit">Enviar</button></form>
+            </div>
           </section>
           <aside class="minimap-panel" aria-label="Minimapa">
             <div class="minimap-heading"><span>Mapa local</span><button id="minimap-toggle" type="button" class="quiet" aria-expanded="true" aria-controls="minimap-content" aria-label="Ocultar minimapa">−</button></div>

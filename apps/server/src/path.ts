@@ -21,7 +21,7 @@ function clearPath(from: Point, to: Point, geometry: WorldGeometry): boolean {
   return true;
 }
 
-export function findPath(start: Point, target: Point, geometry = forestGeometry): Point[] | null {
+export function findPath(start: Point, target: Point, geometry = forestGeometry, maxVisited = Infinity): Point[] | null {
   if (!isWalkable(start, geometry) || !isWalkable(target, geometry)) return null;
   const clear = (from: Point, to: Point) => clearPath(from, to, geometry);
   if (clear(start, target)) return [target];
@@ -38,6 +38,7 @@ export function findPath(start: Point, target: Point, geometry = forestGeometry)
   const queue = [origin];
 
   for (let i = 0; i < queue.length && !previous.has(end); i += 1) {
+    if (i >= maxVisited) return null;
     const index = queue[i]!;
     const col = index % columns;
     const row = Math.floor(index / columns);

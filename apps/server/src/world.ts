@@ -78,6 +78,7 @@ export function attachWorld(
   const npcRespawns = new Map<string, number>();
   const npcTargets = new Map<string, { characterId: string; nextAttackAt: number; startedAt: number }>();
   const npcReturning = new Set<string>();
+  const npcRoutes = new Map<string, { destination: Point; nextSearch: number; points: Point[] }>();
   function stageNpcs(stage?: WorldStage): NpcPresence[] {
     if (!stage) return [];
     let entries = npcStates.get(stage.id);
@@ -257,6 +258,7 @@ export function attachWorld(
         npc.alive = false;
         npcTargets.delete(npcKey);
         npcReturning.delete(npcKey);
+        npcRoutes.delete(npcKey);
         if (spawn.respawnSeconds > 0) npcRespawns.set(npcKey, now + spawn.respawnSeconds * 1000);
         socket.emit('attackResult', `${definition.name} ha sido derrotado.`);
       } else {
@@ -334,16 +336,23 @@ export function attachWorld(
         if (!enemy || !npc.alive) continue;
         const origin = { x: (npc.spawnX + 0.5) * WORLD.cell, y: (npc.spawnY + 0.5) * WORLD.cell };
         const moveToward = (point: Point, speed: number) => {
-          const dx = point.x - npc.x, dy = point.y - npc.y;
-          const distance = Math.hypot(dx, dy), step = Math.min(distance, speed * WORLD.cell / SIMULATION_HZ);
-          if (!distance) return;
-          const next = { x: npc.x + dx / distance * step, y: npc.y + dy / distance * step };
-          if (isWalkable(next, stage.geometry)) { npc.x = next.x; npc.y = next.y; }
+          let route = npcRoutes.get(key);
+          if (!route || wallClock >= route.nextSearch || Math.hypot(route.destination.x - point.x, route.destination.y - point.y) >= WORLD.cell) {
+            route = { destination: { ...point }, nextSearch: wallClock + 1000, points: findPath(npc, point, stage.geometry, 2048) ?? [] };
+            npcRoutes.set(key, route);
+          }
+          let remaining = speed * WORLD.cell / SIMULATION_HZ;
+          while (remaining > 0 && route.points.length) {
+            const next = route.points[0]!;
+            const dx = next.x - npc.x, dy = next.y - npc.y, distance = Math.hypot(dx, dy);
+            if (distance <= remaining) { npc.x = next.x; npc.y = next.y; remaining -= distance; route.points.shift(); }
+            else { npc.x += dx / distance * remaining; npc.y += dy / distance * remaining; remaining = 0; }
+          }
         };
         if (npcReturning.has(key)) {
           moveToward(origin, enemy.returnSpeed);
           if (Math.hypot(npc.x - origin.x, npc.y - origin.y) < 1) {
-            npc.x = origin.x; npc.y = origin.y; npc.health = npc.maxHealth; npcReturning.delete(key);
+            npc.x = origin.x; npc.y = origin.y; npc.health = npc.maxHealth; npcReturning.delete(key); npcRoutes.delete(key);
           }
           continue;
         }
@@ -361,7 +370,7 @@ export function attachWorld(
         const leash = enemy.behavior.kind === 'aggressive' ? enemy.behavior.leash : 6;
         if (!victim || victim.stage?.id !== stage.id || wallClock - target.startedAt >= enemy.chaseSeconds * 1000 ||
             Math.hypot(victim.player.x - origin.x, victim.player.y - origin.y) > leash * WORLD.cell) {
-          npcTargets.delete(key); npcReturning.add(key); continue;
+          npcTargets.delete(key); npcRoutes.delete(key); npcReturning.add(key); continue;
         }
         if (Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > enemy.attackRange * WORLD.cell) {
           if (enemy.behavior.kind !== 'stationary') moveToward(victim.player, enemy.behavior.speed);
@@ -375,6 +384,7 @@ export function attachWorld(
         const victimSocket = io.sockets.sockets.get(victim.socketId);
         if (victim.health === 0) {
           npcTargets.delete(key);
+          npcRoutes.delete(key);
           npcReturning.add(key);
           victim.player.x = stage.geometry.spawn.x;
           victim.player.y = stage.geometry.spawn.y;
@@ -427,6 +437,7 @@ export function attachWorld(
     npcRespawns.clear();
     npcTargets.clear();
     npcReturning.clear();
+    npcRoutes.clear();
     for (const actor of actors.values()) checkpoint(actor);
   };
 }
