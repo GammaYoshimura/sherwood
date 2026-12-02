@@ -525,7 +525,7 @@ El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y al
 - [ ] **MM-0601** Mantener portales y límites entre chunks → Colisiones, portales, patrullas y zonas que cruzan bordes se validan y publican de forma coherente.
 - [ ] **MM-0602** Comparar rendimiento entre mapas → Una matriz rectangular y cuadrada, pequeña y grande, mide bytes de chunks, latencia, memoria, fotogramas, coste de servidor y densidad de entidades; 1024 × 1024 es el estrés máximo, no el perfil típico.
 - [ ] **MM-0603** Validar capas e instancias de mundo → Las instancias/reinos comparten contenido versionado sin compartir jugadores y se mantienen dentro de los objetivos medidos con la matriz de mapas.
-- [ ] **MM-0604** Reducir el manifiesto de entrada → El cliente recibe dimensiones, punto inicial y referencias de recursos sin descargar las capas completas antes de pedir sus chunks.
+- [ ] **MM-0604** Reducir el manifiesto de entrada → El cliente recibe dimensiones, punto inicial y referencias de recursos sin descargar las capas completas antes de pedir sus chunks. Avance: existe una ruta de metadatos sin capas, con indicador de disponibilidad para publicaciones antiguas; falta conectarla al cliente y reducir las lecturas del servidor.
 
 <a id="bloque-18"></a>
 

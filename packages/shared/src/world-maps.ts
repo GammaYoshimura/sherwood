@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { assetEdit, assetMetadata, MAX_PNG_EDGE } from './assets.js';
-import { mapChunkDocument, mapDocument } from './maps.js';
+import { MAP_CHUNK_CELLS, MAX_WORLD_MAP_SIDE, mapChunkDocument, mapDocument } from './maps.js';
 import { npcDocument } from './npcs.js';
 import { studioRevision } from './studio.js';
 
@@ -30,8 +30,17 @@ export const worldMapChunk = z.object({
   document: mapChunkDocument,
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
 });
+export const worldMapMetadata = z.object({
+  mapId: z.uuid(), revision: studioRevision, name: z.string(),
+  width: z.int().min(1).max(MAX_WORLD_MAP_SIDE), height: z.int().min(1).max(MAX_WORLD_MAP_SIDE),
+  tileSize: z.union([z.literal(16), z.literal(32), z.literal(64)]),
+  chunkSize: z.literal(MAP_CHUNK_CELLS), chunksAvailable: z.boolean(),
+  tilesets: z.array(worldTileset),
+  npcs: worldMapManifest.shape.npcs,
+});
 export type WorldMapManifest = z.infer<typeof worldMapManifest>;
 export type WorldMapChunk = z.infer<typeof worldMapChunk>;
+export type WorldMapMetadata = z.infer<typeof worldMapMetadata>;
 export type WorldTileset = z.infer<typeof worldTileset>;
 export type WorldCharacterSprite = z.infer<typeof worldCharacterSprite>;
 export interface WorldMapRelease {

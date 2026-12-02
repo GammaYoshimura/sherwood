@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
   assetEdit, characterId, extractMapChunk, gridSize, MAP_CHUNK_CELLS, MAX_MAP_CHUNKS_PER_AXIS, mapDocument, mapGeometry, publishWorldMap,
-  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, WORLD,
+  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, worldMapMetadata, WORLD,
 } from '@sherwood/shared';
 import type { MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -346,6 +346,24 @@ export function registerWorldMapContent(app: FastifyInstance, database: PrismaCl
     return content
       ? reply.header('Cache-Control', 'public, max-age=31536000, immutable').send(content)
       : reply.code(404).send({ message: 'La versión del mapa no existe.' });
+  });
+
+  app.get<{ Params: { id: string } }>(`${worldPath}/:id/metadata`, async (request, reply) => {
+    const id = characterId.safeParse(request.params.id);
+    if (!id.success) return reply.code(404).send({ message: 'La versión del mapa no existe.' });
+    const row = await database.publishedWorldMap.findUnique({
+      where: { id: id.data }, select: { mapId: true, revision: true, manifest: true, _count: { select: { chunks: true } } },
+    });
+    if (!row) return reply.code(404).send({ message: 'La versión del mapa no existe.' });
+    const content = worldMapManifest.parse(row.manifest);
+    const { name, width, height, tileSize } = content.map;
+    const expected = Math.ceil(width / MAP_CHUNK_CELLS) * Math.ceil(height / MAP_CHUNK_CELLS);
+    const metadata = worldMapMetadata.parse({
+      mapId: row.mapId, revision: row.revision, name, width, height, tileSize,
+      chunkSize: MAP_CHUNK_CELLS, chunksAvailable: row._count.chunks === expected,
+      tilesets: content.tilesets, npcs: content.npcs,
+    });
+    return reply.header('Cache-Control', 'public, max-age=31536000, immutable').send(metadata);
   });
 
   app.get<{ Params: { id: string; chunkX: string; chunkY: string } }>(`${worldPath}/:id/chunks/:chunkX/:chunkY`, async (request, reply) => {
