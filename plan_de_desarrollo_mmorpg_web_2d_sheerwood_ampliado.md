@@ -37,7 +37,7 @@ Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D orig
 
 La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
 
-El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0592**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
+El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0602**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
 
@@ -503,14 +503,27 @@ En el Studio, la herramienta **Muros** dibuja tramos por el borde de las celdas.
 
 Para probar los portales en desarrollo, publica **Claro del puente**. La publicación incluye **Sendero del puente** porque está enlazado. Al entrar, pulsa **E** sobre el círculo azul para cruzar. Pulsa **E** de nuevo en el destino para volver. El cruce guarda el mapa y la celda de llegada. [Prueba de publicación y cruce de portales](apps/server/test/world-maps.integration.mjs)
 
-El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente deja de dibujar los bloques de decoración fuera del encuadre y prepara un margen alrededor de la vista. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía a cada cliente las posiciones cercanas calculadas desde su personaje. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
+El mundo usa una cámara que sigue al personaje y ofrece zoom del 75 % al 250 % con la rueda o los botones. En Chromium se verificaron el seguimiento por las cuatro esquinas, los límites de zoom y el clic sobre el suelo con la cámara ampliada. El cliente crea los objetos de decoración al entrar en el margen de cámara y los destruye al salir. El servidor organiza jugadores en bloques de 8 × 8 celdas y envía sus posiciones a jugadores cuya área cuadrada de interés abarca hasta 24 celdas en cada eje. Esto limita las posiciones de otros jugadores, pero todavía no transmite el terreno por chunks ni precarga terreno en la dirección del movimiento. [Prueba de entrada y salida del área de proximidad](apps/server/test/world.test.mjs)
 
 El editor permite ampliar mapas hasta 256 × 256 celdas y guarda cuerpos de hasta 32 MB. La vista del cliente se ajusta al tamaño real de la ventana y recalcula los límites de cámara al redimensionarla, sin bandas por mantener una proporción fija. En 2.5D, la decoración y los muros se crean al entrar en el área visible y sus objetos gráficos se destruyen al alejarse; los chunks usan 8 × 8 celdas. El terreno base aún se dibuja como una textura completa del mapa.
 
 - [x] **MM-0591** Ampliar el formato de mapas → Editor y servidor aceptan mapas de hasta 256 × 256 celdas y el límite de carga permite guardar sus capas y muros.
 - [x] **MM-0592** Cargar decoración 2.5D por proximidad → Al desplazarse entre chunks, se crean los objetos visibles y se destruyen los que quedan fuera del margen de cámara.
 
-Queda pendiente dividir también la textura del terreno por chunks para mantener el tamaño visual de cada baldosa en mapas de gran extensión. Los eventos de NPC y combate podrán usar el mismo criterio de proximidad según se incorporen esos sistemas.
+Queda pendiente transmitir el terreno por chunks: hoy cada cliente recibe el documento completo del mapa publicado y las definiciones, apariciones y sprites de todos sus NPC. Los NPC actuales son marcadores creados en cliente; no hay activación ni simulación autoritativa por proximidad. La vista del terreno también usa una textura completa, por lo que 256 × 256 es un límite temporal de edición y no la escala de producción prevista.
+
+El objetivo de escala del mundo es admitir mapas de hasta **1024 × 1024** sin descargar ni procesar el mapa entero por personaje. Para alcanzarlo, la publicación debe producir chunks inmutables y versionados; el cliente solicitará el área visible con un pequeño margen y precargará chunks hacia la dirección del movimiento. El servidor mantendrá interés separado para terreno y entidades: enviará altas, cambios y bajas de jugadores/NPC cuando entren o salgan del área activa. NPC, colisiones y navegación se resolverán en servidor y cargarán los chunks vecinos necesarios en los bordes. El editor también trabajará por chunks. Las capas o reinos instanciados reutilizarán la misma versión de contenido.
+
+- [ ] **MM-0593** Definir el contrato de chunk de mapa → Un chunk de 16 × 16 celdas tiene coordenadas estables, capas, colisiones, muros y apariciones locales, y valida los bordes del mapa.
+- [ ] **MM-0594** Publicar contenido por chunks inmutables → Una publicación guarda un manifiesto pequeño y chunks con revisión y hash, sin ensamblar todas las celdas en cada entrada.
+- [ ] **MM-0595** Servir chunks bajo demanda → Una petición de coordenadas devuelve solo esos chunks y permite reutilizar revisiones iguales mediante caché y hash.
+- [ ] **MM-0596** Resolver colisión entre chunks → El movimiento autoritativo consulta el chunk actual y carga los vecinos al cruzar un borde sin permitir pasar por una costura.
+- [ ] **MM-0597** Suscribir terreno según cámara y movimiento → El cliente recibe el área visible, mantiene margen por latencia y precarga al menos un chunk en la dirección de avance.
+- [ ] **MM-0598** Sincronizar entidades al entrar y salir del interés → El servidor envía instantáneas al suscribirse y altas/cambios/bajas incrementales al moverse entre áreas.
+- [ ] **MM-0599** Activar NPC por proximidad en servidor → Los NPC se simulan solo en chunks activos, preservan reglas de reaparición y sus cambios llegan a los jugadores suscritos.
+- [ ] **MM-0600** Editar mapas de 1024 × 1024 por chunks → El Studio carga y guarda áreas editadas sin materializar todas las capas del mapa en el navegador.
+- [ ] **MM-0601** Mantener portales y límites entre chunks → Colisiones, portales, patrullas y zonas que cruzan bordes se validan y publican de forma coherente.
+- [ ] **MM-0602** Validar escala y capas de mundo → Una prueba de carga recorre un mapa de 1024 × 1024, verifica memoria acotada y confirma que instancias/reinos comparten contenido sin compartir jugadores.
 
 <a id="bloque-18"></a>
 
