@@ -24,6 +24,8 @@ export const worldMapManifest = z.object({
   tilesets: z.array(worldTileset),
   npcs: z.array(z.object({ id: z.uuid(), name: z.string(), title: z.string(), faction: npcDocument.shape.faction,
     greeting: z.string().max(1000).default('Saludos, viajero.'),
+    level: z.int().min(1).max(100).default(1), health: z.int().min(1).max(1000000).default(30),
+    attack: z.int().min(0).max(100000).default(0), armor: z.int().min(0).max(100000).default(0),
     sprite: worldCharacterSprite.nullable().default(null) })).default([]),
 });
 export const publishWorldMap = z.object({ revision: studioRevision });

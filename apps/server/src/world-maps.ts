@@ -177,6 +177,7 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
     }
     const npcs = npcDrafts.map(({ id, name, document: npc }) => ({
       id, name, title: npc.title, faction: npc.faction, greeting: npc.greeting,
+      level: npc.level, health: npc.health, attack: npc.attack, armor: npc.armor,
       sprite: npc.sprite ? worldSprites.get(tileKey(npc.sprite)) ?? null : null,
     }));
     maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets, npcs } });
