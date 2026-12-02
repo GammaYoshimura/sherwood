@@ -50,6 +50,9 @@ export function startWorld(
   const minimapContent = document.querySelector<HTMLElement>('#minimap-content')!;
   const targetFrame = document.querySelector<HTMLElement>('#target-frame')!;
   const minimapToggle = document.querySelector<HTMLButtonElement>('#minimap-toggle')!;
+  const chatForm = document.querySelector<HTMLFormElement>('#chat-form')!;
+  const chatInput = document.querySelector<HTMLInputElement>('#chat-input')!;
+  const chatMessages = document.querySelector<HTMLElement>('#chat-messages')!;
   let game: Phaser.Game | undefined;
   let mount: HTMLDivElement | undefined;
   let release: { id: string | null; revision?: number; destinations?: Record<string, string> } | undefined;
@@ -58,6 +61,28 @@ export function startWorld(
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
+  chatMessages.replaceChildren();
+  chatInput.value = '';
+  chatForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const message = chatInput.value.trim();
+    if (!message || !socket.connected) return;
+    socket.emit('chatSay', message);
+    chatInput.value = '';
+  }, { signal: controls.signal });
+  for (const type of ['keydown', 'keyup'] as const) chatInput.addEventListener(type, (event) => {
+    event.stopPropagation();
+    if (event.key === 'Escape') { event.preventDefault(); chatInput.blur(); }
+  }, { signal: controls.signal });
+  socket.on('chatSay', ({ name, text }) => {
+    const line = document.createElement('p');
+    const author = document.createElement('strong');
+    author.textContent = `${name}: `;
+    line.append(author, document.createTextNode(text));
+    chatMessages.append(line);
+    while (chatMessages.childElementCount > 100) chatMessages.firstElementChild?.remove();
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  });
   status.textContent = 'Entrando al mundo…';
   feedback.textContent = '';
   retry.hidden = true;
@@ -338,6 +363,9 @@ class WorldScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys({
       up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', W: 'W', A: 'A', S: 'S', D: 'D',
     }) as typeof this.keys;
+    document.querySelector<HTMLInputElement>('#chat-input')!.addEventListener('focus', () => {
+      this.input.keyboard?.resetKeys();
+    }, { signal: this.controls });
     this.input.keyboard!.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT']);
     window.addEventListener('keydown', (event) => {
       if ((event.code !== 'Space' && event.code !== 'KeyE') || event.defaultPrevented ||
@@ -423,7 +451,8 @@ class WorldScene extends Phaser.Scene {
     const horizontal = right.isDown || D.isDown ? 1 : left.isDown || A.isDown ? -1 : 0;
     const vertical = down.isDown || S.isDown ? 1 : up.isDown || W.isDown ? -1 : 0;
     const { x, y } = isometricMovement(horizontal, vertical);
-    const walking = Boolean(x || y) && this.socket.connected && Boolean(movement) && !frames.crossing;
+    const typing = document.activeElement instanceof HTMLElement && Boolean(document.activeElement.closest('input, textarea, select, [contenteditable]'));
+    const walking = Boolean(x || y) && !typing && this.socket.connected && Boolean(movement) && !frames.crossing;
     if (!walking) this.nextInput = time;
     else if (time >= this.nextInput) {
       const input: KeyboardIntent = { x, y, sequence: ++this.sequence.value };

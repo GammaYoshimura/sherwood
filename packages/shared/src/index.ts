@@ -36,7 +36,10 @@ export interface ClientEvents {
   moveTo: (input: DestinationIntent) => void;
   jump: () => void;
   usePortal: () => void;
+  chatSay: (message: string) => void;
 }
+
+export interface ChatMessage { name: string; text: string }
 
 export interface MovementState extends Point {
   acknowledged: number;
@@ -55,4 +58,5 @@ export interface ServerEvents {
   world: (snapshot: Snapshot) => void;
   movementState: (state: MovementState) => void;
   worldClosed: (reason: 'session' | 'replaced' | 'deleted') => void;
+  chatSay: (message: ChatMessage) => void;
 }

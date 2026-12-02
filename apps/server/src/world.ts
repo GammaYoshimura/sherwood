@@ -36,6 +36,7 @@ interface Actor {
   rejected: number | null;
   checkpoint: MapPosition;
   stage?: WorldStage;
+  nextChatAt: number;
 }
 
 function advance(actor: Actor) {
@@ -124,6 +125,7 @@ export function attachWorld(
       rejected: null,
       checkpoint: previous?.checkpoint ?? position,
       stage,
+      nextChatAt: 0,
     };
     actors.set(character.id, actor);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
@@ -153,6 +155,18 @@ export function attachWorld(
     socket.on('jump', () => {
       if (actor.player.jump) return;
       actor.player.jump = { kind: Math.random() < 0.5 ? 'hop' : 'flip', tick: tick + 1 };
+    });
+    socket.on('chatSay', (value) => {
+      const now = Date.now();
+      if (typeof value !== 'string' || value.length > 200 || now < actor.nextChatAt) return;
+      const message = value.replace(/[\x00-\x1f\x7f]/g, ' ').trim();
+      if (!message) return;
+      actor.nextChatAt = now + 800;
+      for (const recipient of actors.values()) {
+        if (recipient.stage?.id !== actor.stage?.id) continue;
+        if (Math.hypot(recipient.player.x - actor.player.x, recipient.player.y - actor.player.y) > 24 * WORLD.cell) continue;
+        io.sockets.sockets.get(recipient.socketId)?.emit('chatSay', { name: actor.player.name, text: message });
+      }
     });
     socket.on('usePortal', () => {
       const portal = actor.stage && portalAt(actor.stage.portals, actor.player);
