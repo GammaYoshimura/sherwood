@@ -23,7 +23,9 @@ export interface MapPosition extends Point { mapId?: string }
 interface Actor {
   player: Player;
   health: number;
+  maxHealth: number;
   resource: number;
+  maxResource: number;
   resourceName: 'Maná' | 'Energía' | 'Ira';
   resourceKind: 'mana' | 'energy' | 'rage';
   socketId: string;
@@ -37,6 +39,7 @@ interface Actor {
   checkpoint: MapPosition;
   stage?: WorldStage;
   nextChatAt: number;
+  nextRecoveryAt: number;
 }
 
 function advance(actor: Actor) {
@@ -104,6 +107,10 @@ export function attachWorld(
     const stage = (saved.mapId ? world?.stages.get(saved.mapId) : undefined) ?? world?.entry;
     const geometry = stage?.geometry ?? forestGeometry;
     const spawn = saved.mapId === stage?.mapId && isWalkable(saved, geometry) ? saved : geometry.spawn;
+    const classStats = world?.classes?.get(character.classId);
+    const resourceKind = classStats?.resource ?? (character.classId === 'warrior' ? 'rage' : character.classId === 'rogue' ? 'energy' : 'mana');
+    const maxHealth = classStats?.health ?? 100;
+    const maxResource = classStats?.power ?? 100;
     recent.delete(character.id);
     const actor: Actor = {
       player: {
@@ -112,10 +119,12 @@ export function attachWorld(
         spriteId: character.spriteId,
         x: spawn.x, y: spawn.y,
       },
-      health: 100,
-      resource: 100,
-      resourceKind: character.classId === 'warrior' ? 'rage' : character.classId === 'rogue' ? 'energy' : 'mana',
-      resourceName: character.classId === 'warrior' ? 'Ira' : character.classId === 'rogue' ? 'Energía' : 'Maná',
+      health: maxHealth,
+      maxHealth,
+      resource: resourceKind === 'rage' ? 0 : maxResource,
+      maxResource,
+      resourceKind,
+      resourceName: resourceKind === 'rage' ? 'Ira' : resourceKind === 'energy' ? 'Energía' : 'Maná',
       socketId: socket.id,
       expiresAt,
       received: 0,
@@ -126,6 +135,7 @@ export function attachWorld(
       checkpoint: previous?.checkpoint ?? position,
       stage,
       nextChatAt: 0,
+      nextRecoveryAt: 0,
     };
     actors.set(character.id, actor);
     void socket.join([`session:${sessionId}`, `character:${character.id}`]);
@@ -178,6 +188,18 @@ export function attachWorld(
         return;
       }
       socket.emit('npcDialogue', { name: npc.name, title: npc.title, text: npc.greeting || 'Saludos, viajero.' });
+    });
+    socket.on('useRecovery', () => {
+      const now = Date.now();
+      if (now < actor.nextRecoveryAt) { socket.emit('recoveryResult', { ok: false, message: 'La recuperación aún se está preparando.' }); return; }
+      if (actor.health >= actor.maxHealth) { socket.emit('recoveryResult', { ok: false, message: 'Ya tienes toda la salud.' }); return; }
+      const cost = 20;
+      if (actor.resource < cost) { socket.emit('recoveryResult', { ok: false, message: `No tienes suficiente ${actor.resourceName.toLowerCase()}.` }); return; }
+      actor.resource -= cost;
+      const restored = Math.min(25, actor.maxHealth - actor.health);
+      actor.health += restored;
+      actor.nextRecoveryAt = now + 5000;
+      socket.emit('recoveryResult', { ok: true, message: `Recuperas ${restored} de salud.` });
     });
     socket.on('usePortal', () => {
       const portal = actor.stage && portalAt(actor.stage.portals, actor.player);
@@ -233,8 +255,8 @@ export function attachWorld(
         continue;
       }
       if (actor.player.jump && tick >= actor.player.jump.tick + JUMP_TICKS) delete actor.player.jump;
-      if (actor.resourceKind === 'mana') actor.resource = Math.min(100, actor.resource + 1);
-      else if (actor.resourceKind === 'energy') actor.resource = Math.min(100, actor.resource + 2);
+      if (actor.resourceKind === 'mana') actor.resource = Math.min(actor.maxResource, actor.resource + 1);
+      else if (actor.resourceKind === 'energy') actor.resource = Math.min(actor.maxResource, actor.resource + 2);
       advance(actor);
       const room = actor.stage?.id;
       const players = rooms.get(room);
@@ -255,9 +277,9 @@ export function attachWorld(
           destination: actor.route.at(-1) ?? null,
           rejected: actor.rejected,
           health: actor.health,
-          maxHealth: 100,
+          maxHealth: actor.maxHealth,
           resource: actor.resource,
-          maxResource: 100,
+          maxResource: actor.maxResource,
           resourceName: actor.resourceName,
         });
       }

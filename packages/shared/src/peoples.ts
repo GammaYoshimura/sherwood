@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { studioRevision } from './studio.js';
+import { MAX_MAP_SIDE } from './maps.js';
 
 const name = z.string().trim().min(1, 'Introduce un nombre.').max(100);
 const identity = {
@@ -12,7 +13,7 @@ export const factionDocument = z.object({ ...identity,
 });
 export const raceDocument = z.object({ ...identity, factionId: z.uuid().nullable(),
   classIds: z.array(z.uuid()).max(100).refine((ids) => new Set(ids).size === ids.length, 'Hay clases repetidas.'),
-  start: z.object({ mapId: z.uuid(), x: z.int().min(0).max(63), y: z.int().min(0).max(63) }).nullable().optional(),
+  start: z.object({ mapId: z.uuid(), x: z.int().min(0).max(MAX_MAP_SIDE - 1), y: z.int().min(0).max(MAX_MAP_SIDE - 1) }).nullable().optional(),
 });
 export const factionSave = z.object({ revision: studioRevision.max(2147483646), document: factionDocument });
 export const raceSave = z.object({ revision: studioRevision.max(2147483646), document: raceDocument });
@@ -22,7 +23,8 @@ export const originCatalog = z.array(z.object({
   id: z.uuid(), name, description: z.string(), races: z.array(z.object({
     id: z.uuid(), name, description: z.string(),
     start: z.object({ mapId: z.uuid(), x: z.int(), y: z.int() }),
-    classes: z.array(z.object({ id: z.uuid(), name })),
+    classes: z.array(z.object({ id: z.uuid(), name, resource: z.enum(['mana', 'energy', 'rage']).optional(),
+      health: z.int().min(1).max(100000).optional(), power: z.int().min(0).max(100000).optional() })),
   })),
 }));
 export type OriginCatalog = z.infer<typeof originCatalog>;

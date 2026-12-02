@@ -63,6 +63,15 @@ export function startWorld(
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
+  const recovery = () => { if (socket.connected && frames.movement && !frames.crossing) socket.emit('useRecovery'); };
+  document.querySelector<HTMLButtonElement>('#action-recovery')!.addEventListener('click', recovery, { signal: controls.signal });
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'Digit1' || event.repeat || event.defaultPrevented ||
+      event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], button')) return;
+    event.preventDefault();
+    recovery();
+  }, { signal: controls.signal });
+  socket.on('recoveryResult', ({ message }) => { feedback.textContent = message; });
   document.querySelector<HTMLButtonElement>('#npc-dialogue-close')!.addEventListener('click', closeNpcDialogue, { signal: controls.signal });
   document.querySelector<HTMLButtonElement>('#npc-dialogue-goodbye')!.addEventListener('click', closeNpcDialogue, { signal: controls.signal });
   socket.on('npcDialogue', (message) => {
@@ -179,7 +188,7 @@ export function startWorld(
   socket.on('movementState', (movement) => {
     frames.movement = movement;
     const healthPercent = movement.health / movement.maxHealth * 100;
-    const resourcePercent = movement.resource / movement.maxResource * 100;
+    const resourcePercent = movement.maxResource ? movement.resource / movement.maxResource * 100 : 0;
     healthValue.value = `${movement.health} / ${movement.maxHealth}`;
     healthFill.style.width = `${healthPercent}%`;
     document.querySelector('.health-meter')!.setAttribute('aria-valuenow', String(movement.health));

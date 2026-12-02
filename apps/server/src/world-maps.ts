@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
   assetEdit, characterId, extractMapChunk, gridSize, MAP_CHUNK_CELLS, MAX_MAP_CHUNKS_PER_AXIS, mapDocument, mapGeometry, publishWorldMap,
-  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, worldMapMetadata, WORLD,
+  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, originCatalog, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, worldMapMetadata, WORLD,
 } from '@sherwood/shared';
 import type { MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -49,6 +49,7 @@ export interface WorldStage {
 export interface WorldRelease {
   entry: WorldStage;
   stages: ReadonlyMap<string, WorldStage>;
+  classes: ReadonlyMap<string, { resource?: 'mana' | 'energy' | 'rage'; health?: number; power?: number }>;
 }
 
 async function prepareTilesets(database: PrismaClient, map: MapDocument, hashes: Map<string, string>):
@@ -203,12 +204,14 @@ export function createWorldMaps(database: PrismaClient) {
     if (!active) return undefined;
     if (loaded?.entry.id === active.releaseId) return loaded;
     const release = await database.publishedWorldMap.findUniqueOrThrow({
-      where: { id: active.releaseId }, select: { ...stageSelect, stages: { select: stageSelect } },
+      where: { id: active.releaseId }, select: { ...stageSelect, origins: true, stages: { select: stageSelect } },
     });
     const entry = loadStage(release);
     const stages = new Map([[entry.mapId, entry]]);
     for (const row of release.stages) stages.set(row.mapId, loadStage(row));
-    loaded = { entry, stages };
+    const classes = new Map(originCatalog.parse(release.origins ?? []).flatMap((faction) =>
+      faction.races.flatMap((race) => race.classes.map((item) => [item.id, item] as const))));
+    loaded = { entry, stages, classes };
     return loaded;
   };
 }
@@ -265,14 +268,15 @@ export function registerWorldMapStudio(
         });
         const classes = new Map(entries.filter((item) => item.kind === 'class').flatMap((item) => {
           const parsed = classDocument.safeParse(item.document);
-          return parsed.success ? [[item.id, { id: item.id, name: parsed.data.name }] as const] : [];
+          return parsed.success ? [[item.id, { id: item.id, name: parsed.data.name, resource: parsed.data.resource,
+            health: parsed.data.initial.health, power: parsed.data.initial.power }] as const] : [];
         }));
         const factions = entries.filter((item) => item.kind === 'faction').flatMap((item) => {
           const parsed = factionDocument.safeParse(item.document);
           return parsed.success && parsed.data.available
             ? [{ id: item.id, name: parsed.data.name, description: parsed.data.description, races: [] as {
               id: string; name: string; description: string; start: { mapId: string; x: number; y: number };
-              classes: { id: string; name: string }[];
+              classes: { id: string; name: string; resource: 'mana' | 'energy' | 'rage'; health: number; power: number }[];
             }[] }] : [];
         });
         for (const item of entries.filter((entry) => entry.kind === 'race')) {
@@ -300,7 +304,7 @@ export function registerWorldMapStudio(
             const map = maps.get(mapId)!.manifest.map;
             return Math.ceil(map.width / MAP_CHUNK_CELLS) * Math.ceil(map.height / MAP_CHUNK_CELLS);
           };
-          if (JSON.stringify(currentOrigins ?? []) === JSON.stringify(origins) &&
+          if (jsonDigest(originCatalog.parse(currentOrigins ?? [])) === jsonDigest(origins) &&
             jsonDigest(worldMapManifest.parse(currentManifest)) === jsonDigest(maps.get(record.id)!.manifest) &&
             chunks.length === expectedChunkCount(record.id) && stages.length === destinations.length &&
             stages.every(({ mapId, revision, manifest: stageManifest, chunks: stageChunks }) =>

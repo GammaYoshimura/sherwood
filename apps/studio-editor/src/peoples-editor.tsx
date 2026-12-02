@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { factionDocument, raceDocument } from '@sherwood/shared';
+import { factionDocument, MAX_MAP_SIDE, raceDocument } from '@sherwood/shared';
 import type { AssetPage, ClassDocument, FactionDocument, RaceDocument } from '@sherwood/shared';
 import type { Navigate } from './asset-library.js';
 import { CatalogEditor, NumberField } from './encounter-editor.js';
@@ -92,9 +92,9 @@ export function PeoplesEditor({ navigation }: { navigation: { current: Navigate 
               {maps.items?.map((map) => <option key={map.id} value={map.id}>{map.name}</option>)}
             </select></label>
             {draft.start && <>
-              <NumberField label="Columna inicial" min={0} max={63} value={draft.start.x}
+              <NumberField label="Columna inicial" min={0} max={MAX_MAP_SIDE - 1} value={draft.start.x}
                 onChange={(x) => { if (draft.start) set({ ...draft, start: { ...draft.start, x } }); }} />
-              <NumberField label="Fila inicial" min={0} max={63} value={draft.start.y}
+              <NumberField label="Fila inicial" min={0} max={MAX_MAP_SIDE - 1} value={draft.start.y}
                 onChange={(y) => { if (draft.start) set({ ...draft, start: { ...draft.start, y } }); }} />
             </>}
           </fieldset>
