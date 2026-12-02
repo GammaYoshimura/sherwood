@@ -10,7 +10,9 @@ type ViewBounds = Pick<Phaser.Geom.Rectangle, 'top' | 'right' | 'bottom' | 'left
 type DecorationChunk = {
   x0: number; y0: number; x1: number; y1: number;
   bounds: ViewBounds; walls: NonNullable<MapDocument['walls']>; images: Phaser.GameObjects.Image[]; visible: boolean;
+  floor?: Phaser.GameObjects.Image; floorKey?: string;
 };
+let terrainSequence = 0;
 
 function drawFloor(
   scene: Phaser.Scene, projection: Projection, key: string,
@@ -70,7 +72,7 @@ export function drawIsometricTerrain(
     });
   }
 
-  drawFloor(scene, projection, 'iso-floor', (context) => {
+  if (!relief) drawFloor(scene, projection, 'iso-floor', (context) => {
     context.fillStyle = '#25362b';
     context.fillRect(0, 0, width, height);
     context.fillStyle = '#2e4234';
@@ -78,10 +80,11 @@ export function drawIsometricTerrain(
       for (let x = y % 2; x < width; x += 2) context.fillRect(x, y, 1, 1);
     }
     paint(context, map.layers.ground);
-    if (!relief) paint(context, map.layers.detail);
+    paint(context, map.layers.detail);
   });
 
   const actors = scene.add.layer().setDepth(1);
+  const terrainId = terrainSequence++;
   const chunks = new Map<number, DecorationChunk>();
   const columns = Math.ceil(width / CHUNK_CELLS);
   function getChunk(x: number, y: number) {
@@ -112,9 +115,41 @@ export function drawIsometricTerrain(
   } else if (map.layers.upper.some(Boolean)) {
     drawFloor(scene, projection, 'iso-upper', (context) => paint(context, map.layers.upper)).setDepth(2);
   }
+  scene.events.once('shutdown', () => {
+    for (const chunk of chunks.values()) {
+      chunk.floor?.destroy();
+      if (chunk.floorKey) scene.textures.remove(chunk.floorKey);
+      chunk.floorKey = undefined;
+    }
+  });
   if (!relief) drawIsometricWalls(scene, map.walls ?? [], actors, projection, false, frameOf, () => undefined);
   function mountChunk(chunk: DecorationChunk) {
     if (!relief) return;
+    const key = `iso-ground-${terrainId}-${chunk.x0}-${chunk.y0}`;
+    const { bounds } = chunk;
+    const surface = scene.textures.createCanvas(key, Math.ceil(bounds.right - bounds.left), Math.ceil(bounds.bottom - bounds.top));
+    if (!surface) throw new Error('No se pudo crear el terreno.');
+    const context = surface.getContext();
+    context.imageSmoothingEnabled = false;
+    context.setTransform(projection.halfWidth, projection.halfHeight, -projection.halfWidth, projection.halfHeight,
+      projection.origin.x - bounds.left, projection.origin.y - bounds.top);
+    for (let y = chunk.y0; y < chunk.y1; y += 1) for (let x = chunk.x0; x < chunk.x1; x += 1) {
+      context.fillStyle = (x + y) % 2 === 0 ? '#2e4234' : '#25362b';
+      context.fillRect(x, y, 1, 1);
+      const tile = map.layers.ground[y * width + x];
+      if (!tile) continue;
+      const source = frameOf(tile);
+      if (!source) {
+        context.fillStyle = '#594451';
+        context.fillRect(x, y, 1, 1);
+      } else {
+        const { rect, image } = source;
+        context.drawImage(image, rect.x, rect.y, rect.width, rect.height, x, y, 1, 1);
+      }
+    }
+    surface.refresh();
+    chunk.floorKey = key;
+    chunk.floor = scene.add.image(bounds.left, bounds.top, key).setOrigin(0).setDepth(0);
     const addTile = (tile: Tile | null, x: number, y: number, upper: boolean) => {
       if (!tile) return;
       const frame = frameOf(tile);
@@ -154,6 +189,10 @@ export function drawIsometricTerrain(
         } else {
           for (const image of chunk.images) image.destroy();
           chunk.images = [];
+          chunk.floor?.destroy();
+          chunk.floor = undefined;
+          if (chunk.floorKey) scene.textures.remove(chunk.floorKey);
+          chunk.floorKey = undefined;
         }
       }
     },
