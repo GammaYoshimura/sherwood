@@ -41,6 +41,7 @@ interface Actor {
   nextChatAt: number;
   nextRecoveryAt: number;
   nextAttackAt: number;
+  protectedUntil: number;
 }
 
 function advance(actor: Actor) {
@@ -75,6 +76,7 @@ export function attachWorld(
   const actors = new Map<string, Actor>();
   const npcStates = new Map<string, NpcPresence[]>();
   const npcRespawns = new Map<string, number>();
+  const npcTargets = new Map<string, { characterId: string; nextAttackAt: number }>();
   function stageNpcs(stage?: WorldStage): NpcPresence[] {
     if (!stage) return [];
     let entries = npcStates.get(stage.id);
@@ -155,6 +157,7 @@ export function attachWorld(
       nextChatAt: 0,
       nextRecoveryAt: 0,
       nextAttackAt: 0,
+      protectedUntil: 0,
     };
     actors.set(character.id, actor);
     socket.emit('characterAttributes', classStats?.attributes ?? null);
@@ -237,7 +240,7 @@ export function attachWorld(
       const spawn = actor.stage.npcSpawns.find((entry) => entry.x === target.x && entry.y === target.y);
       const definition = spawn && actor.stage.npcs.find((entry) => entry.id === spawn.npcId);
       const npc = stageNpcs(actor.stage).find((entry) => entry.spawnX === target.x && entry.spawnY === target.y);
-      if (!spawn || !npc || !definition || definition.faction !== 'hostile' || !npc.alive) {
+      if (!spawn || !npc || !definition || definition.faction === 'friendly' || !npc.alive) {
         socket.emit('attackResult', 'Selecciona un enemigo vivo.'); return;
       }
       if (Math.hypot(npc.x - actor.player.x, npc.y - actor.player.y) > 2 * WORLD.cell) {
@@ -248,11 +251,16 @@ export function attachWorld(
       actor.nextAttackAt = now + 1000;
       const damage = Math.max(1, 10 - Math.floor(definition.armor / 10));
       npc.health = Math.max(0, npc.health - damage);
+      const npcKey = `${actor.stage.id}:${spawn.x},${spawn.y}`;
       if (npc.health === 0) {
         npc.alive = false;
-        if (spawn.respawnSeconds > 0) npcRespawns.set(`${actor.stage.id}:${spawn.x},${spawn.y}`, now + spawn.respawnSeconds * 1000);
+        npcTargets.delete(npcKey);
+        if (spawn.respawnSeconds > 0) npcRespawns.set(npcKey, now + spawn.respawnSeconds * 1000);
         socket.emit('attackResult', `${definition.name} ha sido derrotado.`);
-      } else socket.emit('attackResult', `Infliges ${damage} de daño a ${definition.name}.`);
+      } else {
+        if (!npcTargets.has(npcKey)) npcTargets.set(npcKey, { characterId: actor.player.id, nextAttackAt: now + 1000 });
+        socket.emit('attackResult', `Infliges ${damage} de daño a ${definition.name}.`);
+      }
     });
     socket.on('usePortal', () => {
       const portal = actor.stage && portalAt(actor.stage.portals, actor.player);
@@ -317,6 +325,39 @@ export function attachWorld(
       else rooms.set(room, [actor.player]);
     }
     for (const players of rooms.values()) {
+      const stage = actors.get(players[0]!.id)?.stage;
+      if (stage) for (const npc of stageNpcs(stage)) {
+        const key = `${stage.id}:${npc.spawnX},${npc.spawnY}`;
+        const target = npcTargets.get(key);
+        if (!target || !npc.alive) continue;
+        const enemy = stage.npcs.find((item) => item.id === npc.npcId);
+        const victim = actors.get(target.characterId);
+        if (!enemy || !victim || victim.stage?.id !== stage.id ||
+            Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > Math.max(2, enemy.attackRange + 1) * WORLD.cell) {
+          npcTargets.delete(key); continue;
+        }
+        if (Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > enemy.attackRange * WORLD.cell) continue;
+        if (enemy.attack <= 0) continue;
+        if (wallClock < target.nextAttackAt || wallClock < victim.protectedUntil) continue;
+        target.nextAttackAt = wallClock + 1500;
+        const damage = enemy.attack;
+        victim.health = Math.max(0, victim.health - damage);
+        const victimSocket = io.sockets.sockets.get(victim.socketId);
+        if (victim.health === 0) {
+          npcTargets.delete(key);
+          victim.player.x = stage.geometry.spawn.x;
+          victim.player.y = stage.geometry.spawn.y;
+          victim.keys.length = 0;
+          victim.route = [];
+          victim.nextDestination = undefined;
+          victim.acknowledged = victim.received;
+          victim.health = victim.maxHealth;
+          victim.resource = victim.resourceKind === 'rage' ? 0 : victim.maxResource;
+          victim.protectedUntil = wallClock + 3000;
+          checkpoint(victim);
+          victimSocket?.emit('attackResult', `${enemy.name} te ha derrotado. Has reaparecido en el punto inicial.`);
+        } else victimSocket?.emit('attackResult', `${enemy.name} te inflige ${damage} de daño.`);
+      }
       const nearby = playerInterest(players);
       for (const player of players) {
         const actor = actors.get(player.id)!;
@@ -352,6 +393,7 @@ export function attachWorld(
     clearInterval(timer);
     npcStates.clear();
     npcRespawns.clear();
+    npcTargets.clear();
     for (const actor of actors.values()) checkpoint(actor);
   };
 }
