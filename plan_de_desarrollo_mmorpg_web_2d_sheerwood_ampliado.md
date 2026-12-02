@@ -1,10 +1,10 @@
 # Sherwood · Plan de desarrollo del MMORPG web 2D
 
-**604 micromilestones · 42 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
+**620 micromilestones · 42 bloques · 7 fases.** La primera demostración multijugador llega al final de la fase 1. La entrega 1.0 culmina con el mundo jugable en producción, una restauración ensayada y la revisión de su primera semana.
 
 ## Estado actual
 
-**166 de 604 casillas marcadas.** Estas cifras cuentan casillas; la evidencia histórica de los criterios sigue pendiente de revisión. El [bloque 14 · Editor de misiones y diálogos](#bloque-14) figura completo. Los [bloques 16 y 17](#bloque-16) permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador.
+**166 de 620 casillas marcadas.** Estas cifras cuentan casillas; la evidencia histórica de los criterios sigue pendiente de revisión. El [bloque 14 · Editor de misiones y diálogos](#bloque-14) figura completo. Los [bloques 16 y 17](#bloque-16) permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
@@ -39,7 +39,7 @@ Sherwood es el nombre de trabajo del proyecto. El juego es un MMORPG web 2D orig
 
 La dirección visual elegida es **2.5D con relieve** para el juego y edición cenital sobre cuadrícula para el Studio. El cliente proyecta el suelo y ordena personajes y decoración según su posición. Las coordenadas del mundo se usan para mapas, colisiones y posiciones guardadas.
 
-El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0604**. Las casillas marcadas registran hitos comprobados. La fase 6 añade la beta, la apertura pública y el seguimiento.
+El plan fuente aporta 27 hitos. Cada bloque identifica su hito de origen con tres cifras. Las casillas ejecutables de esta ampliación llevan cuatro cifras, desde **MM-0001** hasta **MM-0620**. Las casillas marcadas registran criterios considerados cumplidos, cuya evidencia histórica está pendiente de revisión. La fase 6 añade la beta, la apertura pública y el seguimiento.
 
 Se adopta **Socket.IO** entre las opciones del original. La referencia de entrega propuesta es un juego de escritorio en español con cuatro clases, niveles 1–10, cuatro mapas, ocho misiones y un encuentro cooperativo final. Se incluyen el intercambio directo y las subastas mencionadas en el original. La zona de duelo requiere consentimiento de ambos jugadores. El reparto de funciones propuesto permite a GM preparar borradores y a ADMIN publicarlos.
 
@@ -526,7 +526,7 @@ El editor permite ampliar mapas hasta 256 × 256 celdas y guarda cuerpos de hast
 - [x] **MM-0591** Ampliar el formato de mapas → Editor y servidor aceptan mapas de hasta 256 × 256 celdas y el límite de carga permite guardar sus capas y muros.
 - [x] **MM-0592** Cargar decoración 2.5D por proximidad → Al desplazarse entre chunks, se crean los objetos visibles y se destruyen los que quedan fuera del margen de cámara.
 
-Las nuevas publicaciones guardan también chunks inmutables de 16 × 16 con su huella y ofrecen una ruta para descargar uno por coordenadas. Se conserva el manifiesto completo por compatibilidad: el cliente todavía recibe todas las celdas, definiciones, apariciones y sprites de NPC. Los NPC actuales son marcadores creados en cliente; no hay activación ni simulación autoritativa por proximidad. El cliente conserva el tamaño de baldosa al ampliar el mapa; 256 × 256 sigue siendo un límite temporal de edición y no la escala de producción prevista.
+Las nuevas publicaciones guardan también chunks inmutables de 16 × 16 con su huella y ofrecen una ruta para descargar uno por coordenadas. Se conserva el manifiesto completo por compatibilidad: el cliente todavía recibe todas las celdas, definiciones, apariciones y sprites de NPC. El servidor simula su salud, detección y persecución, y transmite estados cercanos; aún no activa/desactiva la simulación por chunks. El cliente conserva el tamaño de baldosa al ampliar el mapa; 256 × 256 sigue siendo un límite temporal de edición y no la escala de producción prevista.
 
 El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y alto independientes; 1024 × 1024 es un caso de estrés y no el tamaño habitual de las zonas. Se probarán mapas pequeños, rectangulares, alargados y grandes, con capas decorativas vacías o densas, NPC dispersos o concentrados y distintas distribuciones de jugadores. La publicación debe producir chunks inmutables y versionados; el cliente solicitará el área visible con un pequeño margen y precargará chunks hacia la dirección del movimiento. El servidor mantendrá interés separado para terreno y entidades: enviará altas, cambios y bajas de jugadores/NPC cuando entren o salgan del área activa. NPC, colisiones y navegación se resolverán en servidor y cargarán los chunks vecinos necesarios en los bordes. El editor también trabajará por chunks. Las capas o reinos instanciados reutilizarán la misma versión de contenido. [Contrato y extracción de chunks](packages/shared/src/maps.ts)
 
@@ -542,6 +542,27 @@ El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y al
 - [ ] **MM-0602** Comparar rendimiento entre mapas → Una matriz rectangular y cuadrada, pequeña y grande, mide bytes de chunks, latencia, memoria, fotogramas, coste de servidor y densidad de entidades; 1024 × 1024 es el estrés máximo, no el perfil típico.
 - [ ] **MM-0603** Validar capas e instancias de mundo → Las instancias/reinos comparten contenido versionado sin compartir jugadores y se mantienen dentro de los objetivos medidos con la matriz de mapas.
 - [ ] **MM-0604** Reducir el manifiesto de entrada → El cliente recibe dimensiones, punto inicial y referencias de recursos sin descargar las capas completas antes de pedir sus chunks. Avance: existe una ruta de metadatos sin capas, con indicador de disponibilidad para publicaciones antiguas; falta conectarla al cliente y reducir las lecturas del servidor.
+
+#### Ampliación · Alturas y estructuras 2.5D
+
+El mundo tendrá desniveles jugables, con colinas, acantilados, rampas, escaleras, puentes y edificios. El editor seguirá siendo cenital, con herramientas y vista previa para entender las alturas. El servidor decidirá las superficies transitables y las transiciones; la representación visual deberá coincidir con ellas. La solución debe convivir con mapas rectangulares y chunks. El salto actual es una animación: cruzar desniveles saltando requiere reglas y validación nuevas.
+
+- [ ] **MM-0605** Definir alturas del terreno → Cada celda o vértice conserva elevación con unidades y límites documentados, incluidos los bordes de chunk.
+- [ ] **MM-0606** Editar elevación en Studio → El autor eleva, rebaja y nivela un área con vista clara de cotas y deshacer.
+- [ ] **MM-0607** Representar pendientes → El autor crea rampas con dirección y desnivel visibles en cenital y vista 2.5D.
+- [ ] **MM-0608** Dibujar desniveles → Suelo, laderas y bordes usan materiales adecuados y no presentan grietas entre chunks.
+- [ ] **MM-0609** Validar tránsito por pendientes → El servidor admite rampas conectadas y bloquea pendientes que exceden el límite configurado.
+- [ ] **MM-0610** Resolver bordes y caídas → Los acantilados bloquean o permiten caída según las reglas publicadas, con llegada segura.
+- [ ] **MM-0611** Proyectar entidades a su altura → Personajes, NPC, sombras y selección siguen la superficie bajo sus pies.
+- [ ] **MM-0612** Ordenar objetos por profundidad y altura → Muros, personajes, árboles y desniveles se tapan de forma coherente desde la cámara.
+- [ ] **MM-0613** Diseñar superficies superpuestas → Puentes, túneles y varios pisos identifican en qué superficie está cada entidad sin confundir colisiones.
+- [ ] **MM-0614** Crear estructuras transitables → El editor coloca suelos, paredes, puertas y escaleras con conexiones entre plantas.
+- [ ] **MM-0615** Gestionar cubiertas y visibilidad → Entrar en una estructura oculta techo y paredes necesarias y las restaura al salir.
+- [ ] **MM-0616** Extender navegación de NPC → Patrullas y persecuciones usan rampas, escaleras y superficies conectadas y rodean obstáculos.
+- [ ] **MM-0617** Definir salto jugable → El servidor valida altura, distancia, trayectoria, obstáculos y aterrizaje; animación y posición coinciden.
+- [ ] **MM-0618** Sincronizar elevación multijugador → Clientes cercanos muestran la misma superficie y transición para personajes y NPC.
+- [ ] **MM-0619** Publicar y migrar alturas → Mapas actuales se abren planos y las versiones publicadas conservan geometría y materiales.
+- [ ] **MM-0620** Evaluar escenarios representativos → Recorrer colina con rampa, puente sobre camino, edificio de dos plantas y bordes entre chunks con colisiones coherentes.
 
 <a id="bloque-18"></a>
 
