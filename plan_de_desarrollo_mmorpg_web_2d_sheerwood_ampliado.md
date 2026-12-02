@@ -649,6 +649,8 @@ El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y al
 
 ### 23 · Derechos de botín y recogida
 
+La recogida es voluntaria: el jugador abre el cadáver o contenedor y decide qué objetos recoger; «recoger todo» será una opción adicional. Los objetos que no elija permanecen hasta que caduque el contenedor. El inventario debe conservarse al reconectar y, si está lleno, el objeto queda en el botín. Studio debe permitir configurar las tablas de objetos, probabilidades y cantidades, así como los tiempos y límites de reaparición de cada punto de NPC. Estas configuraciones existen parcialmente como borradores, pero aún no se aplican al combate ni al inventario del juego.
+
 **Origen del bloque** — MM-019. **Base de trabajo** — [21](#bloque-21), [22](#bloque-22).
 
 - [ ] **MM-0310** Crear el contenedor de botín → Una muerte elegible genera un contenedor ligado al evento único de derrota.
