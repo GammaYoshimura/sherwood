@@ -278,7 +278,8 @@ export function registerWorldMapStudio(
           return parsed.success && parsed.data.available
             ? [{ id: item.id, name: parsed.data.name, description: parsed.data.description, races: [] as {
               id: string; name: string; description: string; start: { mapId: string; x: number; y: number };
-              classes: { id: string; name: string; resource: 'mana' | 'energy' | 'rage'; health: number; power: number; attributes: CharacterAttributes }[];
+              classes: { id: string; name: string; resource: 'mana' | 'energy' | 'rage'; health: number; power: number;
+                attributes: { stamina: number; strength: number; agility: number; intellect: number } }[];
             }[] }] : [];
         });
         for (const item of entries.filter((entry) => entry.kind === 'race')) {
