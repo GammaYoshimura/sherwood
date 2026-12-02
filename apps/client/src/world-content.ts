@@ -50,7 +50,7 @@ export async function loadWorldContent(releaseId: string | null, signal: AbortSi
     try {
       const image = await pending;
       if (image.naturalWidth !== asset.width || image.naturalHeight !== asset.height) throw new Error();
-      if ('anchor' in asset.metadata) npcSprites.set(key, { asset, image });
+      if ('anchor' in asset.metadata) npcSprites.set(key, { asset: asset as WorldCharacterSprite, image });
       else textures.set(key, { asset, image });
     } catch {
       throw new Error(`No se pudo cargar el recurso «${asset.name}».`);

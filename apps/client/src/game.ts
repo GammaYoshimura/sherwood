@@ -299,7 +299,7 @@ class WorldScene extends Phaser.Scene {
         const frame = frames[0] ?? 0;
         const idleKey = `${key}-idle`;
         if (frames.length > 1 && !this.anims.exists(idleKey)) this.anims.create({
-          key: idleKey, frames: frames.map((number) => ({ key, frame: number })),
+          key: idleKey, frames: frames.map((number: number) => ({ key, frame: number })),
           frameRate: idle?.fps ?? 4, repeat: idle?.loop === false ? 0 : -1,
         });
         const source = frameRect(frame, columns, asset.metadata.grid);

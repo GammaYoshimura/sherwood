@@ -518,7 +518,7 @@ El objetivo de escala es permitir hasta **1024 celdas por lado**, con ancho y al
 - [x] **MM-0594** Persistir chunks en una publicación → Cada mapa nuevo publicado guarda filas inmutables de chunks con revisión, hash y borrado en cascada; el manifiesto antiguo se conserva mientras migra el cliente.
 - [x] **MM-0595** Servir chunks bajo demanda → La ruta por versión y coordenadas devuelve un chunk validado con su hash y cabeceras de caché inmutable.
 - [ ] **MM-0596** Resolver colisión entre chunks → El movimiento autoritativo consulta el chunk actual y carga los vecinos al cruzar un borde sin permitir pasar por una costura.
-- [ ] **MM-0597** Suscribir terreno según cámara y movimiento → El cliente recibe el área visible, mantiene margen por latencia y precarga al menos un chunk en la dirección de avance.
+- [ ] **MM-0597** Suscribir terreno según cámara y movimiento → El cliente recibe el área visible, mantiene margen por latencia y precarga al menos un chunk en la dirección de avance. Avance: gestor de descargas con margen, precarga, concurrencia limitada y liberación; falta conectarlo a la cámara, el render y las colisiones.
 - [ ] **MM-0598** Sincronizar entidades al entrar y salir del interés → El servidor envía instantáneas al suscribirse y altas/cambios/bajas incrementales al moverse entre áreas.
 - [ ] **MM-0599** Activar NPC por proximidad en servidor → Los NPC se simulan solo en chunks activos, preservan reglas de reaparición y sus cambios llegan a los jugadores suscritos.
 - [ ] **MM-0600** Editar mapas de hasta 1024 celdas por lado → El Studio conserva dimensiones rectangulares y carga/guarda áreas editadas sin materializar todas las capas en el navegador.
