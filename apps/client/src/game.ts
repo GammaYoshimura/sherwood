@@ -358,6 +358,7 @@ class WorldScene extends Phaser.Scene {
       const color = npc.faction === 'hostile' ? 0xc45b50 : npc.faction === 'neutral' ? 0xc6ad68 : 0x75bd86;
       const sprite = npc.sprite ? this.content.npcSprites.get(tileKey(npc.sprite)) : undefined;
       let width = 24, height = 38;
+      let left = point.x - 12, top = point.y - 38;
       const visuals: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Text | Phaser.GameObjects.Ellipse | Phaser.GameObjects.Container)[] = [];
       if (sprite) {
         const { asset, image } = sprite;
@@ -379,25 +380,29 @@ class WorldScene extends Phaser.Scene {
         const scale = projection.halfWidth / 24;
         width = source.width * scale;
         height = source.height * scale;
-        // Put the transparent foot padding in the ground shadow instead of above it.
-        const figureY = point.y + Math.round(asset.metadata.grid.height * 0.16);
+        // The configured anchor is the point where the sprite touches the ground.
+        const figureY = point.y;
         const shadow = this.add.ellipse(point.x, point.y, Math.max(14, width * 0.62), Math.max(7, width * 0.25), 0x07110b, 0.55)
           .setDepth(point.y * 4);
         const figure = this.add.sprite(point.x, figureY, key, frame).setOrigin(asset.metadata.anchor.x, asset.metadata.anchor.y)
           .setScale(scale).setDepth(point.y * 4 + 1);
         if (frames.length > 1) figure.play(idleKey);
-        const label = this.add.text(point.x, figureY - height - 5, npc.name, {
+        left = point.x - width * asset.metadata.anchor.x;
+        top = point.y - height * asset.metadata.anchor.y;
+        const label = this.add.text(point.x, top - 5, npc.name, {
           fontSize: '11px', color: '#fff4d8', stroke: '#132016', strokeThickness: 3,
         }).setOrigin(0.5, 1).setDepth(point.y * 4 + 2);
+        // Players and standing tiles share this layer; depth only sorts siblings.
+        this.terrain.actors.add([shadow, figure, label]);
         visuals.push(shadow, figure, label);
       } else {
         const avatar = createIsometricAvatar(this, this.terrain.actors, projection, color, npc.name);
         avatar.walker.setPosition(point.x, point.y).setDepth(point.y * 4 + 1);
         visuals.push(avatar.walker);
       }
-      const groundingOffset = npc.sprite ? Math.round(npc.sprite.metadata.grid.height * 0.16) : 0;
-      this.npcMarkers.push({ id: npc.id, x: spawn.x, y: spawn.y, bounds: new Phaser.Geom.Rectangle(point.x - Math.max(16, width / 2), point.y + groundingOffset - height,
-        Math.max(32, width), height + 8), name: npc.name, title: npc.title, faction: npc.faction, point, visuals });
+      this.npcMarkers.push({ id: npc.id, x: spawn.x, y: spawn.y, bounds: new Phaser.Geom.Rectangle(
+        left - Math.max(0, (32 - width) / 2), top, Math.max(32, width), height + 8),
+        name: npc.name, title: npc.title, faction: npc.faction, point, visuals });
     }
     const camera = this.cameras.main;
     const center = this.toView(this.frames().current?.players.get(this.characterId) ?? geometry.spawn);
