@@ -26,6 +26,9 @@ export const worldMapManifest = z.object({
     greeting: z.string().max(1000).default('Saludos, viajero.'),
     level: z.int().min(1).max(100).default(1), health: z.int().min(1).max(1000000).default(30),
     attack: z.int().min(0).max(100000).default(0), armor: z.int().min(0).max(100000).default(0),
+    attackRange: z.number().min(0.25).max(64).default(1), chaseSeconds: z.int().min(1).max(3600).default(15),
+    returnSpeed: z.number().min(0.25).max(12).default(3),
+    behavior: npcDocument.shape.behavior.default({ kind: 'stationary' }),
     sprite: worldCharacterSprite.nullable().default(null) })).default([]),
 });
 export const publishWorldMap = z.object({ revision: studioRevision });

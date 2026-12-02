@@ -378,6 +378,8 @@ Avance reciente: cada NPC puede tener un saludo editable. Al publicar el mapa, e
 
 La publicación incluye nivel, salud, ataque y armadura del NPC. Están disponibles como datos de combate, pero todavía no existe simulación de enemigos, muerte, botín ni progreso de misiones.
 
+Studio permite definir alcance de ataque, tiempo máximo de persecución y velocidad de retorno, además de actitud, velocidad, percepción y radio de retorno. Las publicaciones nuevas incluyen esas reglas; falta implementar su ejecución autoritativa y la reacción neutral al recibir un ataque.
+
 **Origen del bloque** — MM-012. **Base de trabajo** — [11](#bloque-11), [12](#bloque-12).
 
 - [x] **MM-0171** Crear una plantilla de NPC → Nombre, título y sprite reaparecen al abrir la ficha de un vendedor.

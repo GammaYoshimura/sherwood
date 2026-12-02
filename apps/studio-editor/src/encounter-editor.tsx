@@ -11,6 +11,7 @@ import './encounters.css';
 
 const npcNew = (): NpcDocument => ({
   name: '', title: '', greeting: 'Saludos, viajero.', sprite: null, faction: 'friendly', level: 1, health: 30, mana: 0, attack: 0, armor: 0,
+  attackRange: 1, chaseSeconds: 15, returnSpeed: 3,
   behavior: { kind: 'stationary' }, retired: false, lootId: null,
 });
 const lootNew = (): LootDocument => ({ name: '', entries: [] });
@@ -187,6 +188,12 @@ function NpcFields({ draft, set, loot, items, navigate }: {
     <div className="item-subgroup">
       <h4>Comportamiento</h4>
       <div className="item-fields">
+        <NumberField label="Alcance de ataque (celdas)" value={draft.attackRange} min={0.25} max={64} step={0.25}
+          onChange={(attackRange) => set({ ...draft, attackRange })} />
+        <NumberField label="Persecución máxima (s)" value={draft.chaseSeconds} min={1} max={3600}
+          onChange={(chaseSeconds) => set({ ...draft, chaseSeconds })} />
+        <NumberField label="Velocidad de retorno (celdas/s)" value={draft.returnSpeed} min={0.25} max={12} step={0.25}
+          onChange={(returnSpeed) => set({ ...draft, returnSpeed })} />
         <label>Comportamiento<select value={behavior.kind} onChange={(event) => {
           const kind = event.target.value;
           if (kind === 'patrol') set({ ...draft, behavior: { kind, speed: 2, waitSeconds: 1 } });
