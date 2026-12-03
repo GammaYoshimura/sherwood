@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import {
   assetEdit, characterId, extractMapChunk, gridSize, MAP_CHUNK_CELLS, MAX_MAP_CHUNKS_PER_AXIS, mapDocument, mapGeometry, publishWorldMap,
-  classDocument, factionDocument, isWalkable, mapTiles, npcDocument, originCatalog, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, worldMapMetadata, WORLD,
+  classDocument, factionDocument, isWalkable, itemDocument, lootDocument, mapTiles, npcDocument, originCatalog, raceDocument, studioRevisionParam, tileKey, worldMapChunk, worldMapManifest, worldMapMetadata, WORLD,
 } from '@sherwood/shared';
 import type { CharacterAttributes, MapDocument, Tile, WorldCharacterSprite, WorldGeometry, WorldMapManifest, WorldTileset } from '@sherwood/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -103,6 +103,8 @@ const stageSelect = { id: true, mapId: true, revision: true, manifest: true } as
 
 async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
   const maps = new Map<string, { revision: number; manifest: WorldMapManifest }>();
+  const encounterRevisions = new Map<string, number>();
+  const itemRevisions = new Map<string, number>();
   const pending = [entry];
   const scheduled = new Set([entry.id]);
   const hashes = new Map<string, string>();
@@ -131,12 +133,46 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
     if ('error' in prepared) return fail(prepared.error);
     const npcIds = [...new Set((map.npcSpawns ?? []).map(({ npcId }) => npcId))];
     const records = npcIds.length ? await database.studioEncounter.findMany({
-      where: { kind: 'npc', id: { in: npcIds } }, select: { id: true, name: true, document: true },
+      where: { kind: 'npc', id: { in: npcIds } }, select: { id: true, name: true, revision: true, document: true },
     }) : [];
+    for (const record of records) {
+      if (encounterRevisions.has(record.id) && encounterRevisions.get(record.id) !== record.revision) return fail('Un NPC cambió durante la publicación; inténtalo de nuevo.');
+      encounterRevisions.set(record.id, record.revision);
+    }
     const npcDrafts = records.flatMap((record) => {
       const npc = npcDocument.safeParse(record.document);
       return npc.success && !npc.data.retired ? [{ id: record.id, name: record.name, document: npc.data }] : [];
     });
+    const lootIds = [...new Set(npcDrafts.flatMap(({ document }) => document.lootId ? [document.lootId] : []))];
+    const lootRecords = lootIds.length ? await database.studioEncounter.findMany({
+      where: { kind: 'loot', id: { in: lootIds } }, select: { id: true, revision: true, document: true },
+    }) : [];
+    const lootTables = new Map(lootRecords.flatMap((record) => {
+      const parsed = lootDocument.safeParse(record.document);
+      return parsed.success ? [[record.id, { id: record.id, revision: record.revision, table: parsed.data }] as const] : [];
+    }));
+    for (const record of lootRecords) {
+      if (encounterRevisions.has(record.id) && encounterRevisions.get(record.id) !== record.revision) return fail('Una tabla de botín cambió durante la publicación; inténtalo de nuevo.');
+      encounterRevisions.set(record.id, record.revision);
+    }
+    const itemIds = [...new Set([...lootTables.values()].flatMap(({ table }) => table.entries.map(({ itemId }) => itemId)))];
+    const itemRecords = itemIds.length ? await database.studioItem.findMany({
+      where: { id: { in: itemIds } }, select: { id: true, revision: true, document: true },
+    }) : [];
+    const items = new Map(itemRecords.flatMap((record) => {
+      const parsed = itemDocument.safeParse(record.document);
+      return parsed.success ? [[record.id, { id: record.id, revision: record.revision, document: parsed.data }] as const] : [];
+    }));
+    for (const record of itemRecords) {
+      if (itemRevisions.has(record.id) && itemRevisions.get(record.id) !== record.revision) return fail('Un objeto cambió durante la publicación; inténtalo de nuevo.');
+      itemRevisions.set(record.id, record.revision);
+    }
+    for (const { name, document } of npcDrafts) {
+      if (!document.lootId) continue;
+      const table = lootTables.get(document.lootId);
+      if (!table) return fail(`La tabla de botín de «${name}» no existe o no es válida.`);
+      if (table.table.entries.some(({ itemId }) => !items.has(itemId))) return fail(`La tabla de botín de «${name}» contiene un objeto inexistente o inválido.`);
+    }
     const spriteReferences = new Map<string, NonNullable<(typeof npcDrafts)[number]['document']['sprite']>>();
     for (const { document: npc } of npcDrafts) if (npc.sprite) spriteReferences.set(tileKey(npc.sprite), npc.sprite);
     const spriteRevisions = [...spriteReferences.values()];
@@ -179,6 +215,8 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
       id, name, title: npc.title, faction: npc.faction, greeting: npc.greeting,
       level: npc.level, health: npc.health, attack: npc.attack, armor: npc.armor,
       attackRange: npc.attackRange, chaseSeconds: npc.chaseSeconds, returnSpeed: npc.returnSpeed, behavior: npc.behavior,
+      loot: npc.lootId ? { ...lootTables.get(npc.lootId)!,
+        items: [...new Set(lootTables.get(npc.lootId)!.table.entries.map(({ itemId }) => itemId))].map((id) => items.get(id)!) } : null,
       sprite: npc.sprite ? worldSprites.get(tileKey(npc.sprite)) ?? null : null,
     }));
     maps.set(draft.id, { revision: draft.revision, manifest: { map, tilesets: prepared.tilesets, npcs } });
@@ -191,7 +229,7 @@ async function prepareWorld(database: PrismaClient, entry: WorldDraft) {
       }
     }
   }
-  return { maps };
+  return { maps, encounterRevisions, itemRevisions };
 }
 
 function loadStage(row: Prisma.PublishedWorldMapGetPayload<{ select: typeof stageSelect }>): WorldStage {
@@ -257,6 +295,16 @@ export function registerWorldMapStudio(
     const [entry, ...destinations] = editions;
     try {
       const result = await database.$transaction(async (transaction) => {
+        for (const [revisions, kind] of [[prepared.encounterRevisions, 'encounter'], [prepared.itemRevisions, 'item']] as const) {
+          const ids = [...revisions.keys()];
+          for (let i = 0; i < ids.length; i += 128) {
+            const batch = ids.slice(i, i + 128);
+            const current = kind === 'encounter'
+              ? await transaction.studioEncounter.findMany({ where: { id: { in: batch } }, select: { id: true, revision: true } })
+              : await transaction.studioItem.findMany({ where: { id: { in: batch } }, select: { id: true, revision: true } });
+            if (current.length !== batch.length || current.some((row) => revisions.get(row.id) !== row.revision)) return null;
+          }
+        }
         for (let i = 0; i < editions.length; i += 128) {
           const batch = editions.slice(i, i + 128);
           const latest = await transaction.studioMap.findMany({

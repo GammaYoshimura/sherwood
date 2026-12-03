@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { assetEdit, assetMetadata, MAX_PNG_EDGE } from './assets.js';
 import { MAP_CHUNK_CELLS, MAX_WORLD_MAP_SIDE, mapChunkDocument, mapDocument } from './maps.js';
-import { npcDocument } from './npcs.js';
+import { lootDocument, npcDocument } from './npcs.js';
+import { itemDocument } from './items.js';
 import { studioRevision } from './studio.js';
 
 const worldTileset = z.object({
@@ -29,6 +30,8 @@ export const worldMapManifest = z.object({
     attackRange: z.number().min(0.25).max(64).default(1), chaseSeconds: z.int().min(1).max(3600).default(15),
     returnSpeed: z.number().min(0.25).max(12).default(3),
     behavior: npcDocument.shape.behavior.default({ kind: 'stationary' }),
+    loot: z.object({ id: z.uuid(), revision: studioRevision, table: lootDocument,
+      items: z.array(z.object({ id: z.uuid(), revision: studioRevision, document: itemDocument })) }).nullable().default(null),
     sprite: worldCharacterSprite.nullable().default(null) })).default([]),
 });
 export const publishWorldMap = z.object({ revision: studioRevision });
