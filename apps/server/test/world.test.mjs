@@ -204,6 +204,46 @@ test('dos jugadores ven el mismo salto y pulsar otra vez en el aire no reinicia 
   assert.ok(own(await flipped).jump.tick > source.jump.tick);
 });
 
+test('un reinicio conserva la posición y el mapa del personaje conectado', { timeout: 8000 }, async (t) => {
+  const map = emptyMap({ name: 'Zona', width: 10, height: 8, tileSize: 32 });
+  map.spawns = [{ x: 1, y: 1 }];
+  const stage = { id: 'release', mapId: 'map', revision: 1, name: map.name, geometry: mapGeometry(map), portals: [], npcSpawns: [], npcs: [] };
+  let stored = { x: 80, y: 80, mapId: 'map' };
+  const open = async () => {
+    const http = createServer();
+    const server = new Server(http, { transports: ['websocket'] });
+    server.use((socket, next) => {
+      socket.data = { character: { id: 'actor', name: 'Actor', spriteId: 'amber', classId: 'warrior' },
+        sessionId: socket.id, expiresAt: Date.now() + 10000, position: { ...stored },
+        world: { entry: stage, stages: new Map([['map', stage]]) } };
+      next();
+    });
+    const stop = attachWorld(server, (_id, position) => { stored = { ...position }; }, () => {});
+    http.listen(0, '127.0.0.1');
+    await once(http, 'listening');
+    const client = connect(`http://127.0.0.1:${http.address().port}`, { transports: ['websocket'], reconnection: false });
+    await once(client, 'connect');
+    return { client, stop, server };
+  };
+  const first = await open();
+  t.after(() => first.client.disconnect());
+  const moved = observe(first.client, 'movementState', ({ x }) => x > 110);
+  first.client.emit('moveTo', { x: 180, y: 80, sequence: 1 });
+  await moved;
+  first.stop();
+  const checkpoint = { ...stored };
+  assert.equal(checkpoint.mapId, 'map');
+  assert.ok(checkpoint.x > 110);
+  first.client.disconnect();
+  await first.server.close();
+
+  const second = await open();
+  t.after(async () => { second.stop(); second.client.disconnect(); await second.server.close(); });
+  const restored = await observe(second.client, 'movementState', () => true);
+  assert.equal(restored.x, checkpoint.x);
+  assert.equal(restored.y, checkpoint.y);
+});
+
 test('el enemigo no se cura durante el combate y el guerrero genera ira al golpear y recibir daño', { timeout: 8000 }, async (t) => {
   const map = emptyMap({ name: 'Combate', width: 8, height: 8, tileSize: 32 });
   map.spawns = [{ x: 2, y: 2 }];

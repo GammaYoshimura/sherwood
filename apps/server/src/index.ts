@@ -55,6 +55,9 @@ io.use(async (socket, next) => {
     if (!session) return next(new Error('session'));
     const id = characterId.safeParse(socket.handshake.auth.characterId);
     if (!id.success) return next(new Error('character'));
+    // A reconnect can arrive while a disconnect checkpoint is still being written.
+    // Read the character only after the pending position writes have completed.
+    await positions.flush();
     const character = await database.character.findUnique({
       where: { id: id.data, userId: session.user.id },
       select: { ...characterFields, positionX: true, positionY: true, positionMapId: true },
