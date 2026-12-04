@@ -579,9 +579,9 @@ class WorldScene extends Phaser.Scene {
       targetFrame.hidden = !npc;
       selectionRing.setVisible(Boolean(npc));
       if (!npc) return;
-      selectionRing.setPosition(npc.point.x, npc.point.y).setStrokeStyle(2,
+      selectionRing.setPosition(npc.point.x, npc.bounds.y - 24).setStrokeStyle(2,
         npc.faction === 'hostile' ? 0xe87565 : npc.faction === 'neutral' ? 0xe0c36f : 0x8dd59a);
-      selectionRing.setSize(26, 13).setDepth(npc.point.y * 4 + 0.5);
+      selectionRing.setSize(14, 14).setDepth(100001);
       targetName.textContent = npc.name;
       targetTitle.textContent = npc.title;
       targetFaction.textContent = npc.faction === 'hostile' ? 'Hostil' : npc.faction === 'neutral' ? 'Neutral' : 'Amistoso';
@@ -630,7 +630,7 @@ class WorldScene extends Phaser.Scene {
           else visual.setDepth(point.y * 4 + 1);
         }
         if (this.selectedNpc?.x === npc.spawnX && this.selectedNpc.y === npc.spawnY) {
-          this.npcSelectionRing?.setPosition(point.x, point.y).setDepth(point.y * 4 + 0.5).setVisible(npc.alive);
+          this.npcSelectionRing?.setPosition(point.x, marker.bounds.y - 24).setVisible(npc.alive);
         }
       }
     }
