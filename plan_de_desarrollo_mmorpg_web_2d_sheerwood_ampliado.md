@@ -4,14 +4,14 @@
 
 ## Estado actual
 
-**166 de 620 casillas marcadas.** Estas cifras cuentan casillas; la evidencia histórica de los criterios sigue pendiente de revisión. El [bloque 14 · Editor de misiones y diálogos](#bloque-14) figura completo. Los [bloques 16 y 17](#bloque-16) permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador.
+**167 de 620 casillas marcadas.** Estas cifras cuentan casillas; la evidencia histórica de los criterios sigue pendiente de revisión. El [bloque 14 · Editor de misiones y diálogos](#bloque-14) figura completo. Los [bloques 16 y 17](#bloque-16) permiten publicar un mapa de entrada, conectar mapas con portales y recorrerlos en el cliente multijugador.
 
 | Fase | Verificados | Estado |
 | --- | ---: | --- |
 | [0 · Cimientos e infraestructura](#fase-0) | 16/55 | Repositorio y compilación en uso. PostgreSQL, Redis y migraciones desplegados en Ubuntu ARM64. |
 | [1 · Primer mundo multijugador](#fase-1) | 38/57 | Demo jugable con registro, personajes y movimiento, probada en dos navegadores. La posición se guarda en PostgreSQL. Queda pendiente la recuperación de contraseña. |
 | [2 · Sherwood Studio](#fase-2) | 89/113 | Biblioteca PNG, mapas en Phaser, objetos, NPC, botín, misiones y publicación del mapa de entrada. |
-| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 12/305 | Mapas enlazados en el cliente 2.5D, con cámara de seguimiento, colisiones, posición persistente y selección inicial de NPC. |
+| [3–6 · Progresión, comunidad, producción y lanzamiento](#fase-3) | 13/305 | Mapas enlazados, combate inicial, botín y mochila persistente con organización de objetos. |
 
 La ampliación de facciones y razas tiene 6 de 60 hitos verificados y se distribuyen por dependencia en los [bloques 39–42](#ampliacion-facciones-razas).
 
@@ -657,12 +657,14 @@ El mundo tendrá desniveles jugables, con colinas, acantilados, rampas, escalera
 
 **Origen del bloque** — MM-019. **Base de trabajo** — [20](#bloque-20).
 
+Avance: la mochila permite arrastrar objetos, intercambiar casillas, fusionar pilas compatibles y dividirlas por la mitad con Mayús. Las operaciones se serializan por personaje y quedan guardadas en la base de datos. [Prueba de integración](apps/server/test/inventory-move.integration.mjs). La interacción completa en el navegador y la reconexión tras intercambios siguen pendientes de verificar.
+
 - [ ] **MM-0294** Crear slots persistentes de mochila → Un personaje nuevo recibe la capacidad inicial definida y los índices sobreviven al reconectar.
 - [ ] **MM-0295** Crear instancias de objeto → Dos espadas de la misma plantilla ocupan instancias distinguibles.
 - [ ] **MM-0296** Apilar cantidades compatibles → Recibir tres pociones sobre una pila de cuatro deja siete cuando el máximo lo permite.
 - [ ] **MM-0297** Distribuir el exceso de pila → Una entrada que supera el máximo ocupa una segunda casilla con la cantidad restante.
 - [ ] **MM-0298** Mover un objeto por arrastre → El servidor confirma la nueva casilla y la interfaz recupera la anterior ante un rechazo.
-- [ ] **MM-0299** Dividir una pila → Separar dos unidades de cinco conserva tres en el origen y dos en el destino.
+- [x] **MM-0299** Dividir una pila → Separar dos unidades de cinco conserva tres en el origen y dos en el destino.
 - [ ] **MM-0300** Intercambiar casillas ocupadas → Una operación confirmada permuta ambas instancias y se mantiene tras reconectar.
 - [ ] **MM-0301** Equipar armadura → Cabeza, pecho, piernas y pies aceptan solo sus categorías autorizadas.
 - [ ] **MM-0302** Equipar manos → Arma principal y secundaria o escudo respetan la regla de ocupación de ambas manos.

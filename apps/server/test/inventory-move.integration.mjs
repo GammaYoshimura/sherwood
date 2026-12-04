@@ -15,6 +15,9 @@ test('mover, dividir, apilar e intercambiar conserva los objetos incluso con sol
   const inventory = createInventory(db);
   assert.equal(await inventory.move(character.id, 0, 1, true), '');
   assert.deepEqual((await inventory.list(character.id)).map(({ slot, quantity }) => [slot, quantity]), [[0, 5], [1, 5]]);
+  await inventory.move(character.id, 0, 3, true);
+  assert.deepEqual((await inventory.list(character.id)).map(({ slot, quantity }) => [slot, quantity]), [[0, 3], [1, 5], [3, 2]]);
+  await inventory.move(character.id, 3, 0, false);
   await inventory.move(character.id, 0, 1, false);
   assert.deepEqual((await inventory.list(character.id)).map(({ slot, quantity }) => [slot, quantity]), [[1, 10]]);
   await db.characterItem.create({ data: { characterId: character.id, slot: 2, itemId: randomUUID(), revision: 1, quantity: 1, document: { ...doc, name: 'Colmillo' } } });
