@@ -84,6 +84,15 @@
             <p id="npc-dialogue-text"></p><button id="npc-dialogue-goodbye" type="button" class="quiet">Hasta luego</button>
           </section>
           <div class="action-bar" aria-label="Barra de acciones"><button type="button" id="action-recovery" title="Recuperación: restaura hasta 25 de salud; coste 20 de recurso y espera 5 segundos" aria-label="Recuperación"><kbd>1</kbd><span>✚</span></button><button type="button" id="action-attack" title="Ataque básico" aria-label="Ataque básico"><kbd>2</kbd><span>⚔</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>3</kbd><span>✹</span></button><button type="button" disabled title="Habilidad pendiente"><kbd>4</kbd><span>❖</span></button></div>
+          <div class="bag-actions"><button type="button" id="inventory-toggle" class="quiet" aria-expanded="false" aria-controls="inventory-panel">Mochila · B</button><button type="button" id="loot-open" class="quiet">Botín cercano</button></div>
+          <section id="inventory-panel" class="item-window inventory-window" aria-label="Mochila" hidden>
+            <header><strong>Mochila</strong><button type="button" id="inventory-close" class="quiet" aria-label="Cerrar mochila">×</button></header>
+            <p class="inventory-caption">24 espacios</p><div id="inventory-slots" class="inventory-slots"></div>
+          </section>
+          <section id="loot-panel" class="item-window loot-window" aria-label="Botín" hidden>
+            <header><strong id="loot-title">Botín</strong><button type="button" id="loot-close" class="quiet" aria-label="Cerrar botín">×</button></header>
+            <p>Elige qué quieres recoger.</p><div id="loot-entries" class="loot-entries"></div>
+          </section>
           <section class="chat-panel" aria-label="Chat">
             <div class="chat-heading"><span>Chat</span><button type="button" id="chat-toggle" class="quiet" aria-expanded="true" aria-controls="chat-content" aria-label="Minimizar chat">−</button></div>
             <div id="chat-content"><label class="chat-channel-select">Canal <select id="chat-channel"><option value="say">Decir · cerca</option><option value="map">General · mapa</option></select></label>

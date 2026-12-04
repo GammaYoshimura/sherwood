@@ -46,10 +46,15 @@ export interface ClientEvents {
   interactNpc: (target: { x: number; y: number }) => void;
   useRecovery: () => void;
   attackNpc: (target: { x: number; y: number }) => void;
+  inventoryOpen: () => void;
+  lootOpen: () => void;
+  lootTake: (request: { lootId: string; entryId: string }) => void;
 }
 
 export interface ChatMessage { name: string; text: string }
 export interface CharacterAttributes { stamina: number; strength: number; agility: number; intellect: number }
+export interface InventoryEntry { slot: number; name: string; quantity: number; rarity: string }
+export interface LootView { id: string; name: string; entries: { id: string; name: string; quantity: number; rarity: string }[] }
 
 export interface MovementState extends Point {
   acknowledged: number;
@@ -74,4 +79,6 @@ export interface ServerEvents {
   recoveryResult: (result: { ok: boolean; message: string }) => void;
   characterAttributes: (attributes: CharacterAttributes | null) => void;
   attackResult: (message: string) => void;
+  inventoryUpdate: (entries: InventoryEntry[]) => void;
+  lootUpdate: (loot: LootView | null, message?: string) => void;
 }

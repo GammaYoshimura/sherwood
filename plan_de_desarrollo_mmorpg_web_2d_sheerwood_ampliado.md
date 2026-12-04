@@ -678,7 +678,7 @@ El mundo tendrá desniveles jugables, con colinas, acantilados, rampas, escalera
 
 La recogida es voluntaria: el jugador abre el cadáver o contenedor y decide qué objetos recoger; «recoger todo» será una opción adicional. Los objetos que no elija permanecen hasta que caduque el contenedor. El inventario debe conservarse al reconectar y, si está lleno, el objeto queda en el botín. Studio debe permitir configurar las tablas de objetos, probabilidades y cantidades, así como los tiempos y límites de reaparición de cada punto de NPC. Estas configuraciones existen parcialmente como borradores, pero aún no se aplican al combate ni al inventario del juego.
 
-Avance: al publicar se incorporan las tablas vinculadas a los NPC y las revisiones de sus objetos; una tabla u objeto ausente bloquea la publicación con un mensaje. Aún falta generar el contenido del cadáver, guardar el inventario y permitir recoger objetos.
+Avance: al publicar se incorporan las tablas vinculadas a los NPC y las revisiones de sus objetos. La primera implementación genera botín personal temporal al derrotar al enemigo, permite recoger cada entrada por separado y guarda una mochila de 24 casillas por personaje. La interacción desde un cadáver visible, el equipamiento y el reparto en grupo siguen pendientes de desarrollo.
 
 **Origen del bloque** — MM-019. **Base de trabajo** — [21](#bloque-21), [22](#bloque-22).
 

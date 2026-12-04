@@ -65,6 +65,50 @@ export function startWorld(
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
+  const inventoryPanel = document.querySelector<HTMLElement>('#inventory-panel')!;
+  const inventoryToggle = document.querySelector<HTMLButtonElement>('#inventory-toggle')!;
+  const lootPanel = document.querySelector<HTMLElement>('#loot-panel')!;
+  const showInventory = (show: boolean) => {
+    inventoryPanel.hidden = !show;
+    inventoryToggle.setAttribute('aria-expanded', String(show));
+    if (show && socket.connected) socket.emit('inventoryOpen');
+  };
+  showInventory(false);
+  lootPanel.hidden = true;
+  inventoryToggle.addEventListener('click', () => showInventory(inventoryPanel.hidden), { signal: controls.signal });
+  document.querySelector<HTMLButtonElement>('#inventory-close')!.addEventListener('click', () => showInventory(false), { signal: controls.signal });
+  document.querySelector<HTMLButtonElement>('#loot-close')!.addEventListener('click', () => { lootPanel.hidden = true; }, { signal: controls.signal });
+  document.querySelector<HTMLButtonElement>('#loot-open')!.addEventListener('click', () => { if (socket.connected) socket.emit('lootOpen'); }, { signal: controls.signal });
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyB' || event.repeat || event.defaultPrevented ||
+      event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], button')) return;
+    event.preventDefault(); showInventory(inventoryPanel.hidden);
+  }, { signal: controls.signal });
+  socket.on('inventoryUpdate', (entries) => {
+    const slots = document.querySelector<HTMLElement>('#inventory-slots')!;
+    slots.replaceChildren();
+    for (let index = 0; index < 24; index += 1) {
+      const item = entries.find((entry) => entry.slot === index);
+      const slot = document.createElement('div'); slot.className = 'inventory-slot';
+      slot.title = item ? `${item.name} × ${item.quantity}` : 'Espacio vacío';
+      slot.setAttribute('aria-label', slot.title);
+      if (item) { slot.textContent = item.name.slice(0, 3).toUpperCase(); const count = document.createElement('span'); count.textContent = String(item.quantity); slot.append(count); }
+      slots.append(slot);
+    }
+  });
+  socket.on('lootUpdate', (loot, message) => {
+    if (message) feedback.textContent = message;
+    lootPanel.hidden = !loot;
+    if (!loot) return;
+    document.querySelector<HTMLElement>('#loot-title')!.textContent = `Botín · ${loot.name}`;
+    const entries = document.querySelector<HTMLElement>('#loot-entries')!; entries.replaceChildren();
+    for (const item of loot.entries) {
+      const button = document.createElement('button'); button.type = 'button';
+      button.textContent = `${item.name} × ${item.quantity}`;
+      button.addEventListener('click', () => socket.emit('lootTake', { lootId: loot.id, entryId: item.id }), { signal: controls.signal });
+      entries.append(button);
+    }
+  });
   const chatToggle = document.querySelector<HTMLButtonElement>('#chat-toggle')!;
   const chatContent = document.querySelector<HTMLElement>('#chat-content')!;
   chatToggle.addEventListener('click', () => {
@@ -424,7 +468,7 @@ class WorldScene extends Phaser.Scene {
           frameRate: idle?.fps ?? 4, repeat: idle?.loop === false ? 0 : -1,
         });
         const source = frameRect(frame, columns, asset.metadata.grid);
-        const scale = projection.halfWidth / 24;
+        const scale = projection.halfWidth / 24 * Math.min(1, 64 / Math.max(source.width, source.height));
         width = source.width * scale;
         height = source.height * scale;
         // The configured anchor is the point where the sprite touches the ground.

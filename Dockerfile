@@ -13,6 +13,7 @@ RUN PRISMA_SKIP_POSTINSTALL_GENERATE=1 pnpm install --frozen-lockfile
 COPY apps apps
 COPY packages packages
 COPY assets/examples/studio-claro.png assets/examples/studio-claro.png
+COPY assets/examples/studio-lobo.png assets/examples/studio-lobo.png
 RUN pnpm --workspace-concurrency=1 -r run build
 
 FROM build AS server

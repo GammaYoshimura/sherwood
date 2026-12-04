@@ -18,7 +18,8 @@
     "jose": "6.2.18",
     "pngjs": "7.0.0",
     "redis": "5.10.0",
-    "socket.io": "4.8.4"
+    "socket.io": "4.8.4",
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

@@ -1,9 +1,10 @@
-import { destinationIntent, forestGeometry, isWalkable, JUMP_TICKS, keyboardIntent, portalAt, SIMULATION_HZ, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
+import { characterId, destinationIntent, forestGeometry, isWalkable, JUMP_TICKS, keyboardIntent, portalAt, SIMULATION_HZ, STEP_MS, stepPlayer, WORLD } from '@sherwood/shared';
 import type { CharacterProfile, ClientEvents, DestinationIntent, KeyboardIntent, NpcPresence, Player, Point, ServerEvents } from '@sherwood/shared';
 import type { Server } from 'socket.io';
 import { findPath, followPath } from './path.js';
 import { playerInterest } from './world-interest.js';
 import type { WorldRelease, WorldStage } from './world-maps.js';
+import type { createInventory } from './inventory.js';
 
 const MAX_PLAYERS = 100;
 const MAX_PENDING_INPUTS = 6;
@@ -72,6 +73,7 @@ export function attachWorld(
   io: Server<ClientEvents, ServerEvents, Record<string, never>, WorldSocketData>,
   remember: (id: string, position: MapPosition) => void,
   flush: () => void,
+  inventory?: ReturnType<typeof createInventory>,
 ): () => void {
   const actors = new Map<string, Actor>();
   const npcStates = new Map<string, NpcPresence[]>();
@@ -237,6 +239,24 @@ export function attachWorld(
       actor.nextRecoveryAt = now + 5000;
       socket.emit('recoveryResult', { ok: true, message: `Recuperas ${restored} de salud.` });
     });
+    socket.on('inventoryOpen', () => {
+      void inventory?.list(actor.player.id).then((entries) => socket.emit('inventoryUpdate', entries)).catch(() => socket.emit('attackResult', 'No se pudo abrir la mochila.'));
+    });
+    socket.on('lootOpen', () => {
+      const stage = actor.stage;
+      if (!stage || !inventory) { socket.emit('lootUpdate', null, 'No hay botín cercano.'); return; }
+      void inventory.nearby(actor.player.id, stage.id, actor.player.x, actor.player.y)
+        .then((loot) => socket.emit('lootUpdate', loot, loot ? undefined : 'No hay botín cercano.'))
+        .catch(() => socket.emit('lootUpdate', null, 'No se pudo abrir el botín.'));
+    });
+    socket.on('lootTake', (request) => {
+      if (!inventory || !actor.stage || !request || !characterId.safeParse(request.lootId).success || !characterId.safeParse(request.entryId).success) return;
+      const stageId = actor.stage.id;
+      void inventory.take(actor.player.id, stageId, actor.player.x, actor.player.y, request.lootId, request.entryId).then(async ({ loot, message }) => {
+        socket.emit('lootUpdate', loot, message);
+        socket.emit('inventoryUpdate', await inventory.list(actor.player.id));
+      }).catch(() => socket.emit('lootUpdate', null, 'No se pudo recoger el objeto.'));
+    });
     socket.on('attackNpc', (target) => {
       if (!target || !Number.isInteger(target.x) || !Number.isInteger(target.y) || !actor.stage) return;
       const spawn = actor.stage.npcSpawns.find((entry) => entry.x === target.x && entry.y === target.y);
@@ -261,6 +281,12 @@ export function attachWorld(
         npcRoutes.delete(npcKey);
         if (spawn.respawnSeconds > 0) npcRespawns.set(npcKey, now + spawn.respawnSeconds * 1000);
         socket.emit('attackResult', `${definition.name} ha sido derrotado.`);
+        if (definition.loot && inventory) {
+          const stageId = actor.stage.id;
+          void inventory.createLoot(actor.player.id, stageId, npc.x, npc.y, definition.name, definition.loot)
+            .then((loot) => { if (loot && actor.stage?.id === stageId) socket.emit('lootUpdate', loot); })
+            .catch(() => socket.emit('attackResult', 'No se pudo generar el botín.'));
+        }
       } else {
         if (!npcTargets.has(npcKey)) npcTargets.set(npcKey, { characterId: actor.player.id, nextAttackAt: now + 1000, startedAt: now });
         socket.emit('attackResult', `Infliges ${damage} de daño a ${definition.name}.`);

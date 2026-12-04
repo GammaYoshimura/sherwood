@@ -11,6 +11,7 @@ import { registerStudio } from './studio.js';
 import { attachWorld } from './world.js';
 import type { WorldSocketData } from './world.js';
 import { createWorldMaps, registerWorldMapContent } from './world-maps.js';
+import { createInventory } from './inventory.js';
 
 const app = Fastify({ logger: true, trustProxy: (_address, hop) => hop === 0, bodyLimit: 16 * 1024 });
 const database = new PrismaClient();
@@ -76,7 +77,7 @@ io.use(async (socket, next) => {
 function flushPositions() {
   return positions.flush().catch((error: unknown) => app.log.error(error, 'No se pudieron guardar las posiciones'));
 }
-const stopWorld = attachWorld(io, positions.remember, () => { void flushPositions(); });
+const stopWorld = attachWorld(io, positions.remember, () => { void flushPositions(); }, createInventory(database));
 
 app.get('/health/live', () => ({ status: 'ok' }));
 app.get('/health/ready', async (_request, reply) => {

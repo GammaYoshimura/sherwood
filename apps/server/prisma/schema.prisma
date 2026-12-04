@@ -42,8 +42,34 @@ model Character {
   factionId String? @db.Uuid
   raceId String? @db.Uuid
   createdAt DateTime @default(now())
+  inventory CharacterItem[]
+  loot CharacterLoot[]
 
   @@index([userId])
+}
+
+model CharacterItem {
+  characterId String @db.Uuid
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  slot Int
+  itemId String @db.Uuid
+  revision Int
+  quantity Int
+  document Json
+  @@id([characterId, slot])
+}
+
+model CharacterLoot {
+  id String @id @default(uuid()) @db.Uuid
+  characterId String @db.Uuid
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  stageId String @db.Uuid
+  x Float
+  y Float
+  name String
+  entries Json
+  expiresAt DateTime
+  @@index([characterId, expiresAt])
 }
 
 model Session {
