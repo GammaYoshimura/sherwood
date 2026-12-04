@@ -479,7 +479,7 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 
 ## Fase 3 · Juego de rol y progresión
 
-**En curso.** El cliente ya muestra barras iniciales de salud y recurso, y el servidor las sincroniza. Guerrero usa ira, pícaro energía y las otras clases maná; maná y energía se regeneran con el reloj del mundo. Aún falta el combate que gaste recursos y permita perder salud.
+**En curso.** El cliente muestra las barras de salud y recurso sincronizadas por el servidor. La salud se recupera progresivamente fuera de combate, tras cinco segundos de tranquilidad; maná y energía se regeneran también durante el combate, y la ira disminuye fuera de él. Son valores provisionales, todavía no configurables en Studio. El combate ya inflige daño; faltan habilidades de combate que consuman recursos y persistencia de estos valores al reconectar.
 
 Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, usan la animación `idle` del sprite asignado, muestran nombre y facción, aparecen en el minimapa y responden al clic con selección, saludo o señal de hostilidad. La ficha de objetivo incluye nombre, título y facción. Aún faltan movimiento de patrulla, selección de jugadores, retratos de objetivo, diálogo configurable y combate.
 

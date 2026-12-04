@@ -41,6 +41,8 @@ interface Actor {
   stage?: WorldStage;
   nextChatAt: number;
   nextRecoveryAt: number;
+  nextRegenerationAt: number;
+  lastCombatAt: number;
   nextAttackAt: number;
   protectedUntil: number;
 }
@@ -160,6 +162,8 @@ export function attachWorld(
       stage,
       nextChatAt: 0,
       nextRecoveryAt: 0,
+      nextRegenerationAt: Date.now() + 2000,
+      lastCombatAt: 0,
       nextAttackAt: 0,
       protectedUntil: 0,
     };
@@ -271,6 +275,7 @@ export function attachWorld(
       const now = Date.now();
       if (now < actor.nextAttackAt) return;
       actor.nextAttackAt = now + 1000;
+      actor.lastCombatAt = now;
       const damage = Math.max(1, 10 - Math.floor(definition.armor / 10));
       npc.health = Math.max(0, npc.health - damage);
       const npcKey = `${actor.stage.id}:${spawn.x},${spawn.y}`;
@@ -346,8 +351,16 @@ export function attachWorld(
         continue;
       }
       if (actor.player.jump && tick >= actor.player.jump.tick + JUMP_TICKS) delete actor.player.jump;
-      if (actor.resourceKind === 'mana') actor.resource = Math.min(actor.maxResource, actor.resource + 1);
-      else if (actor.resourceKind === 'energy') actor.resource = Math.min(actor.maxResource, actor.resource + 2);
+      if (wallClock >= actor.nextRegenerationAt) {
+        actor.nextRegenerationAt = wallClock + 2000;
+        const engaged = [...npcTargets.values()].some((target) => target.characterId === actor.player.id);
+        if (engaged) actor.lastCombatAt = wallClock;
+        const outOfCombat = !engaged && wallClock - actor.lastCombatAt >= 5000;
+        if (outOfCombat) actor.health = Math.min(actor.maxHealth, actor.health + Math.max(1, Math.ceil(actor.maxHealth * 0.02)));
+        if (actor.resourceKind === 'mana') actor.resource = Math.min(actor.maxResource, actor.resource + Math.max(1, Math.ceil(actor.maxResource * 0.04)));
+        else if (actor.resourceKind === 'energy') actor.resource = Math.min(actor.maxResource, actor.resource + 20);
+        else if (outOfCombat) actor.resource = Math.max(0, actor.resource - 2);
+      }
       advance(actor);
       const room = actor.stage?.id;
       const players = rooms.get(room);
@@ -406,6 +419,7 @@ export function attachWorld(
         if (wallClock < target.nextAttackAt || wallClock < victim.protectedUntil) continue;
         target.nextAttackAt = wallClock + 1500;
         const damage = enemy.attack;
+        victim.lastCombatAt = wallClock;
         victim.health = Math.max(0, victim.health - damage);
         const victimSocket = io.sockets.sockets.get(victim.socketId);
         if (victim.health === 0) {
