@@ -246,6 +246,14 @@ export function attachWorld(
     socket.on('inventoryOpen', () => {
       void inventory?.list(actor.player.id).then((entries) => socket.emit('inventoryUpdate', entries)).catch(() => socket.emit('attackResult', 'No se pudo abrir la mochila.'));
     });
+    socket.on('inventoryMove', (request) => {
+      if (!inventory || !request || !Number.isInteger(request.from) || !Number.isInteger(request.to) ||
+        request.from < 0 || request.from >= 24 || request.to < 0 || request.to >= 24 || typeof request.split !== 'boolean') return;
+      void inventory.move(actor.player.id, request.from, request.to, request.split).then(async (message) => {
+        if (message) socket.emit('attackResult', message);
+        socket.emit('inventoryUpdate', await inventory.list(actor.player.id));
+      }).catch(() => socket.emit('attackResult', 'No se pudo organizar la mochila.'));
+    });
     socket.on('lootOpen', () => {
       const stage = actor.stage;
       if (!stage || !inventory) { socket.emit('lootUpdate', null, 'No hay botín cercano.'); return; }

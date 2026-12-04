@@ -92,7 +92,19 @@ export function startWorld(
       const slot = document.createElement('div'); slot.className = 'inventory-slot';
       slot.title = item ? `${item.name} × ${item.quantity}` : 'Espacio vacío';
       slot.setAttribute('aria-label', slot.title);
-      if (item) { slot.textContent = item.name.slice(0, 3).toUpperCase(); const count = document.createElement('span'); count.textContent = String(item.quantity); slot.append(count); }
+      if (item) {
+        slot.textContent = item.name.slice(0, 3).toUpperCase();
+        slot.draggable = true;
+        slot.addEventListener('dragstart', (event) => { event.dataTransfer?.setData('text/plain', String(index)); });
+        const count = document.createElement('span'); count.textContent = String(item.quantity); slot.append(count);
+      }
+      slot.addEventListener('dragover', (event) => event.preventDefault());
+      slot.addEventListener('drop', (event) => {
+        event.preventDefault();
+        const raw = event.dataTransfer?.getData('text/plain');
+        if (raw === undefined || !/^\d+$/.test(raw)) return;
+        socket.emit('inventoryMove', { from: Number(raw), to: index, split: event.shiftKey });
+      });
       slots.append(slot);
     }
   });

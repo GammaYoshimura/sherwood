@@ -21,6 +21,37 @@ export function createInventory(database: PrismaClient) {
         return { slot: row.slot, name: document.name, rarity: document.rarity, quantity: row.quantity };
       });
     },
+    async move(characterId: string, from: number, to: number, split: boolean) {
+      return database.$transaction(async (transaction) => {
+        await transaction.$queryRaw`SELECT "id" FROM "Character" WHERE "id" = ${characterId}::uuid FOR UPDATE`;
+        const rows = await transaction.characterItem.findMany({ where: { characterId, slot: { in: [from, to] } } });
+        const source = rows.find((row) => row.slot === from);
+        const target = rows.find((row) => row.slot === to);
+        if (!source || from === to) return 'No hay ningún objeto que mover.';
+        const key = (slot: number) => ({ characterId_slot: { characterId, slot } });
+        const doc = itemDocument.parse(source.document);
+        const compatible = target && source.itemId === target.itemId && source.revision === target.revision;
+        if (split) {
+          if (source.quantity < 2) return 'Esta pila no se puede dividir.';
+          if (target && !compatible) return 'Elige una casilla vacía o una pila del mismo objeto.';
+          const amount = Math.min(Math.floor(source.quantity / 2), target ? doc.maxStack - target.quantity : doc.maxStack);
+          if (amount <= 0) return 'La pila de destino está llena.';
+          await transaction.characterItem.update({ where: key(from), data: { quantity: source.quantity - amount } });
+          if (target) await transaction.characterItem.update({ where: key(to), data: { quantity: target.quantity + amount } });
+          else await transaction.characterItem.create({ data: { ...source, slot: to, quantity: amount, document: source.document as Prisma.InputJsonValue } });
+        } else if (compatible && target.quantity < doc.maxStack) {
+          const amount = Math.min(source.quantity, doc.maxStack - target.quantity);
+          await transaction.characterItem.update({ where: key(to), data: { quantity: target.quantity + amount } });
+          if (amount === source.quantity) await transaction.characterItem.delete({ where: key(from) });
+          else await transaction.characterItem.update({ where: key(from), data: { quantity: source.quantity - amount } });
+        } else {
+          await transaction.characterItem.deleteMany({ where: { characterId, slot: { in: [from, to] } } });
+          await transaction.characterItem.create({ data: { ...source, slot: to, document: source.document as Prisma.InputJsonValue } });
+          if (target) await transaction.characterItem.create({ data: { ...target, slot: from, document: target.document as Prisma.InputJsonValue } });
+        }
+        return '';
+      });
+    },
     async createLoot(characterId: string, stageId: string, x: number, y: number, name: string, loot: NonNullable<WorldMapManifest['npcs'][number]['loot']>) {
       const results = simulateLoot(loot.table);
       const entries: Entry[] = results.flatMap(({ itemId, quantity }) => {

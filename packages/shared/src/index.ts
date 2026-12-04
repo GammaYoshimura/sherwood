@@ -47,6 +47,7 @@ export interface ClientEvents {
   useRecovery: () => void;
   attackNpc: (target: { x: number; y: number }) => void;
   inventoryOpen: () => void;
+  inventoryMove: (request: { from: number; to: number; split: boolean }) => void;
   lootOpen: () => void;
   lootTake: (request: { lootId: string; entryId: string }) => void;
 }
