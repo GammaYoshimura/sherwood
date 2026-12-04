@@ -204,6 +204,41 @@ test('dos jugadores ven el mismo salto y pulsar otra vez en el aire no reinicia 
   assert.ok(own(await flipped).jump.tick > source.jump.tick);
 });
 
+test('el enemigo no se cura durante el combate y el guerrero genera ira al golpear y recibir daño', { timeout: 8000 }, async (t) => {
+  const map = emptyMap({ name: 'Combate', width: 8, height: 8, tileSize: 32 });
+  map.spawns = [{ x: 2, y: 2 }];
+  const stage = {
+    id: 'release', mapId: 'map', revision: 1, name: map.name, geometry: mapGeometry(map), portals: [],
+    npcSpawns: [{ npcId: 'wolf', x: 2, y: 2, respawnSeconds: 30, maxAlive: 1, patrol: [] }],
+    npcs: [{ id: 'wolf', name: 'Lobo', faction: 'hostile', health: 100, attack: 4, armor: 0,
+      attackRange: 1, chaseSeconds: 1, returnSpeed: 3, behavior: { kind: 'aggressive', speed: 2, perception: 3, leash: 7 }, loot: null }],
+  };
+  const http = createServer();
+  const server = new Server(http, { transports: ['websocket'] });
+  server.use((socket, next) => {
+    socket.data = { character: { id: 'guerrero', name: 'Guerrero', spriteId: 'amber', classId: 'warrior' },
+      sessionId: socket.id, expiresAt: Date.now() + 10000, position: { x: 80, y: 80, mapId: 'map' },
+      world: { entry: stage, stages: new Map([['map', stage]]) } };
+    next();
+  });
+  const stop = attachWorld(server, () => {}, () => {});
+  t.after(async () => { stop(); await server.close(); });
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const player = connect(`http://127.0.0.1:${http.address().port}`, { transports: ['websocket'], reconnection: false });
+  t.after(() => player.disconnect());
+  await once(player, 'connect');
+  await observe(player, 'world', ({ npcs }) => npcs.length > 0);
+  const dealt = observe(player, 'movementState', ({ resource }) => resource === 10);
+  player.emit('attackNpc', { x: 2, y: 2 });
+  await dealt;
+  await observe(player, 'movementState', ({ resource, health }) => resource >= 15 && health < 100);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const state = await observe(player, 'world', ({ npcs }) => npcs.length > 0);
+  assert.equal(state.npcs[0].health, 90);
+  assert.equal(state.npcs[0].alive, true);
+});
+
 function observe(socket, event, matches) {
   return new Promise((resolve, reject) => {
     const listener = (message) => {

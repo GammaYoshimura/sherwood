@@ -80,7 +80,7 @@ export function attachWorld(
   const actors = new Map<string, Actor>();
   const npcStates = new Map<string, NpcPresence[]>();
   const npcRespawns = new Map<string, number>();
-  const npcTargets = new Map<string, { characterId: string; nextAttackAt: number; startedAt: number }>();
+  const npcTargets = new Map<string, { characterId: string; nextAttackAt: number; chaseStartedAt?: number }>();
   const npcReturning = new Set<string>();
   const npcRoutes = new Map<string, { destination: Point; nextSearch: number; points: Point[] }>();
   function stageNpcs(stage?: WorldStage): NpcPresence[] {
@@ -277,6 +277,7 @@ export function attachWorld(
       actor.nextAttackAt = now + 1000;
       actor.lastCombatAt = now;
       const damage = Math.max(1, 10 - Math.floor(definition.armor / 10));
+      if (actor.resourceKind === 'rage') actor.resource = Math.min(actor.maxResource, actor.resource + 10);
       npc.health = Math.max(0, npc.health - damage);
       const npcKey = `${actor.stage.id}:${spawn.x},${spawn.y}`;
       if (npc.health === 0) {
@@ -293,7 +294,8 @@ export function attachWorld(
             .catch(() => socket.emit('attackResult', 'No se pudo generar el botín.'));
         }
       } else {
-        if (!npcTargets.has(npcKey)) npcTargets.set(npcKey, { characterId: actor.player.id, nextAttackAt: now + 1000, startedAt: now });
+        if (npcReturning.delete(npcKey)) npcRoutes.delete(npcKey);
+        if (!npcTargets.has(npcKey)) npcTargets.set(npcKey, { characterId: actor.player.id, nextAttackAt: now + 1000 });
         socket.emit('attackResult', `Infliges ${damage} de daño a ${definition.name}.`);
       }
     });
@@ -401,25 +403,31 @@ export function attachWorld(
             const candidate = actors.get(player.id);
             return candidate && candidate.protectedUntil <= wallClock && Math.hypot(player.x - npc.x, player.y - npc.y) <= perception;
           }).sort((a, b) => Math.hypot(a.x - npc.x, a.y - npc.y) - Math.hypot(b.x - npc.x, b.y - npc.y))[0];
-          if (nearest) npcTargets.set(key, { characterId: nearest.id, nextAttackAt: wallClock + 1000, startedAt: wallClock });
+          if (nearest) npcTargets.set(key, { characterId: nearest.id, nextAttackAt: wallClock + 1000 });
         }
         const target = npcTargets.get(key);
         if (!target) continue;
         const victim = actors.get(target.characterId);
         const leash = enemy.behavior.kind === 'aggressive' ? enemy.behavior.leash : 6;
-        if (!victim || victim.stage?.id !== stage.id || wallClock - target.startedAt >= enemy.chaseSeconds * 1000 ||
+        if (!victim || victim.stage?.id !== stage.id ||
             Math.hypot(victim.player.x - origin.x, victim.player.y - origin.y) > leash * WORLD.cell) {
           npcTargets.delete(key); npcRoutes.delete(key); npcReturning.add(key); continue;
         }
         if (Math.hypot(npc.x - victim.player.x, npc.y - victim.player.y) > enemy.attackRange * WORLD.cell) {
+          target.chaseStartedAt ??= wallClock;
+          if (wallClock - target.chaseStartedAt >= enemy.chaseSeconds * 1000) {
+            npcTargets.delete(key); npcRoutes.delete(key); npcReturning.add(key); continue;
+          }
           if (enemy.behavior.kind !== 'stationary') moveToward(victim.player, enemy.behavior.speed);
           continue;
         }
+        target.chaseStartedAt = undefined;
         if (enemy.attack <= 0) continue;
         if (wallClock < target.nextAttackAt || wallClock < victim.protectedUntil) continue;
         target.nextAttackAt = wallClock + 1500;
         const damage = enemy.attack;
         victim.lastCombatAt = wallClock;
+        if (victim.resourceKind === 'rage') victim.resource = Math.min(victim.maxResource, victim.resource + 5);
         victim.health = Math.max(0, victim.health - damage);
         const victimSocket = io.sockets.sockets.get(victim.socketId);
         if (victim.health === 0) {

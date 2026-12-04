@@ -190,7 +190,7 @@ function NpcFields({ draft, set, loot, items, navigate }: {
       <div className="item-fields">
         <NumberField label="Alcance de ataque (celdas)" value={draft.attackRange} min={0.25} max={64} step={0.25}
           onChange={(attackRange) => set({ ...draft, attackRange })} />
-        <NumberField label="Persecución máxima (s)" value={draft.chaseSeconds} min={1} max={3600}
+        <NumberField label="Persecución continua fuera de alcance (s)" value={draft.chaseSeconds} min={1} max={3600}
           onChange={(chaseSeconds) => set({ ...draft, chaseSeconds })} />
         <NumberField label="Velocidad de retorno (celdas/s)" value={draft.returnSpeed} min={0.25} max={12} step={0.25}
           onChange={(returnSpeed) => set({ ...draft, returnSpeed })} />

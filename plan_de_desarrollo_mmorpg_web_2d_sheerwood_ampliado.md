@@ -481,6 +481,8 @@ En **Mapas**, el Studio muestra la revisión que está en juego y la del borrado
 
 **En curso.** El cliente muestra las barras de salud y recurso sincronizadas por el servidor. La salud se recupera progresivamente fuera de combate, tras cinco segundos de tranquilidad; maná y energía se regeneran también durante el combate, y la ira disminuye fuera de él. Son valores provisionales, todavía no configurables en Studio. El combate ya inflige daño; faltan habilidades de combate que consuman recursos y persistencia de estos valores al reconectar.
 
+La ira del guerrero aumenta de forma provisional al golpear y recibir daño; la acción de recuperación existente puede consumirla. El límite de persecución del NPC cuenta el tiempo continuo fuera de su alcance de ataque y no reinicia al enemigo durante un combate cuerpo a cuerpo.
+
 Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, usan la animación `idle` del sprite asignado, muestran nombre y facción, aparecen en el minimapa y responden al clic con selección, saludo o señal de hostilidad. La ficha de objetivo incluye nombre, título y facción. Aún faltan movimiento de patrulla, selección de jugadores, retratos de objetivo, diálogo configurable y combate.
 
 **Incidencia corregida · 30/11/2026.** La publicación de **Claro del puente**, revisión 3, contiene a **Guardabosques de prueba** en la celda (11, 4). El servidor ya enviaba la definición del NPC, pero el cargador del cliente la descartaba; `de674ae` la conserva al preparar el contenido del mapa. El cliente actualizado está desplegado y saludable. Al probar, mantén una sola pestaña abierta con cada personaje: una segunda conexión al mismo personaje sustituye la primera.
