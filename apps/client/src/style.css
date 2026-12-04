@@ -91,22 +91,12 @@ body:has(#auth:not([hidden])) .masthead h1, body:has(#characters:not([hidden])) 
 #character-form .appearance { color: #c9b995; font-size: 12px; }
 #character-form .appearance .swatch { width: 14px; height: 14px; border-width: 1px; box-shadow: none; }
 @media (max-width: 740px) { #characters .roster { grid-template-columns: 1fr; gap: 18px; } #characters .characters { max-height: none; } #auth.panel { margin-top: 14vh; padding: 24px; } #characters.panel { padding: 14px 0 24px; } body:has(#characters:not([hidden])) .masthead { justify-content: flex-start; } }
-.debug-panel { position: fixed; z-index: 5; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 100px); padding: 6px 9px; border: 1px solid #78908088; border-radius: 5px; background: #0b1510c9; color: #c3d0c4; font: 11px ui-monospace, monospace; }
-.debug-tag { color: #e6bd75; letter-spacing: .12em; font-weight: 800; }
-#back { min-height: 26px; padding: 2px 6px; font: 10px ui-monospace,monospace; }
-#playing { color: #edf0e5; }
-#connection { color: #a9b9ac; }
+.connection-status:not(:empty) { position: fixed; z-index: 8; top: 10px; left: 50%; transform: translateX(-50%); padding: 5px 10px; border-radius: 5px; background: #0b1510e8; color: #ead6a4; font-size: 12px; }
 .masthead:has(~ #loading) { position: relative; }
 body:has(#game:not([hidden])) { overflow: hidden; }
 body:has(#game:not([hidden])) main { width: 100%; height: 100dvh; margin: 0; padding: 0; }
-body:has(#game:not([hidden])) .masthead { position: fixed; z-index: 6; top: 8px; right: min(235px, 36vw); margin: 0; }
-body:has(#game:not([hidden])) .masthead h1 { display: none; }
-body:has(#game:not([hidden])) #logout { min-height: 30px; padding: 3px 8px; font-size: 11px; background: #0b1510c9; }
+body:has(#game:not([hidden])) .masthead { display: none; }
 body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
-.game-zoom { display: flex; align-items: center; gap: 7px; }
-.game-zoom button { width: 36px; min-height: 36px; padding: 2px; font-size: 1.1rem; }
-.game-zoom button:disabled { cursor: default; }
-.game-zoom output { min-width: 48px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .vitals { display: grid; gap: 8px; min-width: 180px; padding: 10px 12px; border: 1px solid #8c997f; border-radius: 8px; background: linear-gradient(140deg, #26372b, #111c17); box-shadow: 0 4px 16px #0009; }
 #attributes-toggle { min-height: 24px; padding: 2px 6px; font-size: 11px; }
 .character-attributes { position: absolute; z-index: 5; top: 215px; left: 18px; width: 220px; padding: 12px; background: #17241cea; border: 1px solid #a49169; border-radius: 8px; box-shadow: 0 6px 20px #0009; }
@@ -208,6 +198,12 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .controls { position: absolute; z-index: 3; bottom: 4px; left: 50%; margin: 0; transform: translateX(-50%); font: 10px ui-monospace,monospace; opacity: .7; white-space: nowrap; }
 .minimap-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; color: #e7d4a8; font-size: .76rem; font-weight: 700; }
 .minimap-heading button { width: 26px; min-height: 26px; padding: 0; line-height: 1; }
+.minimap-buttons { display: flex; gap: 3px; }
+.minimap-buttons button:disabled { opacity: .4; }
+.zone-name { margin: 8px 0 0; text-align: center; color: #eed9a3; font: 700 14px Georgia, serif; text-shadow: 0 1px 3px #000; }
+.game-menu { margin-top: 6px; color: #c7b98f; font-size: 11px; text-align: center; }
+.game-menu summary { cursor: pointer; }
+.game-menu button { margin: 5px 2px 0; padding: 3px 6px; min-height: 25px; font-size: 11px; }
 .minimap-image { position: relative; margin-top: 5px; background: #111e18; border: 1px solid #536958; }
 .minimap-image canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .minimap-north { position: absolute; top: 3px; left: 5px; font-size: .7rem; font-weight: 700; text-shadow: 0 1px 3px #000; pointer-events: none; }
@@ -228,8 +224,6 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   .target-frame { top: 48px; left: min(245px, 51vw); width: min(220px, 46vw); }
   .vitals, .target-details { width: calc(100% - 43px); height: 62px; padding-left: 15px; }
   .minimap-panel { right: 8px; top: 48px; width: min(160px, 36vw); }
-  body:has(#game:not([hidden])) .masthead { right: 8px; top: 6px; }
-  .debug-panel { max-width: calc(100vw - 110px); }
   .action-bar { bottom: 10px; }
   .action-bar button { width: 38px; height: 38px; min-height: 38px; }
   .controls { display: none; }

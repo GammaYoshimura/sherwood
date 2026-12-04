@@ -491,7 +491,7 @@ Las apariciones NPC de un mapa publicado se incluyen en su manifiesto, usan la a
 
 **Anclaje al suelo · 30/11/2026.** La primera representación del sprite dejaba demasiado espacio entre pies y sombra. `94a7bd6` corrige la línea base según la altura de la cuadrícula del sprite y sube la sombra al centro del suelo. Desplegado en desarrollo.
 
-La vista de juego ocupa ahora toda la ventana. El HUD sitúa el retrato circular y las barras de salud y recurso arriba a la izquierda, con las ranuras de acción abajo; conexión, mapa y zoom quedan identificados como datos DEBUG. Las ranuras se muestran desactivadas hasta que existan habilidades utilizables.
+La vista de juego ocupa toda la ventana. El HUD sitúa el retrato circular y las barras de salud y recurso arriba a la izquierda, con las ranuras de acción abajo. El nombre de la zona aparece bajo el minimapa, que tiene zoom independiente; la cámara se acerca y aleja con la rueda. Los avisos de conexión solo aparecen cuando son necesarios.
 
 **Evidencia de salida.** Recorrido repetible con inventario, XP y misión conservados tras volver a entrar.
 

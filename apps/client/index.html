@@ -51,15 +51,7 @@
         </div>
       </section>
       <section id="game" aria-label="Juego" hidden>
-        <div class="debug-panel" aria-label="Información de depuración">
-          <button type="button" id="back" class="quiet">Personajes</button>
-          <span class="debug-tag">DEBUG</span><span id="playing"></span><span id="connection" role="status"></span>
-          <div class="game-zoom" role="group" aria-label="Zoom de cámara">
-            <button type="button" id="zoom-out" class="quiet" aria-label="Alejar cámara" disabled>−</button>
-            <output id="zoom-value">160 %</output>
-            <button type="button" id="zoom-in" class="quiet" aria-label="Acercar cámara" disabled>+</button>
-          </div>
-        </div>
+        <span id="playing" hidden></span><span id="connection" class="connection-status" role="status"></span>
         <div class="world-frame">
           <div id="world" aria-label="Mapa de juego"></div>
           <section class="player-hud" aria-label="Estado del personaje">
@@ -101,14 +93,15 @@
             </div>
           </section>
           <aside class="minimap-panel" aria-label="Minimapa">
-            <div class="minimap-heading"><span>Mapa local</span><button id="minimap-toggle" type="button" class="quiet" aria-expanded="true" aria-controls="minimap-content" aria-label="Ocultar minimapa">−</button></div>
+            <div class="minimap-heading"><span>Mapa local</span><div class="minimap-buttons"><button id="minimap-zoom-out" type="button" class="quiet" aria-label="Alejar minimapa">−</button><button id="minimap-zoom-in" type="button" class="quiet" aria-label="Acercar minimapa">+</button><button id="minimap-toggle" type="button" class="quiet" aria-expanded="true" aria-controls="minimap-content" aria-label="Ocultar minimapa">−</button></div></div>
             <div id="minimap-content">
               <div class="minimap-image"><canvas id="minimap" width="192" height="192" aria-label="Mapa local: norte arriba, tu posición en dorado y portales en azul"></canvas><span class="minimap-north" aria-hidden="true">N</span></div>
               <p class="minimap-legend"><span>● Tú</span><span>◆ Portal</span><span>● Jugador</span><span>● NPC</span></p>
             </div>
+            <p id="zone-name" class="zone-name">Cargando zona…</p>
+            <details class="game-menu"><summary>Menú</summary><button type="button" id="back" class="quiet">Personajes</button><button type="button" id="logout-game" class="quiet">Cerrar sesión</button></details>
           </aside>
         </div>
-        <p class="controls">WASD moverse · Espacio saltar · E portal · rueda zoom</p>
         <p id="portal-hint" class="feedback" role="status" hidden>Pulsa E para cruzar el portal.</p>
         <p id="movement-feedback" class="feedback" role="status"></p>
         <button type="button" id="retry-world" class="quiet" hidden>Volver a cargar el mapa</button>

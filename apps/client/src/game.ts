@@ -38,6 +38,7 @@ export function startWorld(
   // Sequence numbers belong to the connection, not to an individual map scene.
   const sequence = { value: 0 };
   const zoomState = { index: initialZoom };
+  const minimapZoom = { level: 1 };
   const feedback = document.querySelector<HTMLElement>('#movement-feedback')!;
   const healthValue = document.querySelector<HTMLOutputElement>('#health-value')!;
   const healthFill = document.querySelector<HTMLElement>('#health-fill')!;
@@ -61,7 +62,7 @@ export function startWorld(
   let mount: HTMLDivElement | undefined;
   let release: { id: string | null; revision?: number; destinations?: Record<string, string> } | undefined;
   let loading: AbortController | undefined;
-  let mapLabel = '';
+  const zoneName = document.querySelector<HTMLElement>('#zone-name')!;
   let disposed = false;
   let retriedSession = false;
   const controls = new AbortController();
@@ -237,6 +238,20 @@ export function startWorld(
     minimapToggle.setAttribute('aria-label', minimapContent.hidden ? 'Mostrar minimapa' : 'Ocultar minimapa');
     minimapToggle.textContent = minimapContent.hidden ? '+' : '−';
   }, { signal: controls.signal });
+  const minimapLevels = [1, 1.5, 2, 3, 4];
+  const zoomOut = document.querySelector<HTMLButtonElement>('#minimap-zoom-out')!;
+  const zoomIn = document.querySelector<HTMLButtonElement>('#minimap-zoom-in')!;
+  let minimapLevel = 0;
+  const setMinimapZoom = (change: number) => {
+    minimapLevel = Math.max(0, Math.min(minimapLevels.length - 1, minimapLevel + change));
+    minimapZoom.level = minimapLevels[minimapLevel]!;
+    zoomOut.disabled = minimapLevel === 0;
+    zoomIn.disabled = minimapLevel === minimapLevels.length - 1;
+  };
+  setMinimapZoom(0);
+  zoomOut.addEventListener('click', () => setMinimapZoom(-1), { signal: controls.signal });
+  zoomIn.addEventListener('click', () => setMinimapZoom(1), { signal: controls.signal });
+  document.querySelector<HTMLButtonElement>('#logout-game')!.addEventListener('click', () => document.querySelector<HTMLButtonElement>('#logout')!.click(), { signal: controls.signal });
 
   function teardown() {
     loading?.abort();
@@ -246,7 +261,6 @@ export function startWorld(
     game = undefined;
     mount?.remove();
     mount = undefined;
-    mapLabel = '';
     portalHint.hidden = true;
     minimap.getContext('2d')?.clearRect(0, 0, minimap.width, minimap.height);
   }
@@ -263,9 +277,9 @@ export function startWorld(
       if (controller.signal.aborted) return;
       mount = document.createElement('div');
       surface.append(mount);
-      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, sequence, zoomState, controller.signal);
-      mapLabel = revision === undefined ? content.map.name : `${content.map.name} · Revisión ${revision}`;
-      status.textContent = mapLabel;
+      game = createGame(mount, content, destinations ?? {}, () => frames, socket, characterId, feedback, portalHint, sequence, zoomState, minimapZoom, controller.signal);
+      zoneName.textContent = content.map.name;
+      status.textContent = '';
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       status.textContent = 'Mapa no disponible';
@@ -284,7 +298,7 @@ export function startWorld(
     feedback.textContent = reason === 'outside' ? 'Ponte sobre la marca azul para cruzar.' : 'Este portal necesita un destino publicado.';
   });
 
-  socket.on('connect', () => { retriedSession = false; sequence.value = 0; });
+  socket.on('connect', () => { retriedSession = false; sequence.value = 0; status.textContent = ''; });
   socket.on('connect_error', (error) => {
     if (socket.active) {
       status.textContent = 'Reconectando…';
@@ -328,11 +342,6 @@ export function startWorld(
       npcs: world.npcs ?? [],
       receivedAt: performance.now(),
     };
-    if (mapLabel) {
-      const people = world.players.length === 1 ? '1 jugador en la zona' : `${world.players.length} jugadores en la zona`;
-      const message = `${mapLabel} · ${people}`;
-      if (status.textContent !== message) status.textContent = message;
-    }
   });
   socket.connect();
 
@@ -361,6 +370,7 @@ function createGame(
   portalHint: HTMLElement,
   sequence: { value: number },
   zoomState: { index: number },
+  minimapZoom: { level: number },
   signal: AbortSignal,
 ) {
   return new Phaser.Game({
@@ -372,7 +382,7 @@ function createGame(
     render: { pixelArt: true },
     input: { mouse: { preventDefaultWheel: true } },
     scale: { mode: Phaser.Scale.RESIZE },
-    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, sequence, zoomState, signal),
+    scene: new WorldScene(content, destinations, frames, socket, characterId, feedback, portalHint, sequence, zoomState, minimapZoom, signal),
   });
 }
 
@@ -387,6 +397,7 @@ class WorldScene extends Phaser.Scene {
     private portalHint: HTMLElement,
     private sequence: { value: number },
     private zoomState: { index: number },
+    private minimapZoom: { level: number },
     private controls: AbortSignal,
   ) { super(); }
 
@@ -422,7 +433,7 @@ class WorldScene extends Phaser.Scene {
     const targetTitle = document.querySelector<HTMLElement>('#target-title')!;
     const targetFaction = document.querySelector<HTMLElement>('#target-faction')!;
     targetFrame.hidden = true;
-    this.drawMinimap = createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, this.content);
+    this.drawMinimap = createMinimap(document.querySelector<HTMLCanvasElement>('#minimap')!, this.content, this.minimapZoom);
     this.terrain = drawIsometricTerrain(this, map, textures, projection, true);
     for (const portal of map.portals) {
       const point = projection.center(portal);

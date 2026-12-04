@@ -3,7 +3,7 @@ import type { Player, Point } from '@sherwood/shared';
 import type { WorldContent } from './world-content.js';
 
 /** North is the map's negative Y direction, independent of camera zoom. */
-export function createMinimap(canvas: HTMLCanvasElement, content: WorldContent) {
+export function createMinimap(canvas: HTMLCanvasElement, content: WorldContent, zoomState: { level: number }) {
   const context = canvas.getContext('2d')!;
   const background = document.createElement('canvas');
   background.width = canvas.width;
@@ -39,10 +39,16 @@ export function createMinimap(canvas: HTMLCanvasElement, content: WorldContent) 
     image.lineTo(left + (wall.x + Number(wall.axis === 'x')) * scale, top + (wall.y + Number(wall.axis === 'y')) * scale);
     image.stroke();
   }
-  const point = (x: number, y: number) => ({ x: left + x * scale, y: top + y * scale });
   return (local?: Point, others: Iterable<Player> = [], npcs: Point[] = []) => {
+    const zoom = zoomState.level;
+    const focusX = local ? left + local.x / WORLD.cell * scale : canvas.width / 2;
+    const focusY = local ? top + local.y / WORLD.cell * scale : canvas.height / 2;
+    const offsetX = Math.min(0, Math.max(canvas.width * (1 - zoom), canvas.width / 2 - focusX * zoom));
+    const offsetY = Math.min(0, Math.max(canvas.height * (1 - zoom), canvas.height / 2 - focusY * zoom));
+    const point = (x: number, y: number) => ({ x: offsetX + (left + x * scale) * zoom, y: offsetY + (top + y * scale) * zoom });
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(background, 0, 0);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(background, offsetX, offsetY, canvas.width * zoom, canvas.height * zoom);
     for (const portal of map.portals) {
       const pos = point(portal.x + 0.5, portal.y + 0.5);
       context.fillStyle = '#70e5f2';
