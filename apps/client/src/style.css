@@ -131,7 +131,7 @@ body:has(#game:not([hidden])) #game { position: fixed; inset: 0; }
 .target-frame[data-faction="neutral"] #target-faction { color: #e4ce8d; }
 .target-frame[data-faction="hostile"] #target-faction { color: #ed9b8c; }
 /* Unit frames */
-.player-hud, .target-frame { top: 54px; height: 88px; box-sizing: border-box; }
+.player-hud, .target-frame { top: 10px; height: 88px; box-sizing: border-box; }
 .player-hud { gap: 0; width: 285px; }
 #player-portrait, .target-crest { position: relative; z-index: 1; width: 76px; height: 76px; box-sizing: border-box; flex: none; border: 4px ridge #d3b77b; border-radius: 50%; box-shadow: 0 0 0 2px #322a1b, inset 0 0 0 2px #17170f, 0 5px 12px #000b; }
 #player-portrait { font-size: 19px; }
@@ -218,10 +218,10 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
 
 @media (max-width: 740px) {
   .roster { grid-template-columns: 1fr; }
-  .player-hud { left: 8px; top: 48px; width: min(230px, 48vw); }
+  .player-hud { left: 8px; top: 8px; width: min(230px, 48vw); }
   #player-portrait, .target-crest { width: 56px; height: 56px; font-size: 16px; }
   .player-hud, .target-frame { height: 68px; }
-  .target-frame { top: 48px; left: min(245px, 51vw); width: min(220px, 46vw); }
+  .target-frame { top: 8px; left: min(245px, 51vw); width: min(220px, 46vw); }
   .vitals, .target-details { width: calc(100% - 43px); height: 62px; padding-left: 15px; }
   .minimap-panel { right: 8px; top: 48px; width: min(160px, 36vw); }
   .action-bar { bottom: 10px; }
@@ -234,5 +234,5 @@ dialog menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8p
   .character-actions { grid-column: 2; }
 }
 @media (max-width: 650px) {
-  .target-frame { top: 120px; left: 8px; width: 220px; }
+  .target-frame { top: 84px; left: 8px; width: 220px; }
 }
